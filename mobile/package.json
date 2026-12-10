@@ -1,0 +1,19 @@
+{
+  "name": "shbtc-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "성현벧엘교회 앱 Android(APK) 래퍼 — Capacitor",
+  "scripts": {
+    "configure": "node scripts/configure.mjs",
+    "add:android": "cap add android",
+    "sync": "cap sync android",
+    "open:android": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  }
+}

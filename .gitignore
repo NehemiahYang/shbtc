@@ -1,0 +1,27 @@
+# 데이터베이스 · 로컬 비밀 값 (절대 올리지 않습니다)
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+data/
+.env
+.env.*
+
+# 파이썬
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.python-version
+
+# 노드 · Capacitor · 안드로이드 (빌드할 때마다 새로 만드는 산출물)
+node_modules/
+android/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,1213 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""성현벧엘교회 교인 소통 앱 - 백엔드 (Flask + SQLite)
+
+- 데이터는 DATA_DIR(없으면 현재 디렉터리) 안의 church.sqlite3 에 저장합니다.
+- 모든 공개 데이터는 /api/load 로, 사람별 데이터는 토큰 인증을 거친 라우트로 나갑니다.
+- 비밀 값은 코드가 아니라 환경변수로만 받습니다 (공개 저장소에 값을 두지 않습니다).
+    PASTOR_INIT_PASSWORD : 담임목사 계정의 첫 비밀번호. 없으면 알려진 기본 비밀번호를 만들지 않습니다.
+    PASTOR_SIGNUP_CODE   : 담임목사 회원가입 확인 코드. 없으면 담임목사 가입을 막습니다.
+"""
+
+import os
+import re
+import json
+import hashlib
+import secrets
+import sqlite3
+import datetime
+
+from flask import Flask, g, jsonify, request, send_from_directory
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+app = Flask(__name__)
+app.config["JSON_AS_ASCII"] = False
+
+KST = datetime.timezone(datetime.timedelta(hours=9))
+# 담임목사 기본 계정 아이디 (아이디는 비밀 값이 아닙니다)
+PASTOR_USERNAME = (os.environ.get("PASTOR_INIT_USERNAME") or "yanghw").strip()
+# 담임목사 가입 확인 코드 — 환경변수 PASTOR_SIGNUP_CODE 에서만 읽습니다. 비어 있으면 담임목사 가입을 막습니다.
+PASTOR_CODE = (os.environ.get("PASTOR_SIGNUP_CODE") or "").strip()
+# 담임목사 첫 비밀번호 — 환경변수 PASTOR_INIT_PASSWORD 에서만 읽습니다. 비어 있으면 알려진 비밀번호를 만들지 않습니다.
+PASTOR_INIT_PASSWORD = (os.environ.get("PASTOR_INIT_PASSWORD") or "").strip()
+TALENT_RULES = [
+    {"key": "visit", "label": "매일 방문", "amount": 10},
+    {"key": "medit", "label": "말씀 묵상", "amount": 10},
+    {"key": "comment", "label": "의견·댓글", "amount": 10},
+    {"key": "share", "label": "말씀 공유", "amount": 5},
+    {"key": "post", "label": "게시판 글쓰기", "amount": 20},
+    {"key": "invite", "label": "앱 초대", "amount": 5},
+]
+RULE_LABEL = {r["key"]: r["label"] for r in TALENT_RULES}
+RULE_AMOUNT = {r["key"]: r["amount"] for r in TALENT_RULES}
+
+CHURCH = {
+    "name": "성현벧엘교회",
+    "english": "SUNG HYUN BETHEL CHURCH",
+    "address": "서울 관악구 구암5길 6",
+    "pastor": "양희원 담임목사",
+    "phone": "070-4035-9158",
+    "tagline": "매일 새벽 말씀으로 함께 걷는 믿음의 공동체",
+    "motto": "2027 표어 · \u201c믿음으로 사는 삶\u201d",
+    "dawn": "새벽기도회 오전 6시",
+    "version": "1.0.0",
+}
+
+# ---------------------------------------------------------------- time / db
+
+
+def now():
+    return datetime.datetime.now(KST)
+
+
+def iso(dt=None):
+    dt = dt or now()
+    return dt.astimezone(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def today_str():
+    return now().strftime("%Y-%m-%d")
+
+
+def day_str(dt=None):
+    return (dt or now()).strftime("%Y-%m-%d")
+
+
+def now_kst_str():
+    return now().strftime("%Y-%m-%dT%H:%M")
+
+
+def data_dir():
+    d = os.environ.get("DATA_DIR") or "."
+    try:
+        os.makedirs(d, exist_ok=True)
+    except Exception:
+        pass
+    return d
+
+
+def db_path():
+    return os.path.join(data_dir(), "church.sqlite3")
+
+
+def get_db():
+    if "db" not in g:
+        con = sqlite3.connect(db_path(), timeout=15)
+        con.row_factory = sqlite3.Row
+        con.execute("PRAGMA journal_mode=WAL")
+        con.execute("PRAGMA busy_timeout=10000")
+        g.db = con
+    return g.db
+
+
+@app.teardown_appcontext
+def close_db(exc):
+    con = g.pop("db", None)
+    if con is not None:
+        try:
+            con.close()
+        except Exception:
+            pass
+
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT UNIQUE NOT NULL,
+  name TEXT NOT NULL,
+  position TEXT NOT NULL DEFAULT '성도',
+  role TEXT NOT NULL DEFAULT 'member',
+  phone TEXT,
+  pw_hash TEXT NOT NULL,
+  pw_salt TEXT NOT NULL,
+  anon_no INTEGER,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions(
+  token TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sermons(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  date TEXT UNIQUE NOT NULL,
+  reference TEXT DEFAULT '',
+  verse TEXT DEFAULT '',
+  message TEXT DEFAULT '',
+  author_id INTEGER,
+  created_at TEXT NOT NULL,
+  grace_seed INTEGER DEFAULT 0,
+  amen_seed INTEGER DEFAULT 0,
+  publish_at TEXT DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS reactions(
+  sermon_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY(sermon_id, user_id, kind)
+);
+CREATE TABLE IF NOT EXISTS posts(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  board TEXT NOT NULL,
+  category TEXT DEFAULT '',
+  author_id INTEGER,
+  title TEXT DEFAULT '',
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  pray_seed INTEGER DEFAULT 0,
+  comment_seed INTEGER DEFAULT 0,
+  image_id TEXT DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS images(
+  id TEXT PRIMARY KEY,
+  mime TEXT NOT NULL,
+  data BLOB NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS comments(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  target TEXT NOT NULL,
+  target_id INTEGER NOT NULL,
+  author_id INTEGER,
+  body TEXT NOT NULL,
+  is_pastor INTEGER DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS prayers(
+  post_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY(post_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS talents(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  label TEXT NOT NULL,
+  amount INTEGER NOT NULL,
+  dedupe TEXT UNIQUE,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_comments_target ON comments(target, target_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_posts_board ON posts(board, created_at);
+CREATE INDEX IF NOT EXISTS idx_talents_user ON talents(user_id, created_at);
+"""
+
+
+# ---------------------------------------------------------------- passwords
+
+
+def hash_pw(password, salt=None):
+    salt = salt or secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 120000)
+    return digest.hex(), salt
+
+
+def check_pw(password, pw_hash, salt):
+    digest, _ = hash_pw(password, salt)
+    return secrets.compare_digest(digest, pw_hash)
+
+
+# ---------------------------------------------------------------- seeding
+
+
+def d(day_offset, hh, mm):
+    """KST 시각 문자열 (오늘 기준 day_offset 일 전)."""
+    base = now().replace(hour=hh, minute=mm, second=0, microsecond=0)
+    return iso(base - datetime.timedelta(days=day_offset))
+
+
+def demo_seed_enabled():
+    """SEED_DEMO=0 으로 두면 빈 DB로 시작합니다 (실제 교회 운영용)."""
+    return (os.environ.get("SEED_DEMO", "1") or "1").strip().lower() not in ("0", "false", "no", "off")
+
+
+def ensure_pastor(con):
+    """PASTOR_INIT_PASSWORD 가 있을 때만 담임목사 계정을 만들거나 빈 비밀번호 자리를 채웁니다.
+
+    - 저장소에는 어떤 비밀번호도 두지 않습니다. 환경변수가 없으면 계정을 새로 만들지 않습니다.
+    - 예시 데이터가 만든 담임목사 계정은 비밀번호가 비어 있어(로그인 불가) 로그인 기록이 없고,
+      환경변수를 설정한 뒤 처음 요청이 들어올 때 그 값으로 한 번 채워집니다.
+    - 이미 비밀번호가 있는 계정은 건드리지 않습니다 (앱에서 바꾼 비밀번호를 배포가 덮어쓰지 않도록).
+    """
+    if not PASTOR_INIT_PASSWORD:
+        return
+    if len(PASTOR_INIT_PASSWORD) < 8:
+        app.logger.warning("PASTOR_INIT_PASSWORD 가 8자보다 짧아 담임목사 계정 설정을 건너뜁니다.")
+        return
+
+    row = con.execute("SELECT id, pw_hash FROM users WHERE username=?", (PASTOR_USERNAME,)).fetchone()
+    if row is not None and (row["pw_hash"] or ""):
+        return
+
+    pw_hash, salt = hash_pw(PASTOR_INIT_PASSWORD)
+    if row is not None:
+        con.execute(
+            "UPDATE users SET pw_hash=?, pw_salt=?, role='pastor', position='담임목사' WHERE id=?",
+            (pw_hash, salt, row["id"]),
+        )
+    else:
+        con.execute(
+            "INSERT INTO users(username,name,position,role,phone,pw_hash,pw_salt,anon_no,created_at)"
+            " VALUES(?,?,?,?,?,?,?,?,?)",
+            (PASTOR_USERNAME, "양희원", "담임목사", "pastor", "07040359158", pw_hash, salt, None, iso()),
+        )
+    con.commit()
+
+
+def seed(con):
+    ensure_pastor(con)
+    cur = con.execute("SELECT COUNT(*) c FROM users")
+    if cur.fetchone()["c"]:
+        return
+    if not demo_seed_enabled():
+        return
+
+    members = [
+        (PASTOR_USERNAME, "양희원", "담임목사", "pastor", "07040359158", None),
+        ("eunhye", "김은혜", "집사", "member", "01022113344", 1),
+        ("junho", "이준호", "성도", "member", "01033128890", 2),
+        ("soonja", "박순자", "권사", "member", "01044201177", 3),
+        ("miran", "정미란", "집사", "member", "01055332210", 4),
+        ("youngsook", "한영숙", "권사", "member", "01066774412", 5),
+        ("dongjin", "최동진", "성도", "member", "01077889901", 6),
+    ]
+    created = iso()
+    for username, name, position, role, phone, anon_no in members:
+        # 담임목사 계정은 위 ensure_pastor 가 환경변수로만 만듭니다.
+        # 여기서는 비밀번호를 비워 두어, PASTOR_INIT_PASSWORD 가 없으면 로그인할 수 없게 합니다.
+        if role == "pastor":
+            use_hash, use_salt = "", ""
+        else:
+            # 예시 교인 계정은 로그인용이 아니므로 추측할 수 없는 비밀번호를 둡니다.
+            use_hash, use_salt = hash_pw(secrets.token_hex(16))
+        if con.execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
+            continue
+        con.execute(
+            "INSERT INTO users(username,name,position,role,phone,pw_hash,pw_salt,anon_no,created_at)"
+            " VALUES(?,?,?,?,?,?,?,?,?)",
+            (username, name, position, role, phone, use_hash, use_salt, anon_no, created),
+        )
+    uid = {r["username"]: r["id"] for r in con.execute("SELECT id, username FROM users")}
+
+    # 오늘의 새벽 말씀
+    con.execute(
+        "INSERT INTO sermons(date,reference,verse,message,author_id,created_at,grace_seed,amen_seed)"
+        " VALUES(?,?,?,?,?,?,?,?)",
+        (
+            today_str(),
+            "시편 143편 8절",
+            "아침에 나로 하여금 주의 인자한 말씀을 듣게 하소서",
+            "새벽이 어두울수록 주님의 음성은 더 가까이 있습니다. 오늘도 그 음성에 귀 기울이는 하루 되세요.",
+            uid["yanghw"],
+            d(0, 5, 10),
+            27,
+            41,
+        ),
+    )
+    sid = con.execute("SELECT id FROM sermons ORDER BY date DESC LIMIT 1").fetchone()["id"]
+
+    sermon_comments = [
+        ("eunhye", "새벽 기도회에서 이 말씀을 붙들고 기도했어요. 아침마다 인자하신 주님을 만나게 하시니 감사합니다.", 0, 6, 12),
+        ("junho", "출근길에 이 구절을 소리 내어 읽었습니다. 오늘도 주님이 함께하심을 믿습니다.", 0, 6, 38),
+        ("soonja", "어두운 새벽에 이 말씀을 읽으니 마음이 밝아집니다. 감사합니다, 담임목사님.", 0, 7, 5),
+        ("miran", "아이들 등교 전에 함께 읽었습니다. 말씀 나눔 감사합니다.", 0, 7, 42),
+    ]
+    for who, body, pastor, hh, mm in sermon_comments:
+        con.execute(
+            "INSERT INTO comments(target,target_id,author_id,body,is_pastor,created_at) VALUES(?,?,?,?,?,?)",
+            ("sermon", sid, uid[who], body, pastor, d(0, hh, mm)),
+        )
+
+    # 교인 게시판
+    posts = [
+        (
+            "community", "", "junho", "토요일 교회 대청소 함께 하실 분",
+            "이번 주 토요일 오전 9시에 교회 대청소가 있습니다. 창호지 청소와 마당 정리를 함께 하면 좋겠습니다. 봉사하실 분은 댓글로 알려 주세요.",
+            d(1, 19, 20), 0, 0,
+        ),
+        (
+            "community", "", "eunhye", "새벽 기도회 후 나눈 따뜻한 죽, 감사합니다",
+            "오늘 새벽 기도회를 마치고 정미란 집사님이 준비하신 호박죽을 함께 나누었습니다. 몸도 마음도 따뜻해지는 아침이었습니다. 수고하신 모든 분께 감사드립니다.",
+            d(0, 7, 15), 0, 0,
+        ),
+        (
+            "community", "", "youngsook", "12월 성탄 찬양 연습 안내",
+            "성탄절 연합 찬양 연습이 매주 수요일 저녁 7시에 있습니다. 처음 참여하시는 분도 편하게 오세요. 악보는 준비해 두겠습니다.",
+            d(2, 11, 40), 0, 0,
+        ),
+    ]
+    for board, category, who, title, body, created, pray_seed, cseed in posts:
+        con.execute(
+            "INSERT INTO posts(board,category,author_id,title,body,created_at,pray_seed,comment_seed)"
+            " VALUES(?,?,?,?,?,?,?,?)",
+            (board, category, uid[who], title, body, created, pray_seed, cseed),
+        )
+    first = con.execute("SELECT MAX(id) m FROM posts").fetchone()["m"] - 2
+    con.execute(
+        "INSERT INTO comments(target,target_id,author_id,body,is_pastor,created_at) VALUES(?,?,?,?,?,?)",
+        ("post", first, uid["miran"], "토요일 오전에 참석하겠습니다. 청소 도구는 제가 챙겨 가겠습니다.", 0, d(1, 20, 3)),
+    )
+    con.execute(
+        "INSERT INTO comments(target,target_id,author_id,body,is_pastor,created_at) VALUES(?,?,?,?,?,?)",
+        ("post", first + 1, uid["soonja"], "정미란 집사님 덕분에 따뜻한 아침이었습니다. 감사합니다.", 0, d(0, 8, 10)),
+    )
+
+    # 익명 · 고해성사 게시판
+    anon_posts = [
+        (
+            "confession", "eunhye",
+            "믿음이 약해져 새벽 기도를 자주 놓칩니다. 이런 제가 부끄러워 주님 앞에 나아가기가 두렵습니다. 함께 기도해 주세요.",
+            d(0, 5, 41), 16, 2,
+        ),
+        (
+            "prayer", "junho",
+            "어머니 수술을 앞두고 있습니다. 두려운 마음이 편안해지도록 기도 부탁드립니다.",
+            d(0, 6, 22), 24, 3,
+        ),
+        (
+            "prayer", "youngsook",
+            "자녀의 진로 문제로 마음이 무겁습니다. 지혜롭게 결정할 수 있도록 기도 부탁드립니다.",
+            d(0, 7, 3), 9, 1,
+        ),
+    ]
+    created_ids = []
+    for category, who, body, created, pray_seed, cseed in anon_posts:
+        cur = con.execute(
+            "INSERT INTO posts(board,category,author_id,title,body,created_at,pray_seed,comment_seed)"
+            " VALUES(?,?,?,?,?,?,?,?)",
+            ("anon", category, uid[who], "", body, created, pray_seed, cseed),
+        )
+        created_ids.append(cur.lastrowid)
+
+    con.execute(
+        "INSERT INTO comments(target,target_id,author_id,body,is_pastor,created_at) VALUES(?,?,?,?,?,?)",
+        (
+            "post", created_ids[0], uid["yanghw"],
+            "부끄러운 마음을 들고 나아오는 것이 바로 믿음입니다. 내일 새벽, 제가 자리를 하나 남겨두고 기다리겠습니다. 함께 기도 하겠습니다.",
+            1, d(0, 6, 5),
+        ),
+    )
+    con.execute(
+        "INSERT INTO comments(target,target_id,author_id,body,is_pastor,created_at) VALUES(?,?,?,?,?,?)",
+        ("post", created_ids[0], uid["soonja"], "저도 새벽 기도 자리를 함께 지키겠습니다. 힘내세요.", 0, d(0, 6, 30)),
+    )
+    con.execute(
+        "INSERT INTO comments(target,target_id,author_id,body,is_pastor,created_at) VALUES(?,?,?,?,?,?)",
+        ("post", created_ids[1], uid["soonja"], "저도 함께 기도합니다. 주님의 평안이 어머님께 있기를.", 0, d(0, 6, 40)),
+    )
+    con.execute(
+        "INSERT INTO comments(target,target_id,author_id,body,is_pastor,created_at) VALUES(?,?,?,?,?,?)",
+        ("post", created_ids[1], uid["yanghw"], "수술 시간을 함께 기도하겠습니다. 주님께서 어머님과 가정을 감싸 주시기를 빕니다.", 1, d(0, 7, 12)),
+    )
+
+    # 달란트 내역 (데모 교인 김은혜 · 합계 120)
+    talent_rows = [
+        ("visit", "매일 방문", 10, d(0, 5, 32)),
+        ("medit", "말씀 묵상", 10, d(0, 5, 40)),
+        ("comment", "의견·댓글", 10, d(1, 9, 12)),
+        ("comment", "의견·댓글", 10, d(1, 9, 30)),
+        ("comment", "의견·댓글", 10, d(1, 21, 5)),
+        ("share", "말씀 공유", 5, d(1, 6, 20)),
+        ("post", "게시판 글쓰기", 20, d(1, 19, 20)),
+        ("invite", "앱 초대", 5, d(1, 22, 2)),
+        ("visit", "매일 방문", 10, d(2, 5, 28)),
+        ("medit", "말씀 묵상", 10, d(2, 5, 35)),
+        ("comment", "의견·댓글", 10, d(2, 18, 44)),
+        ("medit", "말씀 묵상", 10, d(3, 5, 50)),
+    ]
+    for kind, label, amount, created in talent_rows:
+        con.execute(
+            "INSERT INTO talents(user_id,kind,label,amount,dedupe,created_at) VALUES(?,?,?,?,?,?)",
+            (uid["eunhye"], kind, label, amount, None, created),
+        )
+    con.commit()
+
+
+def ensure_db():
+    con = get_db()
+    con.executescript(SCHEMA)
+    cols = {r["name"] for r in con.execute("PRAGMA table_info(sermons)").fetchall()}
+    if "publish_at" not in cols:
+        con.execute("ALTER TABLE sermons ADD COLUMN publish_at TEXT DEFAULT ''")
+    pcols = {r["name"] for r in con.execute("PRAGMA table_info(posts)").fetchall()}
+    if "image_id" not in pcols:
+        con.execute("ALTER TABLE posts ADD COLUMN image_id TEXT DEFAULT ''")
+    con.commit()
+    seed(con)
+
+
+@app.before_request
+def _prepare():
+    ensure_db()
+
+
+# ---------------------------------------------------------------- auth helpers
+
+
+def client_token():
+    return (request.headers.get("X-Token") or "").strip()
+
+
+def current_user(con):
+    token = client_token()
+    if not token:
+        return None
+    row = con.execute(
+        "SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?", (token,)
+    ).fetchone()
+    return row
+
+
+def user_public(row):
+    if not row:
+        return None
+    return {
+        "id": row["id"],
+        "username": row["username"],
+        "name": row["name"],
+        "position": row["position"],
+        "role": row["role"],
+        "phone": row["phone"] or "",
+        "is_pastor": row["role"] == "pastor",
+    }
+
+
+def require_user(con):
+    u = current_user(con)
+    if not u:
+        return None, (jsonify(ok=False, code="unauthorized", message="로그인이 필요합니다."), 401)
+    return u, None
+
+
+# ---------------------------------------------------------------- talents
+
+
+def award(con, user_id, kind, dedupe=None, cap_per_day=None):
+    """달란트 적립. cap_per_day 를 넘으면 적립하지 않습니다."""
+    if dedupe:
+        exists = con.execute("SELECT 1 FROM talents WHERE dedupe = ?", (dedupe,)).fetchone()
+        if exists:
+            return 0
+    if cap_per_day:
+        n = con.execute(
+            "SELECT COUNT(*) c FROM talents WHERE user_id=? AND kind=? AND created_at >= ?",
+            (user_id, kind, quote_day_start_utc()),
+        ).fetchone()["c"]
+        if n >= cap_per_day:
+            return 0
+    amount = RULE_AMOUNT.get(kind, 0)
+    label = RULE_LABEL.get(kind, kind)
+    con.execute(
+        "INSERT INTO talents(user_id,kind,label,amount,dedupe,created_at) VALUES(?,?,?,?,?,?)",
+        (user_id, kind, label, amount, dedupe, iso()),
+    )
+    return amount
+
+
+def quote_day_start_utc():
+    start = now().replace(hour=0, minute=0, second=0, microsecond=0)
+    return iso(start)
+
+
+def talent_summary(con, user_id):
+    rows = con.execute(
+        "SELECT kind,label,amount,created_at FROM talents WHERE user_id=? ORDER BY created_at DESC, id DESC",
+        (user_id,),
+    ).fetchall()
+    total = sum(r["amount"] for r in rows)
+    start = quote_day_start_utc()
+    week_start = iso(now().replace(hour=0, minute=0, second=0, microsecond=0) - datetime.timedelta(days=6))
+    week = sum(r["amount"] for r in rows if r["created_at"] >= week_start)
+    today = sum(r["amount"] for r in rows if r["created_at"] >= start)
+    history = [
+        {"kind": r["kind"], "label": r["label"], "amount": r["amount"], "time": r["created_at"]}
+        for r in rows[:40]
+    ]
+    return {"total": total, "week": week, "today": today, "history": history}
+
+
+# ---------------------------------------------------------------- public data
+
+
+def comment_payload(con, target, target_id, limit=None):
+    q = (
+        "SELECT c.*, u.name AS name, u.position AS position, u.role AS role"
+        " FROM comments c LEFT JOIN users u ON u.id = c.author_id"
+        " WHERE c.target = ? AND c.target_id = ? ORDER BY c.created_at ASC, c.id ASC"
+    )
+    rows = con.execute(q, (target, target_id)).fetchall()
+    out = []
+    for r in rows:
+        out.append(
+            {
+                "id": r["id"],
+                "name": r["name"] or "교인",
+                "position": r["position"] or "",
+                "is_pastor": bool(r["is_pastor"]) or (r["role"] == "pastor"),
+                "body": r["body"],
+                "time": r["created_at"],
+            }
+        )
+    if limit:
+        out = out[-limit:]
+    return out
+
+
+def published_sermon_row(con):
+    cur_kst = now_kst_str()
+    return con.execute(
+        "SELECT s.*, u.name AS author_name, u.position AS author_position"
+        " FROM sermons s LEFT JOIN users u ON u.id = s.author_id"
+        " WHERE (s.publish_at = '' OR s.publish_at IS NULL OR s.publish_at <= ?) AND s.date <= ?"
+        " ORDER BY s.date DESC LIMIT 1",
+        (cur_kst, today_str()),
+    ).fetchone()
+
+
+def sermon_payload(con, viewer=None):
+    s = published_sermon_row(con)
+    if not s:
+        return None
+    grace = con.execute(
+        "SELECT COUNT(*) c FROM reactions WHERE sermon_id=? AND kind='grace'", (s["id"],)
+    ).fetchone()["c"] + (s["grace_seed"] or 0)
+    amen = con.execute(
+        "SELECT COUNT(*) c FROM reactions WHERE sermon_id=? AND kind='amen'", (s["id"],)
+    ).fetchone()["c"] + (s["amen_seed"] or 0)
+    comments = comment_payload(con, "sermon", s["id"])
+    day_start = quote_day_start_utc()
+    meditating = con.execute(
+        "SELECT COUNT(DISTINCT user_id) c FROM reactions WHERE sermon_id=? AND created_at>=?",
+        (s["id"], day_start),
+    ).fetchone()["c"]
+    meditating += con.execute(
+        "SELECT COUNT(DISTINCT author_id) c FROM comments WHERE target='sermon' AND target_id=? AND created_at>=?",
+        (s["id"], day_start),
+    ).fetchone()["c"]
+    return {
+        "id": s["id"],
+        "date": s["date"],
+        "is_today": s["date"] == today_str(),
+        "reference": s["reference"] or "",
+        "verse": s["verse"] or "",
+        "message": s["message"] or "",
+        "author": s["author_name"] or "담임목사",
+        "author_position": s["author_position"] or "담임목사",
+        "author_initial": (s["author_name"] or "양")[:1],
+        "created_at": s["created_at"],
+        "grace": grace,
+        "amen": amen,
+        "comment_count": len(comments),
+        "comments": comments,
+        "meditating": meditating,
+    }
+
+
+def post_payload(con, r, with_comments=2, reveal=None):
+    comments = comment_payload(con, "post", r["id"])
+    pray = con.execute("SELECT COUNT(*) c FROM prayers WHERE post_id=?", (r["id"],)).fetchone()["c"]
+    pray += r["pray_seed"] or 0
+    out = {
+        "id": r["id"],
+        "board": r["board"],
+        "category": r["category"] or "",
+        "title": r["title"] or "",
+        "body": r["body"],
+        "image_url": ("api/image/" + r["image_id"]) if ("image_id" in r.keys() and r["image_id"]) else "",
+        "time": r["created_at"],
+        "comment_count": len(comments),
+        "comments": comments[-with_comments:] if with_comments else [],
+        "pray_count": pray,
+    }
+    if r["board"] == "anon":
+        out["anon"] = "익명%d" % (r["anon_no"] or 0) if r["anon_no"] else "익명"
+        out["name"] = ""
+        out["position"] = ""
+        if reveal is not None:
+            out["author_name"] = reveal
+    else:
+        out["name"] = r["name"] or "교인"
+        out["position"] = r["position"] or ""
+    return out
+
+
+def build_public():
+    con = get_db()
+    sermon = sermon_payload(con)
+
+    base_q = (
+        "SELECT p.*, u.name AS name, u.position AS position, u.anon_no AS anon_no"
+        " FROM posts p LEFT JOIN users u ON u.id = p.author_id"
+    )
+    community = [
+        post_payload(con, r)
+        for r in con.execute(base_q + " WHERE p.board='community' ORDER BY p.created_at DESC, p.id DESC LIMIT 30")
+    ]
+    anon_rows = con.execute(base_q + " WHERE p.board='anon' ORDER BY p.created_at DESC, p.id DESC LIMIT 30").fetchall()
+    anon = [post_payload(con, r) for r in anon_rows]
+
+    def count_anon(cat):
+        return con.execute("SELECT COUNT(*) c FROM posts WHERE board='anon' AND category=?", (cat,)).fetchone()["c"]
+
+    return {
+        "church": CHURCH,
+        "sermon": sermon,
+        "community": community,
+        "anon": anon,
+        "anon_counts": {
+            "all": con.execute("SELECT COUNT(*) c FROM posts WHERE board='anon'").fetchone()["c"],
+            "confession": count_anon("confession"),
+            "prayer": count_anon("prayer"),
+        },
+        "talent_rules": TALENT_RULES,
+    }
+
+
+@app.get("/api/load")
+def api_load():
+    return jsonify(ok=True, data=build_public())
+
+
+@app.get("/api/refresh")
+def api_refresh():
+    return jsonify(ok=True, data=build_public())
+
+
+@app.get("/api/device")
+def api_device():
+    raw = request.headers.get("X-User") or ""
+    if not raw:
+        return jsonify(ok=True, data={"id": ""})
+    digest = hashlib.sha256(("shbtc:" + raw).encode("utf-8")).hexdigest()[:16]
+    return jsonify(ok=True, data={"id": digest})
+
+
+@app.get("/api/me")
+def api_me():
+    con = get_db()
+    u, err = require_user(con)
+    if err:
+        return err
+    # 매일 방문 달란트 (하루 한 번)
+    award(con, u["id"], "visit", dedupe="visit:%d:%s" % (u["id"], today_str()))
+    con.commit()
+    sermon = sermon_payload(con)
+    my = {"grace": [], "amen": [], "prayed": []}
+    if sermon:
+        for r in con.execute("SELECT kind FROM reactions WHERE sermon_id=? AND user_id=?", (sermon["id"], u["id"])):
+            my[r["kind"]].append(sermon["id"])
+    for r in con.execute("SELECT post_id FROM prayers WHERE user_id=?", (u["id"],)):
+        my["prayed"].append(r["post_id"])
+    return jsonify(
+        ok=True,
+        data={
+            "user": user_public(u),
+            "talents": talent_summary(con, u["id"]),
+            "my": my,
+            "today": today_str(),
+        },
+    )
+
+
+# ---------------------------------------------------------------- auth routes
+
+
+USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{4,20}$")
+
+
+def body_json():
+    return request.get_json(silent=True) or {}
+
+
+@app.post("/api/auth/signup")
+def api_signup():
+    con = get_db()
+    d_ = body_json()
+    username = (d_.get("username") or "").strip()
+    password = (d_.get("password") or "").strip()
+    name = (d_.get("name") or "").strip()
+    phone = re.sub(r"[^0-9]", "", d_.get("phone") or "")
+    position = (d_.get("position") or "성도").strip()[:10]
+    role = "pastor" if d_.get("role") == "pastor" else "member"
+
+    if not USERNAME_RE.match(username):
+        return jsonify(ok=False, code="bad_username", message="아이디는 영문·숫자 4~20자로 정해 주세요."), 400
+    if len(password) < 6:
+        return jsonify(ok=False, code="bad_password", message="비밀번호는 6자 이상으로 정해 주세요."), 400
+    if not name:
+        return jsonify(ok=False, code="bad_name", message="이름을 입력해 주세요."), 400
+    if len(phone) < 10:
+        return jsonify(ok=False, code="bad_phone", message="휴대폰 번호를 정확히 입력해 주세요."), 400
+    if role == "pastor":
+        if not PASTOR_CODE:
+            return jsonify(
+                ok=False,
+                code="pastor_disabled",
+                message="담임목사 가입은 서버에 인증 코드(PASTOR_SIGNUP_CODE)가 설정된 뒤에 쓸 수 있습니다.",
+            ), 403
+        given = (d_.get("pastor_code") or "").strip()
+        if not secrets.compare_digest(given.encode("utf-8"), PASTOR_CODE.encode("utf-8")):
+            return jsonify(ok=False, code="bad_code", message="담임목사 인증 코드가 맞지 않습니다."), 403
+    if con.execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
+        return jsonify(ok=False, code="taken", message="이미 사용 중인 아이디입니다."), 409
+
+    pw_hash, salt = hash_pw(password)
+    anon_no = con.execute("SELECT COALESCE(MAX(anon_no),0)+1 n FROM users").fetchone()["n"]
+    cur = con.execute(
+        "INSERT INTO users(username,name,position,role,phone,pw_hash,pw_salt,anon_no,created_at)"
+        " VALUES(?,?,?,?,?,?,?,?,?)",
+        (username, name, "담임목사" if role == "pastor" else position, role, phone, pw_hash, salt, anon_no, iso()),
+    )
+    uid = cur.lastrowid
+    token = secrets.token_urlsafe(32)
+    con.execute("INSERT INTO sessions(token,user_id,created_at) VALUES(?,?,?)", (token, uid, iso()))
+    award(con, uid, "visit", dedupe="visit:%d:%s" % (uid, today_str()))
+    con.commit()
+    row = con.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+    return jsonify(ok=True, data={"token": token, "user": user_public(row)})
+
+
+@app.post("/api/auth/login")
+def api_login():
+    con = get_db()
+    d_ = body_json()
+    ident = (d_.get("username") or "").strip()
+    password = (d_.get("password") or "").strip()
+    if not ident or not password:
+        return jsonify(ok=False, code="missing", message="아이디와 비밀번호를 입력해 주세요."), 400
+    digits = re.sub(r"[^0-9]", "", ident)
+    row = con.execute(
+        "SELECT * FROM users WHERE username = ? OR (phone = ? AND phone <> '')",
+        (ident, digits),
+    ).fetchone()
+    if not row or not check_pw(password, row["pw_hash"], row["pw_salt"]):
+        return jsonify(ok=False, code="bad_credentials", message="아이디 또는 비밀번호가 맞지 않습니다."), 401
+    token = secrets.token_urlsafe(32)
+    con.execute("INSERT INTO sessions(token,user_id,created_at) VALUES(?,?,?)", (token, row["id"], iso()))
+    award(con, row["id"], "visit", dedupe="visit:%d:%s" % (row["id"], today_str()))
+    con.commit()
+    return jsonify(ok=True, data={"token": token, "user": user_public(row)})
+
+
+@app.post("/api/auth/logout")
+def api_logout():
+    con = get_db()
+    token = client_token()
+    if token:
+        con.execute("DELETE FROM sessions WHERE token=?", (token,))
+        con.commit()
+    return jsonify(ok=True)
+
+
+@app.post("/api/auth/find-id")
+def api_find_id():
+    con = get_db()
+    d_ = body_json()
+    name = (d_.get("name") or "").strip()
+    digits = re.sub(r"[^0-9]", "", d_.get("phone") or "")
+    rows = con.execute("SELECT username FROM users WHERE name=? AND phone=?", (name, digits)).fetchall()
+    if not rows:
+        return jsonify(ok=False, code="not_found", message="이름과 휴대폰 번호가 일치하는 교인을 찾지 못했습니다."), 404
+    found = []
+    for r in rows:
+        u = r["username"]
+        if len(u) <= 3:
+            masked = u[0] + "*" * (len(u) - 1)
+        else:
+            masked = u[:2] + "*" * (len(u) - 4) + u[-2:]
+        found.append(masked)
+    return jsonify(ok=True, data={"usernames": found})
+
+
+@app.post("/api/auth/reset-password")
+def api_reset_password():
+    con = get_db()
+    d_ = body_json()
+    username = (d_.get("username") or "").strip()
+    digits = re.sub(r"[^0-9]", "", d_.get("phone") or "")
+    new_password = (d_.get("new_password") or "").strip()
+    if len(new_password) < 6:
+        return jsonify(ok=False, code="bad_password", message="새 비밀번호는 6자 이상으로 정해 주세요."), 400
+    row = con.execute("SELECT * FROM users WHERE username=? AND phone=?", (username, digits)).fetchone()
+    if not row:
+        return jsonify(ok=False, code="not_found", message="아이디와 휴대폰 번호가 일치하지 않습니다."), 404
+    pw_hash, salt = hash_pw(new_password)
+    con.execute("UPDATE users SET pw_hash=?, pw_salt=? WHERE id=?", (pw_hash, salt, row["id"]))
+    con.execute("DELETE FROM sessions WHERE user_id=?", (row["id"],))
+    con.commit()
+    return jsonify(ok=True, data={"message": "비밀번호를 새로 정했습니다. 새 비밀번호로 로그인해 주세요."})
+
+
+@app.post("/api/auth/change-password")
+def api_change_password():
+    con = get_db()
+    u, err = require_user(con)
+    if err:
+        return err
+    d_ = body_json()
+    old = (d_.get("old_password") or "").strip()
+    new = (d_.get("new_password") or "").strip()
+    if not check_pw(old, u["pw_hash"], u["pw_salt"]):
+        return jsonify(ok=False, code="bad_old", message="지금 비밀번호가 맞지 않습니다."), 400
+    if len(new) < 6:
+        return jsonify(ok=False, code="bad_password", message="새 비밀번호는 6자 이상으로 정해 주세요."), 400
+    pw_hash, salt = hash_pw(new)
+    con.execute("UPDATE users SET pw_hash=?, pw_salt=? WHERE id=?", (pw_hash, salt, u["id"]))
+    con.commit()
+    return jsonify(ok=True, data={"message": "비밀번호를 바꾸었습니다."})
+
+
+# ---------------------------------------------------------------- sermon routes
+
+
+@app.post("/api/sermon")
+def api_post_sermon():
+    con = get_db()
+    u, err = require_user(con)
+    if err:
+        return err
+    if u["role"] != "pastor":
+        return jsonify(ok=False, code="forbidden", message="담임목사님만 말씀을 등록할 수 있습니다."), 403
+    d_ = body_json()
+    reference = (d_.get("reference") or "").strip()[:60]
+    verse = (d_.get("verse") or "").strip()[:300]
+    message = (d_.get("message") or "").strip()[:1000]
+    date = (d_.get("date") or today_str()).strip()
+    publish_time = (d_.get("publish_time") or "06:00").strip()
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", date):
+        return jsonify(ok=False, code="bad_date", message="발행 날짜 형식을 확인해 주세요."), 400
+    if not re.match(r"^\d{2}:\d{2}$", publish_time):
+        return jsonify(ok=False, code="bad_time", message="발행 시간 형식을 확인해 주세요."), 400
+    if not verse:
+        return jsonify(ok=False, code="bad_verse", message="오늘의 말씀 구절을 적어 주세요."), 400
+    publish_at = f"{date}T{publish_time}"
+    row = con.execute("SELECT id FROM sermons WHERE date=?", (date,)).fetchone()
+    if row:
+        con.execute(
+            "UPDATE sermons SET reference=?, verse=?, message=?, publish_at=?, author_id=? WHERE id=?",
+            (reference, verse, message, publish_at, u["id"], row["id"]),
+        )
+    else:
+        con.execute(
+            "INSERT INTO sermons(date,reference,verse,message,publish_at,author_id,created_at) VALUES(?,?,?,?,?,?,?)",
+            (date, reference, verse, message, publish_at, u["id"], iso()),
+        )
+    con.commit()
+    is_scheduled = publish_at > now_kst_str() or date > today_str()
+    msg_txt = f"{date} {publish_time}에 발행되도록 예약했습니다." if is_scheduled else "오늘의 새벽 말씀을 등록했습니다."
+    return jsonify(ok=True, data={"message": msg_txt, "scheduled": is_scheduled})
+
+
+@app.get("/api/sermon/schedule")
+def api_sermon_schedule():
+    con = get_db()
+    u, err = require_user(con)
+    if err:
+        return err
+    if u["role"] != "pastor":
+        return jsonify(ok=False, code="forbidden", message="담임목사님만 예약 목록을 볼 수 있습니다."), 403
+    cur_kst = now_kst_str()
+    today = today_str()
+    rows = con.execute(
+        "SELECT id, date, publish_at, reference, verse, message FROM sermons ORDER BY date DESC LIMIT 90"
+    ).fetchall()
+    items = []
+    for r in rows:
+        pat = r["publish_at"] or f"{r['date']}T06:00"
+        ptime = pat.split("T")[1][:5] if "T" in pat else "06:00"
+        published = (not r["publish_at"] or r["publish_at"] <= cur_kst) and r["date"] <= today
+        items.append({
+            "id": r["id"],
+            "date": r["date"],
+            "publish_time": ptime,
+            "publish_at": pat,
+            "published": published,
+            "reference": r["reference"] or "",
+            "verse": r["verse"] or "",
+            "message": r["message"] or "",
+        })
+    return jsonify(ok=True, data={"items": items})
+
+
+@app.post("/api/sermon/delete")
+def api_sermon_delete():
+    con = get_db()
+    u, err = require_user(con)
+    if err:
+        return err
+    if u["role"] != "pastor":
+        return jsonify(ok=False, code="forbidden", message="담임목사님만 말씀을 삭제할 수 있습니다."), 403
+    d_ = body_json()
+    sid = d_.get("id")
+    if not sid:
+        return jsonify(ok=False, code="bad_id", message="삭제할 말씀을 선택해 주세요."), 400
+    con.execute("DELETE FROM reactions WHERE sermon_id=?", (sid,))
+    con.execute("DELETE FROM comments WHERE target='sermon' AND target_id=?", (sid,))
+    con.execute("DELETE FROM sermons WHERE id=?", (sid,))
+    con.commit()
+    return jsonify(ok=True, data={"deleted": True})
+
+
+@app.post("/api/sermon/react")
+def api_react():
+    con = get_db()
+    u, err = require_user(con)
+    if err:
+        return err
+    d_ = body_json()
+    kind = d_.get("kind")
+    if kind not in ("grace", "amen"):
+        return jsonify(ok=False, code="bad_kind", message="반응을 선택해 주세요."), 400
+    s = published_sermon_row(con)
+    if not s:
+        return jsonify(ok=False, code="no_sermon", message="오늘의 말씀이 아직 없습니다."), 404
+    row = con.execute(
+        "SELECT 1 FROM reactions WHERE sermon_id=? AND user_id=? AND kind=?", (s["id"], u["id"], kind)
+    ).fetchone()
+    if row:
+        con.execute("DELETE FROM reactions WHERE sermon_id=? AND user_id=? AND kind=?", (s["id"], u["id"], kind))
+        on = False
+        gained = 0
+    else:
+        con.execute(
+            "INSERT INTO reactions(sermon_id,user_id,kind,created_at) VALUES(?,?,?,?)", (s["id"], u["id"], kind, iso())
+        )
+        on = True
+        gained = award(con, u["id"], "medit", dedupe="medit:%d:%d" % (u["id"], s["id"]))
+    con.commit()
+    return jsonify(ok=True, data={"on": on, "award": gained})
+
+
+@app.post("/api/sermon/comment")
+def api_sermon_comment():
+    con = get_db()
+    u, err = require_user(con)
+    if err:
+        return err
+    d_ = body_json()
+    body = (d_.get("body") or "").strip()[:500]
+    if not body:
+        return jsonify(ok=False, code="empty", message="묵상 나눔을 적어 주세요."), 400
+    s = published_sermon_row(con)
+    if not s:
+        return jsonify(ok=False, code="no_sermon", message="오늘의 말씀이 아직 없습니다."), 404
+    is_pastor = 1 if u["role"] == "pastor" else 0
+    con.execute(
+        "INSERT INTO comments(target,target_id,author_id,body,is_pastor,created_at) VALUES(?,?,?,?,?,?)",
+        ("sermon", s["id"], u["id"], body, is_pastor, iso()),
+    )
+    gained = award(con, u["id"], "comment", cap_per_day=5)
+    con.commit()
+    return jsonify(ok=True, data={"award": gained})
+
+
+@app.post("/api/sermon/share")
+def api_sermon_share():
+    con = get_db()
+    u, err = require_user(con)
+    if err:
+        return err
+    gained = award(con, u["id"], "share", dedupe="share:%d:%s" % (u["id"], today_str()))
+    con.commit()
+    return jsonify(ok=True, data={"award": gained})
+
+
+@app.post("/api/invite")
+def api_invite():
+    con = get_db()
+    u, err = require_user(con)
+    if err:
+        return err
+    gained = award(con, u["id"], "invite", dedupe="invite:%d:%s" % (u["id"], today_str()))
+    con.commit()
+    return jsonify(ok=True, data={"award": gained})
+
+
+# ---------------------------------------------------------------- board routes
+
+
+@app.get("/api/image/<img_id>")
+def api_get_image(img_id):
+    if not re.match(r"^[a-f0-9]{8,32}$", img_id):
+        return jsonify(ok=False, code="bad_id"), 400
+    con = get_db()
+    row = con.execute("SELECT mime, data FROM images WHERE id=?", (img_id,)).fetchone()
+    if not row:
+        return jsonify(ok=False, code="not_found"), 404
+    return app.response_class(
+        row["data"],
+        mimetype=row["mime"],
+        headers={"Cache-Control": "public, max-age=31536000"},
+    )
+
+
+@app.post("/api/board/post")
+def api_board_post():
+    con = get_db()
+    u, err = require_user(con)
+    if err:
+        return err
+    d_ = body_json()
+    board = d_.get("board")
+    if board not in ("community", "anon"):
+        return jsonify(ok=False, code="bad_board", message="게시판을 선택해 주세요."), 400
+    category = d_.get("category") if board == "anon" else ""
+    if board == "anon" and category not in ("confession", "prayer"):
+        category = "confession"
+    title = (d_.get("title") or "").strip()[:80]
+    body = (d_.get("body") or "").strip()[:2000]
+    if board == "community" and not title:
+        return jsonify(ok=False, code="bad_title", message="글 제목을 적어 주세요."), 400
+    if not body:
+        return jsonify(ok=False, code="empty", message="내용을 적어 주세요."), 400
+
+    image_id = ""
+    img_data = (d_.get("image_data") or "").strip()
+    if img_data:
+        m = re.match(r"^data:(image/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$", img_data)
+        if not m:
+            return jsonify(ok=False, code="bad_image", message="지원하지 않는 이미지 형식입니다."), 400
+        import base64
+        try:
+            raw = base64.b64decode(m.group(2), validate=True)
+        except Exception:
+            return jsonify(ok=False, code="bad_image", message="이미지를 읽을 수 없습니다."), 400
+        if len(raw) > 150 * 1024:
+            return jsonify(ok=False, code="image_too_large", message="이미지 크기가 너무 큽니다."), 400
+        image_id = secrets.token_hex(8)
+        con.execute(
+            "INSERT INTO images(id,mime,data,created_at) VALUES(?,?,?,?)",
+            (image_id, m.group(1), raw, iso()),
+        )
+
+    cur = con.execute(
+        "INSERT INTO posts(board,category,author_id,title,body,image_id,created_at) VALUES(?,?,?,?,?,?,?)",
+        (board, category, u["id"], title, body, image_id, iso()),
+    )
+    gained = award(con, u["id"], "post", cap_per_day=3)
+    con.commit()
+    return jsonify(ok=True, data={"id": cur.lastrowid, "award": gained})
+
+
+@app.post("/api/board/comment")
+def api_board_comment():
+    con = get_db()
+    u, err = require_user(con)
+    if err:
+        return err
+    d_ = body_json()
+    try:
+        post_id = int(d_.get("post_id"))
+    except Exception:
+        return jsonify(ok=False, code="bad_post", message="글을 찾지 못했습니다."), 400
+    body = (d_.get("body") or "").strip()[:500]
+    if not body:
+        return jsonify(ok=False, code="empty", message="댓글을 적어 주세요."), 400
+    if not con.execute("SELECT 1 FROM posts WHERE id=?", (post_id,)).fetchone():
+        return jsonify(ok=False, code="bad_post", message="글을 찾지 못했습니다."), 404
+    is_pastor = 1 if u["role"] == "pastor" else 0
+    con.execute(
+        "INSERT INTO comments(target,target_id,author_id,body,is_pastor,created_at) VALUES(?,?,?,?,?,?)",
+        ("post", post_id, u["id"], body, is_pastor, iso()),
+    )
+    gained = award(con, u["id"], "comment", cap_per_day=5)
+    con.commit()
+    return jsonify(ok=True, data={"award": gained})
+
+
+@app.post("/api/board/pray")
+def api_board_pray():
+    con = get_db()
+    u, err = require_user(con)
+    if err:
+        return err
+    d_ = body_json()
+    try:
+        post_id = int(d_.get("post_id"))
+    except Exception:
+        return jsonify(ok=False, code="bad_post", message="글을 찾지 못했습니다."), 400
+    if not con.execute("SELECT 1 FROM posts WHERE id=?", (post_id,)).fetchone():
+        return jsonify(ok=False, code="bad_post", message="글을 찾지 못했습니다."), 404
+    row = con.execute("SELECT 1 FROM prayers WHERE post_id=? AND user_id=?", (post_id, u["id"])).fetchone()
+    if row:
+        con.execute("DELETE FROM prayers WHERE post_id=? AND user_id=?", (post_id, u["id"]))
+        on = False
+    else:
+        con.execute("INSERT INTO prayers(post_id,user_id,created_at) VALUES(?,?,?)", (post_id, u["id"], iso()))
+        on = True
+    con.commit()
+    return jsonify(ok=True, data={"on": on})
+
+
+@app.get("/api/post")
+def api_post_detail():
+    con = get_db()
+    try:
+        pid = int(request.args.get("id", "0"))
+    except Exception:
+        return jsonify(ok=False, code="bad_post", message="글을 찾지 못했습니다."), 400
+    r = con.execute(
+        "SELECT p.*, u.name AS name, u.position AS position, u.anon_no AS anon_no"
+        " FROM posts p LEFT JOIN users u ON u.id = p.author_id WHERE p.id=?",
+        (pid,),
+    ).fetchone()
+    if not r:
+        return jsonify(ok=False, code="not_found", message="글을 찾지 못했습니다."), 404
+    u = current_user(con)
+    reveal = None
+    if u and u["role"] == "pastor":
+        reveal = r["name"] or ""
+    data = post_payload(con, r, with_comments=0, reveal=reveal)
+    data["comments"] = comment_payload(con, "post", pid)
+    data["prayed"] = bool(u and con.execute("SELECT 1 FROM prayers WHERE post_id=? AND user_id=?", (pid, u["id"])).fetchone())
+    return jsonify(ok=True, data=data)
+
+
+@app.get("/api/talents")
+def api_talents():
+    con = get_db()
+    u, err = require_user(con)
+    if err:
+        return err
+    return jsonify(ok=True, data=talent_summary(con, u["id"]))
+
+
+@app.get("/api/church")
+def api_church():
+    return jsonify(ok=True, data=CHURCH)
+
+
+# ---------------------------------------------------------------- static files (standalone hosting)
+#
+# 미니앱으로 띄울 때는 호스트가 index.html 을 직접 내려 주지만, 실제 서버(Render/Railway 등)에서는
+# Flask 가 화면과 이미지까지 함께 내려 주어야 합니다. api/* 라우트는 그대로 우선 적용됩니다.
+
+STATIC_FILES = {"index.html", "church.jpg", "logo.jpg", "favicon.ico", "manifest.json"}
+
+
+@app.get("/")
+def index_page():
+    return send_from_directory(BASE_DIR, "index.html")
+
+
+@app.get("/healthz")
+def healthz():
+    return jsonify(ok=True, service="shbtc-app")
+
+
+@app.get("/<path:filename>")
+def static_asset(filename):
+    if filename not in STATIC_FILES:
+        return jsonify(ok=False, code="not_found", message="파일을 찾지 못했습니다."), 404
+    return send_from_directory(BASE_DIR, filename)
+
+
+if __name__ == "__main__":
+    app.run(
+        host=os.environ.get("HOST", "0.0.0.0"),
+        port=int(os.environ.get("PORT", "5099")),
+        debug=False,
+    )

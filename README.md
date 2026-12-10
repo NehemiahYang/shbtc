@@ -1,0 +1,157 @@
+# 성현벧엘교회 앱 (shbtc-app)
+
+성현벧엘교회의 **새벽 말씀 배달 · 교인 소통 앱**을 실제 서버에 올리고 안드로이드 APK로 만들기 위한 저장소입니다.
+Flask(Python) + SQLite 서버 하나와, 그 서버에 접속하는 안드로이드 앱(Capacitor)으로 이루어져 있습니다.
+
+- 화면 : `index.html` (교인용 앱 화면 전체)
+- 서버 : `app.py` (말씀·게시판·댓글·기도·달란트 API, SQLite 저장)
+- 앱 껍데기 : `mobile/` (Capacitor — 같은 화면을 안드로이드 앱으로 감쌈)
+- APK 자동 빌드 : `.github/workflows/build-apk.yml`
+
+---
+
+## 1. 서버 올리기 (Render — 가장 간단)
+
+### 방법 A. 블루프린트로 한 번에 (권장)
+
+1. [render.com](https://render.com) 가입 → **New +** → **Blueprint**
+2. 이 저장소(`NehemiahYang/shbtc`)를 고르면 `render.yaml` 을 읽어 서버와 디스크를 그대로 만듭니다.
+   이때 담임목사 비밀번호(`PASTOR_INIT_PASSWORD`)와 담임목사 가입 코드(`PASTOR_SIGNUP_CODE`)를 입력하라고 나옵니다 — 2번 항목을 보고 정하세요.
+3. 몇 분 뒤 `https://shbtc-app.onrender.com` 같은 주소가 생깁니다.
+4. 주소 뒤에 `/healthz` 를 붙여 `{"ok":true,...}` 가 보이면 서버가 살아 있는 것입니다.
+
+### 방법 B. 손으로 만들기
+
+1. **New +** → **Web Service** → 이 저장소 선택
+2. 설정
+   - Runtime : **Python**
+   - Build Command : `pip install -r requirements.txt`
+   - Start Command : `gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60`
+   - Health Check Path : `/healthz`
+3. 환경변수
+   - `DATA_DIR` = `/var/data` (디스크를 붙인 경로)
+   - `PYTHON_VERSION` = `3.12.6`
+   - `SEED_DEMO` = `1` (예시 교인·예시 글로 시작) 또는 `0` (빈 교회로 시작)
+   - `PASTOR_INIT_PASSWORD` = 담임목사 첫 비밀번호 (8자 이상, 직접 정합니다 — 2번 항목)
+   - `PASTOR_SIGNUP_CODE` = 담임목사 가입 확인 코드 (교회 내부에서만 공유, 2번 항목)
+4. **Disk** → Add Disk : Name `shbtc-data`, Mount Path `/var/data`, Size `1GB`
+
+> **중요 — 무료 플랜은 디스크를 붙일 수 없습니다.**
+> 디스크가 없으면 재배포·재시작 때마다 `church.sqlite3` 가 지워져 교인 글이 사라집니다.
+> 실제 교인들이 쓰기 시작하면 **Starter 플랜 + 1GB 디스크**(월 7달러 선)를 쓰세요.
+> 무료로 굴려 보기만 할 때는 Free 플랜으로도 화면과 기능은 모두 확인할 수 있습니다(데이터는 초기화됨).
+
+### 다른 호스팅도 됩니다
+
+- **Railway** : New Project → Deploy from GitHub → 같은 저장소, 같은 Build/Start 명령, 그리고 **Volume** 을 `/var/data` 에 붙이고 `DATA_DIR=/var/data`.
+- **Fly.io / VPS** : `git clone` 후 `pip install -r requirements.txt` → `gunicorn app:app --bind 0.0.0.0:8000`. SQLite 파일이 지워지지 않는 폴더를 `DATA_DIR` 로 지정.
+- 로컬에서 먼저 보기 :
+
+  ```bash
+  pip install -r requirements.txt
+  python3 app.py            # http://127.0.0.1:5099
+  # 또는
+  PORT=5099 gunicorn app:app --bind 0.0.0.0:5099
+  ```
+
+서버는 `GET /` 에서 화면(`index.html`)을, `GET /church.jpg` · `GET /logo.jpg` 에서 사진을 함께 내려 줍니다.
+API 는 모두 `/api/...` 아래에 있습니다.
+
+---
+
+## 2. 환경변수와 첫 담임목사 계정
+
+이 저장소에는 **비밀번호·인증 코드가 들어 있지 않습니다.** 서버는 아래 두 값을 환경변수로만 받습니다.
+
+| 환경변수 | 쓰임 | 없으면 |
+| --- | --- | --- |
+| `PASTOR_INIT_PASSWORD` | 담임목사 계정(`yanghw`)의 첫 비밀번호 | 알려진 기본 비밀번호를 만들지 않습니다. 담임목사 계정은 비밀번호가 비어 있어 로그인할 수 없습니다. |
+| `PASTOR_SIGNUP_CODE` | 담임목사로 회원가입할 때 입력하는 확인 코드 | 담임목사 가입이 막힙니다(성도 가입은 그대로 됩니다). |
+
+### 값을 넣는 곳
+
+- **블루프린트로 만들 때 (방법 A)** : `render.yaml` 에 두 값이 `sync: false` 로 들어 있어, Blueprint 를 만드는 화면에서 값을 직접 입력하라고 묻습니다. 여기서 넣은 값이 환경변수로 저장됩니다.
+- **손으로 만든 서비스 (방법 B)** : Render 대시보드 → 서비스 선택 → **Environment** → Add Environment Variable → 두 값을 넣고 저장합니다.
+- **값 고르기**
+  - `PASTOR_INIT_PASSWORD` : 8자 이상. 다른 곳에서 쓰지 않는 새 비밀번호를 권합니다. (8자보다 짧으면 서버가 무시하고 담임목사 계정을 만들지 않습니다.)
+  - `PASTOR_SIGNUP_CODE` : 교회 안에서만 공유하는 긴 임의의 문자열. 성도들에게는 알려 주지 마세요.
+- 값을 바꾸면 저장(재배포) 뒤부터 새 값이 적용됩니다. 단, **이미 비밀번호가 있는 담임목사 계정은 환경변수로 덮어쓰지 않습니다** — 앱에서 바꾼 비밀번호를 배포가 지우지 않도록 하기 위해서입니다.
+
+### 처음 로그인
+
+1. 배포할 때 `PASTOR_INIT_PASSWORD` 를 정해 두면, 첫 접속 때 담임목사 계정 `yanghw` 가 그 비밀번호로 만들어집니다. (`SEED_DEMO=1` 이면 예시 교인·예시 글도 함께 생깁니다.)
+2. 아이디 `yanghw` (또는 등록된 휴대폰 번호)와 그 비밀번호로 로그인합니다.
+3. 첫 로그인 뒤에는 **앱 → 내 정보 → 비밀번호 변경** 에서 새 비밀번호로 바꾸는 것을 권합니다.
+4. 예시 교인 계정(`eunhye`, `junho` …)은 화면 확인용이며 로그인할 수 없는 비밀번호로 만들어집니다. 실제 교인은 각자 회원가입합니다.
+
+### 담임목사 계정을 직접 만들고 싶다면
+
+`SEED_DEMO=0` (빈 교회) 으로 배포한 뒤, 앱의 **회원가입**에서 아이디·비밀번호·이름·휴대폰 번호를 넣고 **담임목사**를 고르고, `PASTOR_SIGNUP_CODE` 에 넣어 둔 코드를 입력하면 첫 담임목사 계정이 만들어집니다.
+
+### 비밀번호를 잊었을 때
+
+- 앱 로그인 화면의 **비밀번호 찾기** 에서 아이디(`yanghw`)와 등록된 휴대폰 번호를 넣으면 새 비밀번호를 정할 수 있습니다.
+- 처음부터 다시 시작하려면: Render → 서비스 → Environment 에서 `PASTOR_INIT_PASSWORD` 를 새 값으로 바꾸고, 디스크의 `church.sqlite3` 를 지운 뒤 재배포합니다. (교인 글도 함께 사라지니 먼저 백업하세요.)
+
+---
+
+## 3. 안드로이드 APK 만들기
+
+### 방법 A. GitHub Actions 에서 (서버만 있으면 바로)
+
+1. GitHub 저장소 → **Actions** → 왼쪽 **안드로이드 APK 빌드** → **Run workflow**
+2. `server_url` 에 1번에서 만든 서버 주소를 넣습니다. 예: `https://shbtc-app.onrender.com`
+   - 앱 이름·패키지 ID 는 그대로 두어도 됩니다. (패키지 ID `kr.or.shbtc.app` 은 한 번 정하면 바꾸지 마세요. 나중에 앱을 업데이트할 때 같은 ID 여야 덮어 설치됩니다.)
+3. 15~25분쯤 뒤 실행이 끝나면, 그 실행 화면 아래 **Artifacts → shbtc-app-apk** 에서 `shbtc-app.apk` 를 내려받습니다.
+4. 카카오톡·문자·교회 홈페이지로 이 파일을 교인분들께 보내면, 휴대폰에서 **출처를 알 수 없는 앱 설치 허용** 후 설치됩니다.
+   (아이콘은 교회 로고, 실행 화면은 크림색 바탕에 로고로 만들어집니다.)
+
+### 방법 B. 내 컴퓨터에서
+
+준비물 : Node.js 20 이상, JDK 21, Android SDK
+
+```bash
+cd mobile
+npm install
+SERVER_URL=https://shbtc-app.onrender.com node scripts/configure.mjs
+npx cap add android
+cp -R android-res/. android/app/src/main/res/
+cd android && ./gradlew assembleDebug
+# 결과 : mobile/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Android Studio 로 열어 보고 싶으면 `npx cap open android` 를 쓰면 됩니다.
+
+> 지금 만들어지는 것은 **debug APK** 입니다. 교인분들께 파일로 나눠 주는 용도로는 충분합니다.
+> Google Play 스토어에 올리려면 서명 키(keystore)를 따로 만들어 `release` 빌드로 올려야 하고, 이때 패키지 ID 와 서명 키를 잃어버리면 업데이트가 불가능하니 안전하게 보관해야 합니다.
+
+---
+
+## 4. 폴더 구조
+
+```
+app.py                     서버 (Flask + SQLite) — 화면·이미지도 함께 내려 줌
+index.html                 교인용 앱 화면 (한 파일에 모두 들어 있음)
+church.jpg, logo.jpg       교회 사진 · 로고
+requirements.txt           서버에 필요한 파이썬 패키지
+Procfile                   gunicorn 실행 명령 (Heroku 계열)
+render.yaml                Render 블루프린트
+mobile/                    Capacitor 안드로이드 앱 껍데기
+  capacitor.config.json    앱 ID·이름·접속 서버 주소 (빌드할 때 다시 씀)
+  scripts/configure.mjs    서버 주소를 설정 파일에 써 넣는 스크립트
+  www/index.html           서버에 연결이 안 될 때 보이는 안내 화면
+  android-res/             앱 아이콘·스플래시 이미지 (mipmap/drawable)
+tools/make_icons.py        logo.jpg 로 아이콘·스플래시를 다시 만드는 스크립트
+.github/workflows/build-apk.yml   GitHub Actions APK 빌드
+```
+
+데이터베이스 파일(`church.sqlite3`)과 `.env` 같은 비밀 값은 `.gitignore` 로 제외되어 있습니다. **저장소에 절대 올리지 마세요.**
+
+## 5. 운영 메모
+
+- **보안** : 비밀번호·인증 코드는 Render(또는 쓰는 호스팅)의 환경변수에만 두세요. `render.yaml` 에는 값이 아니라 `sync: false` 자리만 있습니다. 저장소에 값을 적어 커밋하면 공개 저장소이므로 누구나 볼 수 있습니다.
+- **백업** : 모든 교인 글·계정은 서버의 `DATA_DIR/church.sqlite3` 한 파일에 있습니다. 이 파일만 복사해 두면 백업이 됩니다. (백업할 때는 서버를 잠시 멈추거나 `sqlite3 church.sqlite3 ".backup backup.sqlite3"` 를 쓰세요.)
+- **사진** : 게시판 사진은 DB 안에 저장됩니다(장당 150KB 이하). 디스크 1GB 면 사진 5천 장 남짓입니다.
+- **무료 플랜** : Render 무료 웹 서비스는 15분쯤 접속이 없으면 잠들고, 다음 접속에 30초쯤 걸립니다. 교인들이 매일 아침 말씀을 보는 앱이라면 Starter 플랜을 권합니다.
+- **주소가 바뀌면** : 서버 주소가 바뀌면 APK 를 다시 만들어 배포해야 합니다. (앱은 정해진 서버 주소로 접속합니다.)
+- **말씀 예약 발행** : 담임목사로 로그인하면 날짜·시간을 정해 새벽 6시에 말씀이 올라오도록 예약할 수 있습니다.

@@ -1,0 +1,35 @@
+# Render.com 블루프린트 (https://render.com/docs/blueprint-spec)
+#
+# Render 대시보드에서 New > Blueprint 로 이 저장소를 고르면 아래 설정대로 서버가 만들어집니다.
+# - 무료 플랜은 디스크(영구 저장소)를 붙일 수 없어서 재배포할 때마다 글이 사라집니다.
+#   교인 글이 쌓이는 실제 운영에는 starter 플랜 + 디스크 1GB(월 $7 수준)를 권합니다.
+services:
+  - type: web
+    name: shbtc-app
+    runtime: python
+    plan: starter
+    region: singapore
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /healthz
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.6
+      - key: DATA_DIR
+        value: /var/data
+      # 첫 배포 때 예시 교인/예시 글을 넣지 않고 빈 교회로 시작하려면 0 으로 바꾸세요.
+      - key: SEED_DEMO
+        value: "1"
+      # 담임목사 계정의 첫 비밀번호. 저장소에는 값을 두지 않습니다.
+      # sync: false → Blueprint 만들 때 Render 화면에서 값을 직접 입력하라고 물어봅니다 (기록에 남지 않음).
+      - key: PASTOR_INIT_PASSWORD
+        sync: false
+      # 담임목사 회원가입 확인 코드. 비워 두면 담임목사 가입이 막힙니다.
+      - key: PASTOR_SIGNUP_CODE
+        sync: false
+    disk:
+      name: shbtc-data
+      mountPath: /var/data
+      sizeGB: 1

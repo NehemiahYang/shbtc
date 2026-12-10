@@ -1,0 +1,9 @@
+{
+  "appId": "kr.or.shbtc.app",
+  "appName": "성현벧엘교회",
+  "webDir": "www",
+  "server": {
+    "url": "https://example.com",
+    "androidScheme": "https"
+  }
+}
