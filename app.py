@@ -258,13 +258,21 @@ def ensure_pastor(con):
 
 
 def seed(con):
-    ensure_pastor(con)
-    cur = con.execute("SELECT COUNT(*) c FROM users")
-    if cur.fetchone()["c"]:
-        return
-    if not demo_seed_enabled():
-        return
+    """빈 DB면 예시 교회 데이터를 채우고, 담임목사 계정은 환경변수 값으로만 채웁니다.
 
+    순서가 중요합니다. 담임목사 계정을 먼저 만들면(PASTOR_INIT_PASSWORD 가 설정된 경우)
+    '교인 계정이 이미 있으니 예시 데이터는 넣지 않는다' 판단에 걸려 예시 데이터가
+    통째로 빠지고, 첫 화면에 '오늘의 새벽 말씀이 아직 등록되지 않았습니다' 만 남습니다.
+    그래서 예시 데이터 여부를 먼저 판단하고, 담임목사 계정은 마지막에 채웁니다.
+    """
+    has_users = con.execute("SELECT COUNT(*) c FROM users").fetchone()["c"]
+    if not has_users and demo_seed_enabled():
+        seed_demo(con)
+    ensure_pastor(con)
+
+
+def seed_demo(con):
+    """빈 교회를 위한 예시 데이터 (교인·오늘의 새벽 말씀·게시판·달란트)."""
     members = [
         (PASTOR_USERNAME, "양희원", "담임목사", "pastor", "07040359158", None),
         ("eunhye", "김은혜", "집사", "member", "01022113344", 1),

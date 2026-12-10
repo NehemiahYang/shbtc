@@ -1079,15 +1079,18 @@ function renderSermon(){
   info.append(h('hr', { class:'rule' }));
   info.append(h('p', { text: church.tagline || '', style:'font-size:.88rem;color:var(--ink-soft)' }));
   info.append(h('iframe', {
-    src: 'embed/googlemap/37.489953,126.947761,16',
+    src: 'https://maps.google.com/maps?q=37.489953,126.947761&z=16&hl=ko&output=embed',
     title: '성현벧엘교회 위치 지도',
+    loading: 'lazy',
+    referrerpolicy: 'no-referrer-when-downgrade',
+    allowfullscreen: 'true',
     style: 'width:100%;height:220px;border:0;border-radius:14px;margin-top:.85rem;display:block;background:var(--cream-deep)',
   }));
   const mapLinks = h('div', { style:'display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.7rem' });
   mapLinks.append(
     h('a', {
       class:'mini',
-      href:'https://map.naver.com/p/search/%EC%84%9C%EC%9A%B8%20%EA%B4%80%EC%95%85%EA%B5%AC%20%EA%B5%AC%EC%95%945%EA%B8%B8%206%20%EC%84%B1%ED%98%84%EB%B2%B3%EC%97%98%EA%B5%90%ED%9A%8C',
+      href:'https://map.naver.com/p/search/%EC%84%9C%EC%9A%B8%20%EA%B4%80%EC%95%85%EA%B5%AC%20%EA%B5%AC%EC%95%945%EA%B8%B8%206%20%EC%84%B1%ED%98%84%EB%B2%A7%EC%97%98%EA%B5%90%ED%9A%8C',
       target:'_blank', rel:'noopener', style:'text-decoration:none',
     }, icon('pin', 15), '네이버지도에서 열기'),
     h('a', {
