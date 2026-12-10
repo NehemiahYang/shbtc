@@ -15,7 +15,8 @@ Flask(Python) + SQLite 서버 하나와, 그 서버에 접속하는 안드로이
 ### 방법 A. 블루프린트로 한 번에 (권장)
 
 1. [render.com](https://render.com) 가입 → **New +** → **Blueprint**
-2. 이 저장소(`NehemiahYang/shbtc`)를 고르면 `render.yaml` 을 읽어 서버와 디스크를 그대로 만듭니다.
+2. 이 저장소(`NehemiahYang/shbtc`)를 고르면 `render.yaml` 을 읽어 서버를 그대로 만듭니다.
+   `render.yaml` 이 **무료 플랜(Free)** 기준이라 결제 카드를 넣으라는 화면이 나오지 않고 바로 배포됩니다. (디스크는 붙지 않습니다 — 아래 안내 참고)
    이때 담임목사 비밀번호(`PASTOR_INIT_PASSWORD`)와 담임목사 가입 코드(`PASTOR_SIGNUP_CODE`)를 입력하라고 나옵니다 — 2번 항목을 보고 정하세요.
 3. 몇 분 뒤 `https://shbtc-app.onrender.com` 같은 주소가 생깁니다.
 4. 주소 뒤에 `/healthz` 를 붙여 `{"ok":true,...}` 가 보이면 서버가 살아 있는 것입니다.
@@ -29,17 +30,17 @@ Flask(Python) + SQLite 서버 하나와, 그 서버에 접속하는 안드로이
    - Start Command : `gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60`
    - Health Check Path : `/healthz`
 3. 환경변수
-   - `DATA_DIR` = `/var/data` (디스크를 붙인 경로)
+   - `DATA_DIR` = `/var/data` (**디스크를 붙였을 때만.** 디스크 없이 무료로 쓰면 넣지 마세요 — 앱 폴더의 `church.sqlite3` 에 저장됩니다)
    - `PYTHON_VERSION` = `3.12.6`
    - `SEED_DEMO` = `1` (예시 교인·예시 글로 시작) 또는 `0` (빈 교회로 시작)
    - `PASTOR_INIT_PASSWORD` = 담임목사 첫 비밀번호 (8자 이상, 직접 정합니다 — 2번 항목)
    - `PASTOR_SIGNUP_CODE` = 담임목사 가입 확인 코드 (교회 내부에서만 공유, 2번 항목)
-4. **Disk** → Add Disk : Name `shbtc-data`, Mount Path `/var/data`, Size `1GB`
+4. (선택, Starter 플랜) **Disk** → Add Disk : Name `shbtc-data`, Mount Path `/var/data`, Size `1GB`
 
 > **중요 — 무료 플랜은 디스크를 붙일 수 없습니다.**
-> 디스크가 없으면 재배포·재시작 때마다 `church.sqlite3` 가 지워져 교인 글이 사라집니다.
-> 실제 교인들이 쓰기 시작하면 **Starter 플랜 + 1GB 디스크**(월 7달러 선)를 쓰세요.
-> 무료로 굴려 보기만 할 때는 Free 플랜으로도 화면과 기능은 모두 확인할 수 있습니다(데이터는 초기화됨).
+> 그래서 이 저장소의 `render.yaml` 은 무료 플랜(Free) 기준으로 맞춰 두었고, 결제 카드 없이 배포됩니다.
+> 대신 재배포·재시작 때마다 `church.sqlite3` 가 지워져 교인 글이 사라집니다. 화면과 기능을 확인하는 용도로 쓰세요.
+> 실제 교인들이 쓰기 시작하면 **Starter 플랜 + 1GB 디스크**(월 7달러 선)로 바꾸세요 — `render.yaml` 에 `plan: starter`, `DATA_DIR` = `/var/data`, `disk:` 블록(1GB)을 넣으면 됩니다.
 
 ### 다른 호스팅도 됩니다
 
@@ -91,7 +92,7 @@ API 는 모두 `/api/...` 아래에 있습니다.
 ### 비밀번호를 잊었을 때
 
 - 앱 로그인 화면의 **비밀번호 찾기** 에서 아이디(`yanghw`)와 등록된 휴대폰 번호를 넣으면 새 비밀번호를 정할 수 있습니다.
-- 처음부터 다시 시작하려면: Render → 서비스 → Environment 에서 `PASTOR_INIT_PASSWORD` 를 새 값으로 바꾸고, 디스크의 `church.sqlite3` 를 지운 뒤 재배포합니다. (교인 글도 함께 사라지니 먼저 백업하세요.)
+- 처음부터 다시 시작하려면: Render → 서비스 → Environment 에서 `PASTOR_INIT_PASSWORD` 를 새 값으로 바꾸고, 디스크의 `church.sqlite3` 를 지운 뒤 재배포합니다. (교인 글도 함께 사라지니 먼저 백업하세요.) 무료 플랜은 디스크가 없어 **재배포만 해도** 빈 교회로 새로 시작합니다.
 
 ---
 
@@ -150,7 +151,7 @@ tools/make_icons.py        logo.jpg 로 아이콘·스플래시를 다시 만드
 ## 5. 운영 메모
 
 - **보안** : 비밀번호·인증 코드는 Render(또는 쓰는 호스팅)의 환경변수에만 두세요. `render.yaml` 에는 값이 아니라 `sync: false` 자리만 있습니다. 저장소에 값을 적어 커밋하면 공개 저장소이므로 누구나 볼 수 있습니다.
-- **백업** : 모든 교인 글·계정은 서버의 `DATA_DIR/church.sqlite3` 한 파일에 있습니다. 이 파일만 복사해 두면 백업이 됩니다. (백업할 때는 서버를 잠시 멈추거나 `sqlite3 church.sqlite3 ".backup backup.sqlite3"` 를 쓰세요.)
+- **백업** : 모든 교인 글·계정은 서버의 `DATA_DIR/church.sqlite3`(DATA_DIR 을 두지 않으면 앱 폴더의 `church.sqlite3`) 한 파일에 있습니다. 이 파일만 복사해 두면 백업이 됩니다. (백업할 때는 서버를 잠시 멈추거나 `sqlite3 church.sqlite3 ".backup backup.sqlite3"` 를 쓰세요.)
 - **사진** : 게시판 사진은 DB 안에 저장됩니다(장당 150KB 이하). 디스크 1GB 면 사진 5천 장 남짓입니다.
 - **무료 플랜** : Render 무료 웹 서비스는 15분쯤 접속이 없으면 잠들고, 다음 접속에 30초쯤 걸립니다. 교인들이 매일 아침 말씀을 보는 앱이라면 Starter 플랜을 권합니다.
 - **주소가 바뀌면** : 서버 주소가 바뀌면 APK 를 다시 만들어 배포해야 합니다. (앱은 정해진 서버 주소로 접속합니다.)
