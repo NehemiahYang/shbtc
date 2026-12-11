@@ -471,6 +471,25 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 @media (prefers-reduced-motion:reduce){
   *{animation-duration:.001s!important;transition-duration:.001s!important}
 }
+
+/* ---------- 언어 전환 (KO / EN) ---------- */
+.lang-seg{display:inline-flex;align-items:center;gap:.1rem;padding:.12rem;border:1px solid var(--line);background:var(--paper);border-radius:999px;flex:none}
+.lang-seg button{border:0;background:transparent;color:var(--ink-faint);font-family:var(--font-sans);font-size:.72rem;font-weight:800;letter-spacing:.04em;padding:.28rem .42rem;min-height:1.9rem;border-radius:999px;line-height:1}
+.lang-seg button[aria-pressed="true"]{background:var(--olive);color:#fff}
+.auth-top{display:flex;align-items:center;gap:.4rem}
+/* 영어 화면 — 긴 영어 이름이 헤더를 넘치지 않게 */
+html[lang="en"]{--font-serif:Georgia,'Iowan Old Style','Times New Roman',serif;--font-display:Georgia,'Iowan Old Style','Times New Roman',serif}
+html[lang="en"] body{word-break:normal;letter-spacing:0}
+.appbar .brand-name{font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+html[lang="en"] .appbar .pill-gear .lbl{display:none}
+html[lang="en"] .appbar .brand-name{font-size:.9rem;letter-spacing:-.01em}
+html[lang="en"] .brand-sub{letter-spacing:.16em}
+html[lang="en"] .med-card .mc-quote,html[lang="en"] .med-card .mc-title,html[lang="en"] .med-card .mc-main{word-break:normal}
+html[lang="en"] .sermon-note,html[lang="en"] .sermon-intro,html[lang="en"] .sermon-msg,html[lang="en"] .point-card p{word-break:normal}
+@media (max-width:430px){ html[lang="en"] .appbar .brand-name{font-size:.74rem} }
+@media (max-width:414px){ html[lang="en"] .appbar .pill-login .lbl{display:none} }
+@media (max-width:380px){ .lang-seg button{padding:.26rem .34rem;font-size:.66rem} .appbar .pill-login .lbl{display:none} html .appbar .brand-name{font-size:.86rem} html[lang="en"] .appbar .brand-name{font-size:.74rem} }
+@media (max-width:340px){ html[lang="en"] .appbar .brand-name{display:none} }
 </style>
 </head>
 <body>
@@ -495,7 +514,13 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
   <div class="wrap">
     <div class="brand-row">
       <div class="brand"><div class="mark" data-mark></div><div><span class="brand-name">성현벧엘교회</span></div></div>
-      <button class="icon-btn" type="button" id="auth-close" aria-label="닫기"><span data-icon="close"></span></button>
+      <div class="auth-top">
+        <div class="lang-seg" id="lang-seg-auth" role="group" aria-label="언어 · Language">
+          <button type="button" data-lang="ko" aria-pressed="true">KO</button>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+        <button class="icon-btn" type="button" id="auth-close" aria-label="닫기"><span data-icon="close"></span></button>
+      </div>
     </div>
 
     <!-- login -->
@@ -583,9 +608,13 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
   <header class="appbar">
     <div class="wrap bar-inner">
       <div class="brand"><div class="mark sm" data-mark></div></div>
-      <div class="grow"><span class="brand-name" style="font-size:1.02rem">성현벧엘교회</span></div>
+      <div class="grow"><span class="brand-name">성현벧엘교회</span></div>
       <button class="pill-talent" id="pill-talent" aria-label="내 달란트"><span data-icon="coin"></span><span id="pill-talent-num">0</span><span class="lbl"> 달란트</span></button>
       <button class="pill-login" id="pill-login" aria-label="로그인" hidden><span data-icon="person"></span><span class="lbl">로그인</span></button>
+      <div class="lang-seg" id="lang-seg" role="group" aria-label="언어 · Language">
+        <button type="button" data-lang="ko" aria-pressed="true">KO</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
       <button class="pill-gear" id="open-settings" aria-label="글씨 크기 설정"><span data-icon="gear"></span><span class="lbl">글씨크기</span></button>
     </div>
   </header>
@@ -688,17 +717,18 @@ function h(tag, props, ...kids){
       const v = props[k];
       if (v === null || v === undefined || v === false) continue;
       if (k === 'class') node.className = v;
-      else if (k === 'text') node.textContent = v;
+      else if (k === 'text') node.textContent = T(v);
       else if (k === 'style') node.style.cssText = v;
       else if (k === 'on'){ for (const ev in v) node.addEventListener(ev, v[ev]); }
       else if (k === 'dataset'){ for (const d in v) node.dataset[d] = v[d]; }
       else if (k in node && typeof node[k] === 'boolean'){ node[k] = !!v; }
+      else if (k === 'placeholder' || k === 'aria-label' || k === 'title' || k === 'alt') node.setAttribute(k, T(v === true ? '' : v));
       else node.setAttribute(k, v === true ? '' : v);
     }
   }
   for (const kid of kids.flat(3)){
     if (kid === null || kid === undefined || kid === false) continue;
-    node.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+    node.append(kid instanceof Node ? kid : document.createTextNode(T(String(kid))));
   }
   return node;
 }
@@ -717,6 +747,529 @@ const store = {
 };
 function dkey(name){ return 'shbtc.' + name + '.' + (S.device || 'local'); }
 
+/* =======================================================================
+   언어 (KO / EN)
+   – 화면 문구는 모두 이 사전(한국어 → English)을 거쳐 그립니다.
+     h() 로 그리는 글·여러 줄 글자, placeholder·aria-label, toast, 그리고
+     index.html 에 미리 적힌 글자(#splash, #auth)까지 한 곳에서 바뀝니다.
+   – 고른 언어는 이 기기의 localStorage(shbtc.lang)에 남겨 새로고침해도 유지됩니다.
+   – 말씀·댓글·게시글 본문은 서버가 영어로 번역해 내려 줍니다(api 호출에 lang=en).
+   ======================================================================= */
+const LANG_KEY = 'shbtc.lang';
+let LANG = store.get(LANG_KEY) === 'en' ? 'en' : 'ko';
+
+const I18N = {
+  /* ---- 교회 · 브랜드 ---- */
+  '성현벧엘교회': 'Sung Hyun Bethel Church',
+  '양희원': 'Hee-won Yang',
+  '대한예수교장로회(합동) 성현벧엘교회': 'Sung Hyun Bethel Church · Presbyterian Church of Korea (Hapdong)',
+  '서울 관악구 구암5길 6': '6 Guam 5-gil, Gwanak-gu, Seoul',
+  '서울 관악구 구암5길 6 · 성현벧엘교회': '6 Guam 5-gil, Gwanak-gu, Seoul · Sung Hyun Bethel Church',
+  '2027 표어 · \u201c믿음으로 사는 삶\u201d': '2027 Motto · \u201cA Life Lived by Faith\u201d',
+  '매일 새벽 말씀으로': 'Every dawn, in the Word,',
+  '함께 걷는': 'walking together',
+  '믿음의 공동체': 'a community of faith',
+  '말씀을 준비하고 있습니다': 'Preparing the Word',
+  'ver 1.0.0 · 성현벧엘교회': 'ver 1.0.0 · Sung Hyun Bethel Church',
+  '성현벧엘교회 위치 지도': 'Map of Sung Hyun Bethel Church',
+  '네이버지도에서 열기': 'Open in Naver Map',
+  'Google 지도에서 열기': 'Open in Google Maps',
+
+  /* ---- 공통 ---- */
+  '닫기': 'Close',
+  '확인': 'OK',
+  '취소': 'Cancel',
+  '뒤로': 'Back',
+  '수정': 'Edit',
+  '삭제': 'Delete',
+  '삭제하기': 'Delete',
+  '복사': 'Copy',
+  '공유': 'Share',
+  '복사하기': 'Copy',
+  '공유하기': 'Share',
+  '로그인': 'Sign in',
+  '로그아웃': 'Sign out',
+  '회원가입': 'Sign up',
+  '달란트': 'Talents',
+  '익명': 'Anonymous',
+  '교': 'M',
+  '확인 중…': 'Checking…',
+  '서버 응답을 읽지 못했습니다.': 'Could not read the server response.',
+  '연결이 잠시 끊겼습니다. 다시 시도해 주세요.': 'The connection dropped for a moment. Please try again.',
+  '다시 시도해 주세요': 'Please try again',
+  '공유하면 이렇게 보입니다': 'This is how it will look when shared',
+
+  /* ---- 로그인 · 회원가입 ---- */
+  '교인 로그인 · 회원가입': 'Member sign in · Sign up',
+  '아이디': 'ID',
+  '비밀번호': 'Password',
+  '아이디 저장': 'Remember ID',
+  '또는': 'or',
+  '아이디 찾기': 'Find ID',
+  '비밀번호 찾기 · 재설정': 'Reset password',
+  '로그인 없이도 새벽 말씀과 기도요청을 보실 수 있습니다.': 'You can read the Daily Word and Prayer without signing in.',
+  '로그인하시면 교인 게시판과 달란트 적립을 이용하실 수 있습니다.': 'Sign in to use Fellowship and to collect Talents.',
+  '교인 정보를 입력해 주세요': 'Please enter your member details',
+  '가입 구분': 'Account type',
+  '교인': 'Member',
+  '담임목사': 'Senior Pastor',
+  '이름': 'Name',
+  '휴대폰 번호': 'Mobile number',
+  '직분': 'Position',
+  '성도': 'Member',
+  '집사': 'Deacon',
+  '안수집사': 'Ordained Deacon',
+  '권사': 'Deaconess',
+  '장로': 'Elder',
+  '비밀번호 확인': 'Confirm password',
+  '담임목사 인증 코드': 'Senior Pastor code',
+  '가입하고 시작하기': 'Create account',
+  '가입할 때 적은 이름과 휴대폰 번호를 입력해 주세요': 'Enter the name and mobile number you signed up with',
+  '찾은 아이디': 'Your ID',
+  '아이디와 휴대폰 번호를 확인한 뒤 새 비밀번호를 정합니다': 'We check your ID and mobile number, then you set a new password',
+  '새 비밀번호': 'New password',
+  '비밀번호 새로 정하기': 'Set new password',
+  '비밀번호 가리기': 'Hide password',
+  '비밀번호 보기': 'Show password',
+  '아이디와 비밀번호를 입력해 주세요.': 'Please enter your ID and password.',
+  '로그인 중…': 'Signing in…',
+  '로그인하지 못했습니다.': 'Could not sign in.',
+  '{0} 님, 반갑습니다': '{0}, welcome back',
+  '비밀번호가 서로 다릅니다.': 'The passwords do not match.',
+  '가입하지 못했습니다.': 'Could not create the account.',
+  '{0} 님, 가입을 환영합니다': '{0}, welcome to our church app',
+  '찾지 못했습니다.': 'Could not find it.',
+  '아이디를 찾았습니다.': 'We found your ID.',
+  '비밀번호를 바꾸지 못했습니다.': 'Could not change the password.',
+  '비밀번호를 새로 정했습니다. 새 비밀번호로 로그인해 주세요.': 'Your new password is set. Please sign in with it.',
+  '로그인이 필요합니다': 'Sign in required',
+  '로그인 없이도 새벽 말씀과 기도요청 · 질문있어요는 보실 수 있습니다.': 'You can read the Daily Word and Prayer & Questions without signing in.',
+  '휴대폰 번호 또는 교인 아이디': 'Mobile number or member ID',
+  '영문·숫자 4~20자': 'Letters and numbers, 4–20',
+  '6자 이상': 'At least 6 characters',
+  '한 번 더 입력해 주세요': 'Enter it once more',
+  '교회에서 받은 코드': 'Code from the church',
+  '교인 아이디': 'Member ID',
+  '글씨크기': 'Text size',
+  '글씨 크기 설정': 'Text size settings',
+  '주요 화면': 'Main screens',
+
+  /* ---- 하단 탭 ---- */
+  '새벽 말씀': 'Daily Word',
+  '교인 게시판': 'Fellowship',
+  '기도요청': 'Prayer',
+  '내 달란트': 'Talents',
+  '질문있어요': 'Questions',
+  '전체': 'All',
+
+  /* ---- 오늘의 새벽 말씀 ---- */
+  '오늘의 새벽 말씀 배달': 'Today\u2019s Daily Word',
+  '새벽기도회 오전 6시': 'Dawn Prayer 6:00 AM',
+  '지금 {0}명 함께 묵상': '{0} reflecting now',
+  '오늘의 말씀은 아직 준비 중입니다. 가장 최근에 나누어진 말씀을 보여 드립니다.': 'Today\u2019s Word is not ready yet. Here is the most recent message.',
+  '말씀 수정': 'Edit message',
+  '말씀 등록': 'Add message',
+  "(본 교회 새벽 예배는 '생명의 삶'의 순서에 따라 진행 됩니다.)": "(Our dawn service follows the order of the 'Living Life' devotional.)",
+  '오늘의 새벽 말씀이 아직 등록되지 않았습니다.': 'Today\u2019s Daily Word has not been posted yet.',
+  '곧 담임목사님의 말씀이 올라옵니다.': 'The Senior Pastor\u2019s message will be up soon.',
+  '교인들의 묵상': 'Members\u2019 reflections',
+  '첫 번째 묵상을 나눠 주세요.': 'Share the first reflection.',
+  '본문': 'Passage',
+  '찬송': 'Hymn',
+  '매일 새벽 말씀 · {0}': 'Daily Word · {0}',
+  '문구 복사하기': 'Copy text',
+  '말씀 공유하기': 'Share the Word',
+  '은혜 {0}': 'Grace {0}',
+  '아멘 {0}': 'Amen {0}',
+  '댓글 {0}': 'Comments {0}',
+  '댓글': 'Comments',
+  '오늘의 새벽 말씀': 'Today\u2019s Daily Word',
+  '본문: {0}': 'Passage: {0}',
+  '찬송: {0}': 'Hymn: {0}',
+  '찬송 듣기: {0}': 'Listen to the hymn: {0}',
+  '[성현벧엘교회 · 오늘의 새벽 말씀 배달]': '[Sung Hyun Bethel Church · Daily Word]',
+  '🙏 오늘 나를 위한 기도': '🙏 Prayer for today',
+  '- 성현벧엘교회 새벽 말씀': '- Sung Hyun Bethel Church · Daily Word',
+  '말씀을 복사했습니다': 'Word copied',
+  '아래 말씀을 길게 눌러 복사해 주세요.': 'Press and hold the text below to copy it.',
+  '말씀을 복사했습니다. 카카오톡이나 문자에 붙여넣어 보내 주세요.': 'Word copied. Paste it into KakaoTalk or a text message to send it.',
+  '아래 말씀을 길게 눌러 복사한 뒤 카카오톡이나 문자에 붙여넣어 보내 주세요.': 'Press and hold to copy the text, then paste it into KakaoTalk or a text message.',
+  '한 번 더 복사': 'Copy again',
+
+  /* ---- 찬송가 플레이어 ---- */
+  '찬송 준비 중…': 'Preparing the hymn…',
+  '재생 중': 'Playing',
+  '일시정지': 'Paused',
+  '찬송 듣기': 'Listen to the hymn',
+  '찬송을 준비하고 있어요': 'Getting the hymn ready',
+  '잠시 후 다시 눌러 주세요': 'Please tap again in a moment',
+  '외부 재생이 제한된 영상이에요': 'This video can\u2019t be played outside YouTube',
+  '이 화면에서는 유튜브 재생이 열리지 않아요': 'YouTube won\u2019t open in this view',
+  '지금은 영상을 불러오지 못했어요': 'Couldn\u2019t load the video right now',
+  '유튜브에서 듣기': 'Listen on YouTube',
+  '찬송 일시정지': 'Pause the hymn',
+  '찬송 재생': 'Play the hymn',
+
+  /* ---- 말씀 묵상 카드 (3:4) ---- */
+  '이미지 저장': 'Save Image',
+  '카드 공유': 'Share Card',
+  '말씀 묵상 카드 그림': 'Meditation card image',
+  '말씀 묵상 카드 미리보기': 'Meditation card preview',
+  '카드 이미지를 만들지 못했습니다': 'Could not create the card image',
+  '성현벧엘교회 오늘의 말씀 묵상 카드': 'Sung Hyun Bethel Church · today\u2019s meditation card',
+  '사진을 읽지 못했습니다': 'Could not read the photo',
+  '이미지를 저장하지 못했습니다': 'Could not save the image',
+  ' · 찬송 {0}': ' · Hymn {0}',
+  '비밀번호 찾기': 'Find password',
+  '성현벧엘교회 건물': 'Sung Hyun Bethel Church building',
+  '아래 글을 길게 눌러 복사해 주세요.': 'Press and hold the text below to copy it.',
+  '아래 글을 길게 눌러 복사한 뒤 보내 주세요.': 'Press and hold to copy the text, then send it.',
+  '오늘도 주님의 은혜 안에서 새 힘을 얻고, 성령과 함께 기도로 승리하는 복된 날 보내세요!!!^^\n\n성현벧엘교회 양희원 목사 드림 ⛪️': 'May you find new strength in the Lord\u2019s grace today, and by the Spirit win the day through prayer!!! ^^\n\nRev. Hee-won Yang, Sung Hyun Bethel Church ⛪️',
+  '카드 이미지를 담았습니다. 사진 앱이나 카카오톡에 붙여넣어 보내 주세요.': 'The card image is ready. Paste it into Photos or KakaoTalk to send it.',
+  '이미지를 저장했습니다. (사진 앱 · 다운로드 폴더)': 'Image saved. (Photos app · Downloads folder)',
+
+  /* ---- 묵상 댓글 ---- */
+  '담임목사님 답변': 'Senior Pastor\u2019s reply',
+  '이름 (선택 · 비우면 익명)': 'Name (optional · leave blank for Anonymous)',
+  '이름 (선택)': 'Name (optional)',
+  '오늘 말씀에 대한 묵상을 나눠 주세요': 'Share your reflection on today\u2019s Word',
+  '묵상 나누기': 'Share a reflection',
+  '묵상 남기기': 'Post reflection',
+  '+10 달란트': '+10 Talents',
+  '+20 달란트': '+20 Talents',
+  '{0} 달란트 적립되었습니다': '{0} Talents earned',
+  '묵상을 적어 주세요': 'Please write a reflection',
+  '남기지 못했습니다': 'Could not post it',
+  '묵상을 남겼습니다': 'Reflection posted',
+  '반응을 남기지 못했습니다': 'Could not save your reaction',
+  '마음을 담아 표시했습니다': 'Marked with a heart',
+  '표시를 취소했습니다': 'Mark removed',
+  '함께 기도 {0}': 'Praying {0}',
+  '기도할게요 {0}': 'I\u2019ll pray {0}',
+  '공감이 돼요 {0}': 'I relate {0}',
+  '공감을 표했습니다': 'Marked as relatable',
+  '공감을 취소했습니다': 'Mark removed',
+  '함께 기도로 동참했습니다': 'Joined in prayer',
+  '함께 기도를 취소했습니다': 'Prayer canceled',
+  '첫 댓글을 남겨 주세요.': 'Write the first comment.',
+  '로그인 후 댓글을 남길 수 있습니다': 'Sign in to leave a comment',
+  '담임목사님 답변을 남겨 주세요': 'Write a reply as the Senior Pastor',
+  '댓글을 남겨 주세요': 'Write a comment',
+  '댓글 남기기': 'Post comment',
+  '댓글을 적어 주세요': 'Please write a comment',
+  '댓글을 남겼습니다': 'Comment posted',
+
+  /* ---- 말씀 등록 · 예약 (담임목사) ---- */
+  '말씀 등록 · 예약': 'Add · schedule a message',
+  '새벽 말씀 원본 글을 그대로 붙여넣고 [자동으로 칸 채우기]를 눌러 주세요.\n\n[2026.12.11(금) 성현벧엘교회 새벽 말씀 배달]\n본문: 고린도후서 11장 1~10절\n찬송: 215장 (내 죄 속해 주신 주께)\n…': 'Paste the whole message and tap [Fill the fields automatically].\n\n[2026.12.11(Fri) Sung Hyun Bethel Church Daily Word]\nPassage: 2 Corinthians 11:1-10\nHymn: 215\n…',
+  '예) 내가 하나님의 열심으로\n너희를 위하여 열심을 내노니\n내가 너희를 정결한 처녀로\n한 남편인 그리스도께 드리려고\n중매함이로다 (2절)\n\n줄을 바꾼 그대로 카드에 나옵니다.': 'e.g. I am jealous for you with a godly jealousy. I promised you to one husband, to Christ… (verse 2)\n\nLine breaks appear on the card exactly as you type them.',
+  '1. "두 마음을 버리고 정결한 신부로 고백하십시오" ✝️\n하나님은 우리를 정결한 처녀로 …\n\n2. "세상의 미혹을 이기고 순전한 진실함으로 고백하십시오" ✨\n그리스도를 향하는 진실함과 …': '1. "Put away a divided heart and confess as a pure bride" ✝️\nGod wants to present us as a pure virgin to one husband, Christ…\n\n2. "Overcome the world\u2019s deception and confess with pure sincerity" ✨\nSincerity toward Christ and…',
+  '예) 사랑하는 성도 여러분, 12월의 대주제 고백으로 금요일 새벽을 엽니다! 🌱': 'e.g. Dear saints, we open Friday dawn with the great confession of December! 🌱',
+  '예) 사랑의 주님, 금요일 새 아침을 은혜로 열어 주시니 감사합니다. …': 'e.g. Loving Lord, thank you for opening Friday morning with grace. …',
+  '예) https://youtu.be/tIRr1gKUrAg': 'e.g. https://youtu.be/tIRr1gKUrAg',
+  '자동으로 칸 채우기': 'Fill the fields automatically',
+  '원본 글 한 번에 붙여넣기': 'Paste the whole message',
+  '날짜 · 본문 · 찬송 · 도입 인사 · 묵상 포인트 · 기도 · 마무리 인사를 알아서 나눠 담습니다.': 'It sorts the date, passage, hymn, greeting, reflection points, prayer and closing for you.',
+  '발행 날짜': 'Publish date',
+  '발행 시간 (기본 오전 6시)': 'Publish time (default 6:00 AM)',
+  '미래 날짜·시간을 고르면 예약 저장되어 그 시각에 교인 화면에 자동 발행됩니다. 미리 한 달 치도 등록할 수 있어요.': 'Pick a future date and time to schedule it; it goes live for members at that moment. You can add a month ahead.',
+  '예) 고린도후서 11장 1~10절': 'e.g. 2 Corinthians 11:1-10',
+  '예) 215장 (내 죄 속해 주신 주께)': 'e.g. Hymn 215',
+  'BeecompanyCCM에서 찾기': 'Find on BeecompanyCCM',
+  '찬송 칸에 장수를 먼저 적어 주세요': 'Type the hymn number first',
+  '찾는 중…': 'Searching…',
+  'BeecompanyCCM에서 찬송가를 찾는 중…': 'Searching for the hymn on BeecompanyCCM…',
+  '찬송가 영상을 찾았습니다': 'Hymn video found',
+  '찾지 못했습니다. 유튜브 링크를 직접 붙여넣어 주세요.': 'Not found. Please paste a YouTube link.',
+  '찾지 못했습니다': 'Not found',
+  '본문 · 찬송 · 핵심 구절': 'Passage · hymn · key verse',
+  '찬송가 유튜브 링크 (선택)': 'Hymn YouTube link (optional)',
+  '링크를 넣으면 찬송 배지 아래에 음원 플레이어가 생깁니다. (영상은 숨기고 소리만 재생) · 위 버튼을 누르면 BeecompanyCCM 채널에서 그 장수를 찾아 채워 줍니다.': 'With a link, an audio player appears under the hymn badge (video hidden, sound only). The button above finds that hymn number on the BeecompanyCCM channel.',
+  '핵심 말씀 구절 (선택 · 줄을 바꾼 그대로 카드에 담깁니다)': 'Key verse (optional · line breaks appear on the card)',
+  '끝에 (2절)처럼 절을 적으면 카드의 본문 제목이 「고린도후서 11장 2절」처럼 그 절로 바뀌고, 아래 (2절) 줄은 따로 붙지 않습니다.': 'End it with a verse such as (2절) and the card title becomes that verse, e.g. 2 Corinthians 11:2, without a separate verse line.',
+  '도입 인사': 'Opening greeting',
+  '묵상 포인트 (1·2번)': 'Reflection points (1–2)',
+  '1., 2. 번호로 나누어 적으면 교인 화면에서 각 포인트가 카드로 구분됩니다.': 'Number them 1., 2. so each point appears as its own card for members.',
+  '마무리 인사 · 서명': 'Closing greeting · signature',
+  '새 글에는 기본 인사말이 미리 채워져 있습니다. 필요하면 고쳐 주세요.': 'A default greeting is filled in for a new message. Edit it as you like.',
+  '말씀 묵상 이미지 (3:4 · 선택)': 'Meditation image (3:4 · optional)',
+  '교인 화면의 은혜 · 아멘 버튼 아래에 3:4 카드로 들어갑니다. 세로로 긴 사진을 고르면 가운데를 기준으로 3:4 로 잘라 담습니다.': 'It appears as a 3:4 card below the Grace · Amen buttons. A tall photo is cropped to 3:4 from the centre.',
+  '사진 고르기': 'Choose photo',
+  '카드 지우기': 'Remove card',
+  '카드 이미지를 뺐습니다. 저장을 누르면 교인 화면에서도 빠집니다.': 'Card image removed. Press save and it disappears for members too.',
+  '사진을 3:4 로 다듬어 올리는 중…': 'Cropping the photo to 3:4 and uploading…',
+  '카드 이미지를 올리지 못했습니다.': 'Could not upload the card image.',
+  '카드 이미지를 올렸습니다. 아래 [말씀 저장 · 예약하기]를 누르면 교인 화면에 보입니다.': 'Card image uploaded. Press [Save · schedule] below and members will see it.',
+  '말씀 저장 · 예약하기': 'Save · schedule the message',
+  '원본 글을 먼저 붙여넣어 주세요': 'Please paste the message first',
+  '원본 글에서 내용을 찾지 못했습니다': 'Could not find content in the pasted text',
+  '본문·묵상 글을 찾지 못했습니다. 붙여넣은 글을 확인해 주세요.': 'Could not find the passage or reflection. Please check the pasted text.',
+  '본문·묵상 글을 찾지 못했습니다': 'Could not find the passage or reflection',
+  '{0}개 칸을 채웠습니다': '{0} fields filled',
+  ' · 찬송 영상도 찾았습니다': ' · hymn video found',
+  ' · 발행 날짜 {0}': ' · date {0}',
+  '등록 · 예약된 말씀 목록': 'Registered · scheduled messages',
+  '목록을 불러오는 중...': 'Loading the list...',
+  '불러오지 못했습니다.': 'Could not load.',
+  '아직 등록된 말씀이 없습니다.': 'No messages yet.',
+  '발행됨': 'Published',
+  '예약됨': 'Scheduled',
+  '{0} 말씀을 불러왔습니다': 'Loaded the message for {0}',
+  '말씀 삭제': 'Delete message',
+  '{0} 말씀을 삭제할까요?': 'Delete the message for {0}?',
+  '말씀을 삭제했습니다': 'Message deleted',
+  '삭제하지 못했습니다': 'Could not delete it',
+  '▶ 음원': '▶ Audio',
+  '본문이나 묵상 글을 적어 주세요.': 'Please write a passage or reflection.',
+  '찬송가 유튜브 링크가 유튜브 주소가 아닌 것 같습니다. youtu.be/… 또는 youtube.com/watch?v=… 형태로 넣어 주세요. (플레이어가 필요 없으면 칸을 비우세요)': 'That hymn link does not look like YouTube. Use youtu.be/… or youtube.com/watch?v=… (leave it empty if you do not need a player).',
+  '등록하지 못했습니다.': 'Could not save it.',
+  '말씀을 저장했습니다': 'Message saved',
+  '교인 화면의 은혜 · 아멘 버튼 아래에 3:4 카드로 들어갑니다.': 'It appears as a 3:4 card below the Grace · Amen buttons.',
+
+  /* ---- 교인 게시판 ---- */
+  '함께 나누고 서로를 세우는 공간입니다': 'A place to share and build one another up',
+  '교인 게시판은 로그인한 교인만 볼 수 있습니다. 로그인하시면 글을 읽고 쓰실 수 있습니다.': 'Fellowship is open to signed-in members. Sign in to read and write.',
+  '글쓰기': 'Write',
+  '아직 올라온 글이 없습니다.': 'No posts yet.',
+  '게시글 사진': 'Post photo',
+  '게시판': 'Board',
+  '교인 게시판 글쓰기': 'Write in Fellowship',
+  '제목': 'Title',
+  '내용': 'Message',
+  '나누고 싶은 이야기를 적어 주세요': 'Write what you would like to share',
+  '사진 첨부하기 (본문에 바로 표시)': 'Attach a photo (shown in the post)',
+  '첨부할 사진 미리보기': 'Attached photo preview',
+  '사진 빼기': 'Remove photo',
+  '사진 준비 중...': 'Preparing the photo...',
+  '사진을 불러오지 못했습니다. 다른 사진을 선택해 주세요.': 'Could not load the photo. Please choose another.',
+  '사진 바꾸기': 'Change photo',
+  '사진 (선택)': 'Photo (optional)',
+  '글 올리기': 'Post',
+  '제목을 적어 주세요.': 'Please write a title.',
+  '글이 올라갔습니다': 'Posted',
+  '글을 불러오지 못했습니다.': 'Could not load the post.',
+  '작성자 · {0} (담임목사님만 보입니다)': 'Written by {0} (visible to the Senior Pastor only)',
+  '글이 복사되었습니다. 붙여넣어 보내 주세요': 'Post copied. Paste it to send.',
+  '\n\n- 성현벧엘교회': '\n\n- Sung Hyun Bethel Church',
+  '\n\n- 성현벧엘교회 익명 게시판': '\n\n- Sung Hyun Bethel Church · anonymous board',
+  '[{0} · 성현벧엘교회]': '[{0} · Sung Hyun Bethel Church]',
+  '[{0}]\n{1}\n\n- 성현벧엘교회 익명 게시판': '[{0}]\n{1}\n\n- Sung Hyun Bethel Church · anonymous board',
+
+  /* ---- 기도요청 · 질문있어요 ---- */
+  '기도요청 · 질문있어요': 'Prayer & Questions',
+  '마음을 나누는 익명 기도 · 질문 소통 공간': 'Anonymous space for prayer & questions',
+  '이름을 비우면 익명으로 표시됩니다. 담임목사님은 모든 글을 읽고 기도합니다.': 'Leave the name blank to stay anonymous. The Senior Pastor reads every post and prays.',
+  '글쓴이는 익명으로 표시됩니다. 담임목사님은 모든 글을 읽고 기도합니다.': 'Writers appear anonymously. The Senior Pastor reads every post and prays.',
+  '아직 나눠진 글이 없습니다.': 'Nothing shared yet.',
+  '익명으로 글쓰기': 'Write anonymously',
+  '기도요청 · 질문 남기기': 'Leave a prayer or question',
+  '마음에 있는 이야기를 적어 주세요': 'Write what is on your heart',
+  '기도제목 내용': 'Prayer request',
+  '올리기': 'Post',
+  '내용을 적어 주세요.': 'Please write something.',
+  '올리지 못했습니다.': 'Could not post it.',
+  '기도요청을 올렸습니다': 'Prayer posted',
+  '로그인 없이도 올릴 수 있습니다. 이름을 비우면 익명으로 표시됩니다.': 'You can post without signing in. Leave the name blank to stay anonymous.',
+  '익명으로 올리기': 'Post anonymously',
+  '나눔 종류': 'Type of sharing',
+  '이름 대신 익명으로 올라갑니다. 담임목사님과 교인들이 함께 읽고 기도합니다.': 'It is posted anonymously. The Senior Pastor and members read and pray together.',
+  '불러오는 중…': 'Loading…',
+  '글을 복사했습니다': 'Post copied',
+
+  /* ---- 내 달란트 ---- */
+  '말씀과 나눔으로 쌓이는 달란트': 'Talents earned through the Word and sharing',
+  '{0} · 말씀과 나눔으로 쌓이는 달란트': '{0} · Talents earned through the Word and sharing',
+  '달란트는 로그인한 교인에게 쌓입니다. 로그인하시면 적립 내역과 상품 교환 안내를 보실 수 있습니다.': 'Talents are collected by signed-in members. Sign in to see your history and gift exchange info.',
+  '이번 주 +{0}': 'This week +{0}',
+  '달란트를 모으셔서 교회에서 상품으로 교환 하세요.\n문의: 070-4035-9158': 'Collect Talents and redeem them for gifts at church.\nInquiry: 070-4035-9158',
+  '달란트 적립 내역': 'Talent history',
+  '아직 적립 내역이 없습니다.': 'No Talents yet.',
+  '달란트 적립 기준': 'How to earn Talents',
+  '매일 방문': 'Daily visit',
+  '말씀 묵상': 'Reflection',
+  '의견·댓글': 'Comment',
+  '말씀 공유': 'Share the Word',
+  '게시판 글쓰기': 'Board post',
+  '앱 초대': 'Invite a friend',
+  '비밀번호 변경': 'Change password',
+  '성현벧엘교회 앱 v1.0.0': 'Sung Hyun Bethel Church app v1.0.0',
+  '이 기기에서 로그아웃할까요?': 'Sign out on this device?',
+  '로그아웃되었습니다': 'Signed out',
+  '지금 비밀번호': 'Current password',
+  '새 비밀번호 (6자 이상)': 'New password (6+ characters)',
+  '새 비밀번호 확인': 'Confirm new password',
+  '비밀번호 바꾸기': 'Change password',
+  '새 비밀번호가 서로 다릅니다.': 'The new passwords do not match.',
+  '바꾸지 못했습니다.': 'Could not change it.',
+  '비밀번호를 바꾸었습니다.': 'Password changed.',
+
+  /* ---- 설정 ---- */
+  '설정': 'Settings',
+  '자동 저장': 'Saved automatically',
+  '화면 · 글씨 크기': 'Display · text size',
+  '아침에 주의 인자한 말씀을 듣게 하소서': 'Let me hear of your steadfast love in the morning',
+  '1단계 · 보통': 'Level 1 · Normal',
+  '기본': 'Default',
+  '2단계 · 크게': 'Level 2 · Large',
+  '조금 크게': 'A little larger',
+  '3단계 · 아주 크게': 'Level 3 · Largest',
+  '가장 크게': 'Largest',
+  '선택됨': 'Selected',
+  '화면 밝기': 'Brightness',
+  '기기 설정': 'Device',
+  '밝게': 'Light',
+  '어둡게': 'Dark',
+  '교인 로그인': 'Member sign in',
+  '로그인 · 회원가입': 'Sign in · Sign up',
+  '로그인하시면 교인 게시판 열람·글쓰기와 달란트 적립을 이용하실 수 있습니다.': 'Sign in to read and write in Fellowship and to collect Talents.',
+  '성현벧엘교회 앱 v1.0.0 · 서울 관악구 구암5길 6': 'Sung Hyun Bethel Church app v1.0.0 · 6 Guam 5-gil, Gwanak-gu, Seoul',
+  '앱 공유 · 초대': 'Share · invite',
+  '친구 · 교인에게 앱 초대하기': 'Invite a friend or member',
+  '초대 문구를 복사해 카카오톡·문자로 보냅니다 · +5 달란트': 'Copies an invite message to send by KakaoTalk or text · +5 Talents',
+  '초대 문구 보내기': 'Send invite message',
+  '달란트 내역 보기': 'View Talent history',
+  '계정': 'Account',
+  '교인에게 앱 초대하기': 'Invite members to the app',
+  '초대 문구를 복사했습니다.\n\n': 'Invite message copied.\n\n',
+  '\n\n아래 문구를 길게 눌러 복사해 주세요.': '\n\nPress and hold the text below to copy it.',
+
+  /* ---- 공유 · 초대 글 ---- */
+  '[성현벧엘교회 새벽 말씀 앱]\n매일 새벽 말씀을 함께 묵상하고, 교인 게시판에서 마음을 나누는 앱입니다.\n': '[Sung Hyun Bethel Church app]\nReflect on the daily dawn Word together and share hearts in Fellowship.\n',
+  '교인이시라면 함께 사용해 보세요.': 'If you are a member, please join us.',
+  '앱 화면 위쪽의 ⋯ 메뉴에서 공유를 열고, 초대할 교인을 골라 보내 주세요.\n\n· 함께 사용 : 그 교인도 글과 댓글을 남길 수 있습니다.\n· 보기만 : 글을 보기만 합니다.\n\n카카오톡이나 문자에 붙여넣어 보내도 됩니다.': 'Open Share from the ⋯ menu at the top of the app and choose the member to invite.\n\n· Can edit : they can write posts and comments.\n· View only : they can only read.\n\nYou can also paste the message into KakaoTalk or a text.',
+};
+
+/* 여러 줄·조각 문자열을 이어 붙인 문구 (정규식 → 영어) */
+const I18N_PATTERNS = [
+  [/^지금 (\d+)명 함께 묵상$/, '$1 reflecting now'],
+  [/^은혜 ([\d,]+)$/, 'Grace $1'],
+  [/^아멘 ([\d,]+)$/, 'Amen $1'],
+  [/^댓글 ([\d,]+)$/, 'Comments $1'],
+  [/^함께 기도 ([\d,]+)$/, 'Praying $1'],
+  [/^기도할게요 ([\d,]+)$/, 'I\u2019ll pray $1'],
+  [/^공감이 돼요 ([\d,]+)$/, 'I relate $1'],
+  [/^이번 주 \+([\d,]+)$/, 'This week +$1'],
+  [/^\+([\d,]+) 달란트 적립되었습니다$/, '+$1 Talents earned'],
+  [/^(.+) 님, 반갑습니다$/, '$1, welcome back'],
+  [/^(.+) 님, 가입을 환영합니다$/, '$1, welcome to our church app'],
+  [/^(.+)개 칸을 채웠습니다$/, '$1 fields filled'],
+  [/^([\d-]+) 말씀을 불러왔습니다$/, 'Loaded the message for $1'],
+  [/^([\d-]+) 말씀을 삭제할까요\?$/, 'Delete the message for $1?'],
+  [/^작성자 · (.+) \(담임목사님만 보입니다\)$/, 'Written by $1 (visible to the Senior Pastor only)'],
+  [/^매일 새벽 말씀 · (.+)$/, 'Daily Word · $1'],
+];
+
+/* 화면에 보이는 글자를 영어로 (KO 일 때는 그대로) */
+function T(s, vars){
+  let out = (s === null || s === undefined) ? '' : String(s);
+  if (LANG === 'en'){
+    let hit = I18N[out];
+    if (hit === undefined){
+      const m = out.match(/^(\s*)([\s\S]*?)(\s*)$/);
+      const pre = m ? m[1] : '', core = m ? m[2] : out, post = m ? m[3] : '';
+      hit = I18N[core];
+      if (hit !== undefined) out = pre + hit + post;
+    } else {
+      out = hit;
+    }
+    if (out === String(s)){
+      for (const [re, rep] of I18N_PATTERNS){
+        if (re.test(out)){ out = out.replace(re, rep); break; }
+      }
+    }
+  }
+  if (vars && vars.length) out = out.replace(/\{(\d+)\}/g, (m, i) => String(vars[Number(i)]));
+  return out;
+}
+
+/* index.html 에 미리 적어 둔 글자(#splash · #auth) — 처음 한국어를 기억해 두었다가 바꿔 끼웁니다. */
+const STATIC_I18N = { nodes: [], attrs: [], built: false };
+const STATIC_I18N_ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+function buildStaticI18n(){
+  if (STATIC_I18N.built) return;
+  ['splash', 'auth', 'app'].forEach((id) => {
+    const root = document.getElementById(id);
+    if (!root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    let n;
+    while ((n = walker.nextNode())){
+      const ko = n.nodeValue;
+      if (ko && /\S/.test(ko)) STATIC_I18N.nodes.push({ node: n, ko: ko });
+    }
+    root.querySelectorAll('[placeholder],[aria-label],[title],img[alt]').forEach((el) => {
+      STATIC_I18N_ATTRS.forEach((name) => {
+        if (el.hasAttribute(name)) STATIC_I18N.attrs.push({ el: el, name: name, ko: el.getAttribute(name) });
+      });
+    });
+  });
+  STATIC_I18N.built = true;
+}
+function applyStaticI18n(){
+  buildStaticI18n();
+  STATIC_I18N.nodes.forEach((it) => {
+    const val = LANG === 'en' ? T(it.ko) : it.ko;
+    if (it.node.nodeValue !== val) it.node.nodeValue = val;
+  });
+  STATIC_I18N.attrs.forEach((it) => {
+    const val = LANG === 'en' ? T(it.ko) : it.ko;
+    if (it.el.getAttribute(it.name) !== val) it.el.setAttribute(it.name, val);
+  });
+}
+
+/* html lang · 제목 · 사전 안내(og) 문구 */
+const PAGE_TITLE = { ko: '성현벧엘교회', en: 'Sung Hyun Bethel Church' };
+const PAGE_DESC = {
+  ko: '하나님을 만나는 곳 벧엘, 성장과 회복이 있는 성현벧엘교회입니다.',
+  en: 'Bethel, where we meet God — Sung Hyun Bethel Church, a place of growth and restoration.',
+};
+function applyLangMeta(){
+  document.documentElement.setAttribute('lang', LANG);
+  document.title = PAGE_TITLE[LANG] || PAGE_TITLE.ko;
+  const desc = document.querySelector('meta[name="description"]');
+  if (desc) desc.setAttribute('content', PAGE_DESC[LANG] || PAGE_DESC.ko);
+  document.querySelectorAll('#lang-seg button, #lang-seg-auth button').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
+  });
+  // 상단 헤더는 좁은 화면에서도 한 줄에 들어가도록 짧은 이름을 씁니다.
+  const barBrand = document.querySelector('#app .appbar .brand-name');
+  if (barBrand) barBrand.textContent = LANG === 'en' ? 'Sung Hyun Bethel' : '성현벧엘교회';
+}
+
+/* 언어 바꾸기 — 저장하고, 화면을 다시 그립니다. */
+async function setLang(next){
+  const target = next === 'en' ? 'en' : 'ko';
+  if (target === LANG){ applyLangMeta(); return; }
+  LANG = target;
+  store.set(LANG_KEY, LANG);
+  applyLangMeta();
+  applyStaticI18n();
+  closeAllScreens();
+  closeSheet();
+  // 1) 화면 문구는 곧바로 바꾸고, 2) 말씀·댓글·게시글은 서버가 번역해 준 글로 다시 그립니다.
+  const app = document.getElementById('app');
+  if (!app.hidden){
+    renderAll();
+    switchTab(S.tab, true);
+  }
+  const auth = document.getElementById('auth');
+  if (!auth.hidden) authView(currentAuthView());
+  await refreshData();
+  if (S.user && S.token) await refreshMe();
+  if (!app.hidden){
+    renderAll();
+    switchTab(S.tab, true);
+  }
+}
+let _authView = 'login';
+function currentAuthView(){ return _authView; }
+function wireLangSwitch(){
+  document.querySelectorAll('#lang-seg button, #lang-seg-auth button').forEach((b) => {
+    b.addEventListener('click', () => { setLang(b.dataset.lang); });
+  });
+  applyLangMeta();
+}
+
+
 /* 비로그인 방문자 익명 키 — 이 브라우저에서 누른 은혜·아멘·기도 반응을 기억하는 데 쓴다. */
 function ensureGuestKey(){
   let k = store.get('shbtc.guest') || '';
@@ -731,6 +1284,7 @@ function ensureGuestKey(){
 
 /* ---------- time helpers (KST) ---------- */
 const TIME_FMT = new Intl.DateTimeFormat('ko-KR', { timeZone:'Asia/Seoul', hour:'numeric', minute:'2-digit', hour12:true });
+const TIME_FMT_EN = new Intl.DateTimeFormat('en-US', { timeZone:'Asia/Seoul', hour:'numeric', minute:'2-digit', hour12:true });
 const DAY_FMT = new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit' });
 function kstDay(d){ return DAY_FMT.format(d); }
 function relTime(isoStr){
@@ -739,17 +1293,22 @@ function relTime(isoStr){
   if (isNaN(d)) return '';
   const now = new Date();
   const day = kstDay(d), today = kstDay(now);
-  const t = TIME_FMT.format(d);
-  if (day === today) return '오늘 ' + t;
+  const t = (LANG === 'en' ? TIME_FMT_EN : TIME_FMT).format(d);
+  if (day === today) return (LANG === 'en' ? 'Today ' : '오늘 ') + t;
   const y = new Date(now.getTime() - 86400000);
-  if (day === kstDay(y)) return '어제 ' + t;
-  const p = new Intl.DateTimeFormat('ko-KR', { timeZone:'Asia/Seoul', month:'numeric', day:'numeric' }).format(d);
-  return p + ' ' + t;
+  if (day === kstDay(y)) return (LANG === 'en' ? 'Yesterday ' : '어제 ') + t;
+  const p = new Intl.DateTimeFormat(LANG === 'en' ? 'en-US' : 'ko-KR', { timeZone:'Asia/Seoul', month: LANG === 'en' ? 'short' : 'numeric', day:'numeric' }).format(d);
+  return p + (LANG === 'en' ? ', ' : ' ') + t;
 }
 function dateLong(dateStr){
-  // "2026-12-10" → "12월 10일 목요일"
+  // "2026-12-10" → "12월 10일 목요일" · 영어는 "December 10, Thursday"
   const d = new Date(dateStr + 'T00:00:00+09:00');
   if (isNaN(d)) return dateStr;
+  if (LANG === 'en'){
+    const wdEn = new Intl.DateTimeFormat('en-US', { timeZone:'Asia/Seoul', weekday:'long' }).format(d);
+    const mdEn = new Intl.DateTimeFormat('en-US', { timeZone:'Asia/Seoul', month:'long', day:'numeric' }).format(d);
+    return mdEn + ', ' + wdEn;
+  }
   const wd = new Intl.DateTimeFormat('ko-KR', { timeZone:'Asia/Seoul', weekday:'long' }).format(d);
   const md = new Intl.DateTimeFormat('ko-KR', { timeZone:'Asia/Seoul', month:'long', day:'numeric' }).format(d);
   return md + ' ' + wd;
@@ -764,6 +1323,8 @@ function num(n){ return Number(n || 0).toLocaleString('ko-KR'); }
 /* ---------- api ---------- */
 async function api(path, opts){
   opts = opts || {};
+  // 영어 화면에서는 서버가 말씀·댓글·게시글을 영어로 번역해 내려 줍니다.
+  if (LANG === 'en' && !/[?&]lang=/.test(path)) path = path + (path.indexOf('?') >= 0 ? '&' : '?') + 'lang=en';
   const init = {
     method: opts.method || 'GET',
     headers: { 'Content-Type': 'application/json' },
@@ -786,13 +1347,13 @@ async function api(path, opts){
 let toastTimer = null;
 function toast(msg, gold){
   const t = document.getElementById('toast');
-  t.textContent = msg;
+  t.textContent = T(msg);
   t.className = 'toast show' + (gold ? ' gold' : '');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.className = 'toast' + (gold ? ' gold' : ''); }, 2100);
 }
 function toastAward(n){
-  if (n > 0) toast('+' + n + ' 달란트 적립되었습니다', true);
+  if (n > 0) toast(T('{0} 달란트 적립되었습니다', ['+' + n]), true);
 }
 
 /* ---------- copy ---------- */
@@ -819,12 +1380,12 @@ function openTextSheet(title, text, note){
 function closeSheet(){
   document.getElementById('scrim').hidden = true;
   document.getElementById('sheet').hidden = true;
-  document.getElementById('sheet').textContent = '';
+  document.getElementById('sheet').textContent = T('');
 }
 function openSheet(opts){
   const sheet = document.getElementById('sheet');
   const scrim = document.getElementById('scrim');
-  sheet.textContent = '';
+  sheet.textContent = T('');
   sheet.append(h('div', { class:'grip' }));
   if (opts.title) sheet.append(h('h3', { text: opts.title }));
   if (opts.body) sheet.append(h('div', { class:'body', text: opts.body }));
@@ -897,14 +1458,18 @@ function applyTheme(mode){
 }
 
 async function boot(){
+  // 언어(KO/EN) — 이 기기에 고른 언어를 먼저 화면에 반영하고, 전환 버튼을 연결합니다.
+  applyLangMeta();
+  applyStaticI18n();
+  wireLangSwitch();
   // 아이콘 자리 채우기
-  document.querySelectorAll('[data-mark]').forEach(el => { el.textContent = ''; el.classList.add('logo'); el.append(h('img', { src:'logo.jpg', alt:'성현벧엘교회' })); });
+  document.querySelectorAll('[data-mark]').forEach(el => { el.textContent = T(''); el.classList.add('logo'); el.append(h('img', { src:'logo.jpg', alt:'성현벧엘교회' })); });
   document.querySelectorAll('[data-icon]').forEach(el => {
-    el.textContent = '';
+    el.textContent = T('');
     el.append(icon(el.dataset.icon, 20));
   });
   document.getElementById('splash-addr').append(icon('pin', 16), h('span', { text:'서울 관악구 구암5길 6' }));
-  document.getElementById('splash-motto').textContent = '2027 표어 · \u201c믿음으로 사는 삶\u201d';
+  document.getElementById('splash-motto').textContent = T('2027 표어 · \u201c믿음으로 사는 삶\u201d');
 
   // 교회 사진이 로드되지 않으면 은은한 대체 화면
   const photo = document.getElementById('splash-photo');
@@ -988,6 +1553,7 @@ document.getElementById('auth-close').addEventListener('click', () => {
 });
 
 function authView(name){
+  _authView = name;
   ['login','signup','find','reset'].forEach(v => {
     document.getElementById('view-' + v).hidden = (v !== name);
   });
@@ -1025,7 +1591,7 @@ document.getElementById('toggle-pw').addEventListener('click', () => {
   const btn = document.getElementById('toggle-pw');
   const show = inp.type === 'password';
   inp.type = show ? 'text' : 'password';
-  btn.textContent = '';
+  btn.textContent = T('');
   btn.append(icon(show ? 'eyeoff' : 'eye', 20));
   btn.setAttribute('aria-label', show ? '비밀번호 가리기' : '비밀번호 보기');
 });
@@ -1040,14 +1606,14 @@ document.getElementById('go-reset').addEventListener('click', () => authView('re
 document.getElementById('form-login').addEventListener('submit', async (e) => {
   e.preventDefault();
   const msg = document.getElementById('login-msg');
-  msg.textContent = '';
+  msg.textContent = T('');
   const username = document.getElementById('login-id').value.trim();
   const password = document.getElementById('login-pw').value;
-  if (!username || !password){ msg.textContent = '아이디와 비밀번호를 입력해 주세요.'; return; }
+  if (!username || !password){ msg.textContent = T('아이디와 비밀번호를 입력해 주세요.'); return; }
   const btn = document.getElementById('login-submit');
-  btn.disabled = true; btn.textContent = '로그인 중…';
+  btn.disabled = true; btn.textContent = T('로그인 중…');
   const j = await api('auth/login', { method:'POST', body:{ username, password } });
-  btn.disabled = false; btn.textContent = '로그인';
+  btn.disabled = false; btn.textContent = T('로그인');
   if (!j.ok){ msg.textContent = j.message || '로그인하지 못했습니다.'; return; }
   S.token = j.data.token;
   S.user = j.data.user;
@@ -1060,7 +1626,7 @@ document.getElementById('form-login').addEventListener('submit', async (e) => {
   const fresh = await api('refresh');
   if (fresh.ok) S.data = fresh.data;
   await showApp();
-  toast(S.user.name + ' 님, 반갑습니다');
+  toast(T('{0} 님, 반갑습니다', [T(S.user.name)]));
 });
 
 /* signup role toggle */
@@ -1077,7 +1643,7 @@ document.querySelectorAll('#signup-role button').forEach(b => {
 document.getElementById('form-signup').addEventListener('submit', async (e) => {
   e.preventDefault();
   const msg = document.getElementById('signup-msg');
-  msg.textContent = '';
+  msg.textContent = T('');
   const body = {
     role: signupRole,
     name: document.getElementById('su-name').value.trim(),
@@ -1088,7 +1654,7 @@ document.getElementById('form-signup').addEventListener('submit', async (e) => {
     pastor_code: document.getElementById('su-code').value.trim(),
   };
   if (document.getElementById('su-pw').value !== document.getElementById('su-pw2').value){
-    msg.textContent = '비밀번호가 서로 다릅니다.'; return;
+    msg.textContent = T('비밀번호가 서로 다릅니다.'); return;
   }
   const j = await api('auth/signup', { method:'POST', body });
   if (!j.ok){ msg.textContent = j.message || '가입하지 못했습니다.'; return; }
@@ -1100,13 +1666,13 @@ document.getElementById('form-signup').addEventListener('submit', async (e) => {
   const fresh = await api('refresh');
   if (fresh.ok) S.data = fresh.data;
   await showApp();
-  toast(S.user.name + ' 님, 가입을 환영합니다');
+  toast(T('{0} 님, 가입을 환영합니다', [T(S.user.name)]));
 });
 
 document.getElementById('form-find').addEventListener('submit', async (e) => {
   e.preventDefault();
   const msg = document.getElementById('find-msg');
-  msg.textContent = ''; msg.className = 'form-msg';
+  msg.textContent = T(''); msg.className = 'form-msg';
   const j = await api('auth/find-id', { method:'POST', body:{
     name: document.getElementById('find-name').value.trim(),
     phone: document.getElementById('find-phone').value.trim(),
@@ -1115,13 +1681,13 @@ document.getElementById('form-find').addEventListener('submit', async (e) => {
   document.getElementById('find-result-text').textContent = j.data.usernames.join('  ·  ');
   document.getElementById('find-result').hidden = false;
   msg.className = 'form-msg ok';
-  msg.textContent = '아이디를 찾았습니다.';
+  msg.textContent = T('아이디를 찾았습니다.');
 });
 
 document.getElementById('form-reset').addEventListener('submit', async (e) => {
   e.preventDefault();
   const msg = document.getElementById('reset-msg');
-  msg.textContent = ''; msg.className = 'form-msg';
+  msg.textContent = T(''); msg.className = 'form-msg';
   const j = await api('auth/reset-password', { method:'POST', body:{
     username: document.getElementById('rs-id').value.trim(),
     phone: document.getElementById('rs-phone').value.trim(),
@@ -1129,7 +1695,7 @@ document.getElementById('form-reset').addEventListener('submit', async (e) => {
   }});
   if (!j.ok){ msg.textContent = j.message || '비밀번호를 바꾸지 못했습니다.'; return; }
   msg.className = 'form-msg ok';
-  msg.textContent = '비밀번호를 새로 정했습니다. 새 비밀번호로 로그인해 주세요.';
+  msg.textContent = T('비밀번호를 새로 정했습니다. 새 비밀번호로 로그인해 주세요.');
   setTimeout(() => {
     document.getElementById('login-id').value = document.getElementById('rs-id').value.trim();
     document.getElementById('rs-pw').value = '';
@@ -1221,7 +1787,7 @@ function loginCard(title, sub, desc){
   return wrap;
 }
 
-function initialOf(name){ return (name || '교').trim().slice(0,1); }
+function initialOf(name){ return (name || (LANG === 'en' ? 'M' : '교')).trim().slice(0,1); }
 const AV_COLORS = ['#3B7A57','#A9673C','#6C6BA8','#2F6F7E','#9B4B57','#7C7A3B'];
 function avatarColor(name){
   let s = 0; for (const ch of (name || 'x')) s += ch.charCodeAt(0);
@@ -1233,7 +1799,7 @@ function avatarColor(name){
    ======================================================================= */
 function renderSermon(){
   const pane = document.getElementById('tab-sermon');
-  pane.textContent = '';
+  pane.textContent = T('');
   const data = S.data || {};
   const s = data.sermon;
   const church = data.church || {};
@@ -1247,7 +1813,7 @@ function renderSermon(){
     meta.append(h('span', { text: church.dawn || '새벽기도회 오전 6시' }));
     if (s.meditating > 0){
       meta.append(h('span', { class:'dot' }));
-      meta.append(h('span', { text: '지금 ' + s.meditating + '명 함께 묵상' }));
+      meta.append(h('span', { text: T('지금 {0}명 함께 묵상', [s.meditating]) }));
     }
     wrap.append(meta);
     if (!s.is_today){
@@ -1446,21 +2012,21 @@ function sermonPoints(text){
 
 /* 복사·공유·카톡 전달에 쓰는 다섯 영역 글 */
 function sermonPlainText(s){
-  const L = ['[성현벧엘교회 · 오늘의 새벽 말씀 배달]'];
+  const L = [T('[성현벧엘교회 · 오늘의 새벽 말씀 배달]')];
   const passage = s.passage || s.reference || '';
-  if (passage) L.push('본문: ' + passage);
+  if (passage) L.push(T('본문: {0}', [passage]));
   if (s.hymn){
-    L.push('찬송: ' + s.hymn);
+    L.push(T('찬송: {0}', [s.hymn]));
     const hymnVid = youtubeVideoId(s.hymn_url);
-    if (hymnVid) L.push('찬송 듣기: https://youtu.be/' + hymnVid);
+    if (hymnVid) L.push(T('찬송 듣기: {0}', ['https://youtu.be/' + hymnVid]));
   }
   if (passage || s.hymn) L.push('');
   if ((s.verse || '').trim()){ L.push('“' + s.verse.trim() + '”'); L.push(''); }
   if ((s.intro_text || '').trim()){ L.push(s.intro_text.trim()); L.push(''); }
   if ((s.message || '').trim()){ L.push(s.message.trim()); L.push(''); }
-  if ((s.prayer_text || '').trim()){ L.push('🙏 오늘 나를 위한 기도'); L.push(s.prayer_text.trim()); L.push(''); }
+  if ((s.prayer_text || '').trim()){ L.push(T('🙏 오늘 나를 위한 기도')); L.push(s.prayer_text.trim()); L.push(''); }
   if ((s.closing_text || '').trim()){ L.push(s.closing_text.trim()); L.push(''); }
-  else L.push('- 성현벧엘교회 새벽 말씀');
+  else L.push(T('- 성현벧엘교회 새벽 말씀'));
   return L.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
@@ -1622,10 +2188,10 @@ function stopHymnPoll(e){
 }
 function hymnPlaying(e){ return e.state === 1 || e.state === 3; }
 function hymnStatusText(e){
-  if (!e.ready) return '찬송 준비 중…';
-  if (e.state === 1 || e.state === 3) return '재생 중';
-  if (e.state === 2) return '일시정지';
-  return '찬송 듣기';
+  if (!e.ready) return T('찬송 준비 중…');
+  if (e.state === 1 || e.state === 3) return T('재생 중');
+  if (e.state === 2) return T('일시정지');
+  return T('찬송 듣기');
 }
 function toggleHymn(e){
   if (e.error) return;
@@ -1673,10 +2239,10 @@ function paintHymn(e){
     return fb;
   }
   const playing = hymnPlaying(e);
-  v.btn.textContent = '';
+  v.btn.textContent = T('');
   v.btn.append(playing ? glyphPause() : glyphPlay());
   v.label.textContent = hymnStatusText(e);
-  v.btn.setAttribute('aria-label', playing ? '찬송 일시정지' : '찬송 재생');
+  v.btn.setAttribute('aria-label', T(playing ? '찬송 일시정지' : '찬송 재생'));
   v.node.dataset.state = playing ? 'playing' : (e.state === 2 ? 'paused' : 'idle');
   v.node.dataset.ready = String(e.ready ? 1 : 0);
   let cur = 0, dur = e.duration || 0;
@@ -1692,7 +2258,7 @@ function paintHymn(e){
     v.time.textContent = clockText(cur) + ' / ' + clockText(dur);
   } else {
     v.fill.style.width = '0%';
-    v.time.textContent = '';
+    v.time.textContent = T('');
   }
   return v.node;
 }
@@ -1716,14 +2282,16 @@ function sermonCard(s){
   top.append(av);
   top.append(h('div', { class:'who' },
     h('strong', { text: s.author }),
-    h('span', { text: '매일 새벽 말씀 · ' + (s.author_position || '담임목사') }),
+    h('span', { text: T('매일 새벽 말씀 · {0}', [s.author_position || '담임목사']) }),
   ));
   top.append(h('span', { class:'datestamp', text: dateBadge(s.date) }));
   card.append(top);
 
   const passage = (s.passage || s.reference || '').trim();
   const hymn = (s.hymn || '').trim();
-  const verse = (s.verse || '').trim();
+  const verseRaw = (s.verse || '').trim();
+  // 영어 화면에서는 구절 끝의 '(verse 2)' 를 인용문에 붙이지 않습니다(카드 제목이 그 절을 가리킵니다).
+  const verse = LANG === 'en' ? medVerseSplit(verseRaw).text : verseRaw;
 
   // 1) 본문 · 찬송 배지 (핵심 구절이 없으면 아래에 본문을 크게 보여 주므로 배지는 찬송만)
   const chips = h('div', { class:'sm-chips' });
@@ -1782,11 +2350,11 @@ function sermonCard(s){
   const graceOn = (my.grace || []).includes(s.id);
   const amenOn = (my.amen || []).includes(s.id);
   const graceBtn = h('button', { class:'react', type:'button', 'aria-pressed':String(graceOn), on:{ click: () => react('grace') } },
-    icon('hands', 17), h('span', { text:'은혜 ' + num(s.grace) }));
+    icon('hands', 17), h('span', { text: T('은혜 {0}', [num(s.grace)]) }));
   const amenBtn = h('button', { class:'react', type:'button', 'aria-pressed':String(amenOn), on:{ click: () => react('amen') } },
-    icon('heart', 17), h('span', { text:'아멘 ' + num(s.amen) }));
+    icon('heart', 17), h('span', { text: T('아멘 {0}', [num(s.amen)]) }));
   const cmtBtn = h('button', { class:'react', type:'button', on:{ click: () => focusComposer() } },
-    icon('chat', 17), h('span', { text:'댓글 ' + num(s.comment_count) }));
+    icon('chat', 17), h('span', { text: T('댓글 {0}', [num(s.comment_count)]) }));
   reacts.append(graceBtn, amenBtn, cmtBtn);
   card.append(reacts);
   // 말씀 묵상 카드(3:4) — 은혜 · 아멘 · 댓글 버튼 바로 아래
@@ -1828,8 +2396,12 @@ function medDateLine(s){
   const p = String(s.date || '').split('-');
   if (p.length !== 3) return '';
   const d = new Date(s.date + 'T00:00:00+09:00');
-  const wd = isNaN(d) ? '' : ['일','월','화','수','목','금','토'][d.getDay()];
   const isToday = s.is_today || s.date === todayKstDate();
+  if (LANG === 'en'){
+    const wdEn = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()] || '';
+    return p[0] + '.' + p[1] + '.' + p[2] + (wdEn ? ' (' + wdEn + ')' : '') + (isToday ? " · Today's Meditation" : ' · Meditation');
+  }
+  const wd = isNaN(d) ? '' : ['일','월','화','수','목','금','토'][d.getDay()];
   return p[0] + '.' + p[1] + '.' + p[2] + (wd ? ' (' + wd + ')' : '') + (isToday ? ' · 오늘의 말씀 묵상' : ' · 말씀 묵상');
 }
 /* 카드에 올릴 본문 구절 — 2026-12-11 말씀(고린도후서 11장)의 핵심 구절 */
@@ -1838,20 +2410,43 @@ const MED_DEFAULT_VERSE = {
   text: '내가 하나님의 열심으로\n너희를 위하여 열심을 내노니\n내가 너희를 정결한 처녀로\n한 남편인 그리스도께 드리려고\n중매함이로다',
   ref: '2절',
 };
-/* 구절 끝에 적은 (2절) · (1~2절) 표기를 따로 떼어 냅니다. */
+/* 같은 날의 영어(NIV) 기본 구절 — 말씀에 구절을 따로 넣지 않았을 때 카드에 올립니다. */
+const MED_DEFAULT_VERSE_EN = {
+  date: '2026-12-11',
+  text: 'I am jealous for you with a godly jealousy. I promised you to one husband, to Christ, so that I might present you as a pure virgin to him.',
+  ref: 'verse 2',
+};
+/* 카드 글꼴 — 영어 소절에는 한국어 서체 대신 세리프(Georgia)를 써 글자 모양이 자연스럽게 */
+function medSerifFamily(){
+  return LANG === 'en' ? 'Georgia, "Iowan Old Style", "Times New Roman", serif' : '"Maru Buri", "Nanum Myeongjo", serif';
+}
+/* 구절 끝에 적은 (2절) · (1~2절) 표기를 따로 떼어 냅니다. (영어는 (verse 2)) */
 function medVerseSplit(raw){
   let t = String(raw || '').trim();
   let ref = '';
+  if (LANG === 'en'){
+    const m = t.match(/[(（]\s*verse\s*(\d{1,3}(?:\s*[-–]\s*\d{1,3})?)\s*[)）]\s*$/i);
+    if (m) return { text: t.slice(0, m.index).trim(), ref: 'verse ' + m[1].replace(/\s+/g, '') };
+    return { text: t, ref: '' };
+  }
   const m = t.match(/[(（]\s*(\d{1,3}(?:\s*[~～\-]\s*\d{1,3})?)\s*절\s*[)）]\s*$/);
   if (m){ ref = m[1].replace(/\s+/g, '') + '절'; t = t.slice(0, m.index).trim(); }
   return { text:t, ref };
 }
 /* 본문 제목 — '고린도후서 11장 1~10절' 에 구절 끝의 (2절)을 붙여 '고린도후서 11장 2절' 로.
+   영어는 '2 Corinthians 11:1-10' + (verse 2) → '2 Corinthians 11:2'.
    범위가 아니거나 이미 같은 절이 적혀 있으면 제목은 그대로 두고, 아래 (2절) 줄만 뺍니다. */
 function medVerseHeading(passage, ref){
   const p = String(passage || '').trim();
   const r = String(ref || '').trim();
   if (!p || !r) return { title:p, folded:false };
+  if (LANG === 'en'){
+    const v = r.replace(/^verse\s*/i, '').trim();
+    if (!v) return { title:p, folded:false };
+    const range = p.match(/^(.*?):\s*\d+(?:\s*[-–]\s*\d+)?$/);
+    if (range) return { title: range[1].trim() + ':' + v, folded:true };
+    return { title:p, folded:false };
+  }
   const range = p.match(/^(.*?\d+\s*장)\s*\d+\s*[~～\-–]\s*\d+\s*절$/);
   if (range) return { title: range[1].trim() + ' ' + r, folded:true };
   const tail = p.match(/(\d+(?:\s*[~～\-–]\s*\d+)?)\s*절\s*$/);
@@ -1861,7 +2456,8 @@ function medVerseHeading(passage, ref){
 function medCardData(s){
   const passageRaw = (s.passage || s.reference || '').trim();
   let v = medVerseSplit(s.verse || '');
-  if (!v.text && s.date === MED_DEFAULT_VERSE.date) v = { text: MED_DEFAULT_VERSE.text, ref: MED_DEFAULT_VERSE.ref };
+  const def = LANG === 'en' ? MED_DEFAULT_VERSE_EN : MED_DEFAULT_VERSE;
+  if (!v.text && s.date === def.date) v = { text: def.text, ref: def.ref };
   const quote = v.text ? '“' + medClean(v.text) + '”' : '';
   const head = medVerseHeading(passageRaw, quote ? v.ref : '');
   return {
@@ -1884,11 +2480,11 @@ function medQuoteFit(text){
   const maxW = MED_W - MED_PAD * 2;
   if (!ctx) return { size: 42, lines: String(text || '').split('\n') };
   for (let size = 52; size >= 32; size -= 2){
-    ctx.font = '700 ' + size + 'px "Maru Buri", "Nanum Myeongjo", serif';
+    ctx.font = '700 ' + size + 'px ' + medSerifFamily();
     const lines = medWrapLines(ctx, text, maxW);
     if (lines.length <= MED_QUOTE_MAX_LINES && lines.length * size * MED_QUOTE_LH <= MED_QUOTE_BOX) return { size, lines };
   }
-  ctx.font = '700 32px "Maru Buri", "Nanum Myeongjo", serif';
+  ctx.font = '700 32px ' + medSerifFamily();
   const all = medWrapLines(ctx, text, maxW);
   const lines = all.slice(0, MED_QUOTE_MAX_LINES);
   if (all.length > MED_QUOTE_MAX_LINES){
@@ -2053,7 +2649,7 @@ async function medCanvas(s){
   let y = 186;
   if (d.quote){
     if (d.passage){
-      ctx.font = '600 ' + MED_TITLE_SIZE + 'px "Maru Buri", "Nanum Myeongjo", serif';
+      ctx.font = '600 ' + MED_TITLE_SIZE + 'px ' + medSerifFamily();
       ctx.fillStyle = '#5B6650';
       medWrapLines(ctx, d.passage, maxW).slice(0, 2).forEach(ln => {
         ctx.fillText(ln, MED_PAD, y);
@@ -2062,7 +2658,7 @@ async function medCanvas(s){
       y += 15;
     }
     const fit = medQuoteFit(d.quote);
-    ctx.font = '700 ' + fit.size + 'px "Maru Buri", "Nanum Myeongjo", serif';
+    ctx.font = '700 ' + fit.size + 'px ' + medSerifFamily();
     ctx.fillStyle = '#39462F';
     fit.lines.forEach(ln => { ctx.fillText(ln, MED_PAD, y); y += fit.size * MED_QUOTE_LH; });
     if (d.ref){
@@ -2074,7 +2670,7 @@ async function medCanvas(s){
   } else if (d.passage){
     let size = MED_MAIN_SIZE, lines = [];
     for (; size >= 40; size -= 2){
-      ctx.font = '700 ' + size + 'px "Maru Buri", "Nanum Myeongjo", serif';
+      ctx.font = '700 ' + size + 'px ' + medSerifFamily();
       lines = medWrapLines(ctx, d.passage, maxW);
       if (lines.length * size * 1.4 <= 300) break;
     }
@@ -2120,7 +2716,7 @@ function medBlobOf(cv){
 function medBuildCached(s){
   const k = medCacheKey(s);
   if (MED_CACHE[k]) return MED_CACHE[k];
-  const name = '성현벧엘교회-말씀묵상-' + (s.date || '') + '.png';
+  const name = (LANG === 'en' ? 'SungHyunBethel-DailyWord-' : '성현벧엘교회-말씀묵상-') + (s.date || '') + '.png';
   const p = medCanvas(s).then(cv => medBlobOf(cv)).then(blob => ({ blob, name }));
   p.catch(() => { delete MED_CACHE[k]; });
   MED_CACHE[k] = p;
@@ -2136,7 +2732,7 @@ async function saveMedCard(s, mode){
     try{
       const file = new File([info.blob], info.name, { type:'image/png' });
       if (!navigator.canShare || navigator.canShare({ files:[file] })){
-        await navigator.share({ files:[file], text:'성현벧엘교회 오늘의 말씀 묵상 카드' });
+        await navigator.share({ files:[file], text: T('성현벧엘교회 오늘의 말씀 묵상 카드') });
         const j = await api('sermon/share', { method:'POST' });
         if (j.ok) await refreshMe();
         return;
@@ -2216,7 +2812,7 @@ function rememberGuestName(v){
 
 function renderComposer(){
   const box = document.getElementById('composer-inner');
-  box.textContent = '';
+  box.textContent = T('');
   const guest = !(S.user && S.token);
   box.classList.toggle('guest', guest);
   if (guest){
@@ -2284,7 +2880,7 @@ async function shareSermon(s){
       openSheet({
         title: '말씀 공유하기',
         body: '말씀을 복사했습니다. 카카오톡이나 문자에 붙여넣어 보내 주세요.',
-        preview: { verse: (s.verse || '').trim() ? '“' + s.verse + '”' : (s.passage || s.reference || '오늘의 새벽 말씀'), ref: (s.passage || s.reference || '') + (s.hymn ? ' · 찬송 ' + s.hymn : '') },
+        preview: { verse: (s.verse || '').trim() ? '“' + s.verse + '”' : (s.passage || s.reference || T('오늘의 새벽 말씀')), ref: (s.passage || s.reference || '') + (s.hymn ? T(' · 찬송 {0}', [s.hymn]) : '') },
         actions: [
           { label:'한 번 더 복사', onClick: () => copyText(text) },
           { label:'닫기', primary:true },
@@ -2353,7 +2949,7 @@ function openSermonEditor(prefill){
     const hymnFound = h('div', { class:'hymn-found', hidden:true });
     const hymnFindBtn = h('button', { class:'btn ghost sm', type:'button' }, glyphNote(16), 'BeecompanyCCM에서 찾기');
     function showHymnFound(title, message){
-      hymnFound.textContent = '';
+      hymnFound.textContent = T('');
       if (!title && !message){ hymnFound.hidden = true; return; }
       hymnFound.dataset.kind = title ? 'ok' : 'warn';
       hymnFound.append(icon(title ? 'check' : 'bell', 15), h('span', { text: title || message }));
@@ -2366,13 +2962,13 @@ function openSermonEditor(prefill){
       if (!q){ if (!silent) toast('찬송 칸에 장수를 먼저 적어 주세요'); hymn.focus(); return null; }
       hymnSearching = true;
       hymnFindBtn.disabled = true;
-      hymnFindBtn.textContent = '';
+      hymnFindBtn.textContent = T('');
       hymnFindBtn.append(glyphNote(16), '찾는 중…');
       if (!silent) toast('BeecompanyCCM에서 찬송가를 찾는 중…');
       const j = await searchHymnVideo(q);
       hymnSearching = false;
       hymnFindBtn.disabled = false;
-      hymnFindBtn.textContent = '';
+      hymnFindBtn.textContent = T('');
       hymnFindBtn.append(glyphNote(16), 'BeecompanyCCM에서 찾기');
       if (j && j.ok){
         const d = j.data || j;
@@ -2451,21 +3047,21 @@ function openSermonEditor(prefill){
     cardClear.addEventListener('click', () => {
       showCardImage('', '');
       cardStatus.hidden = false;
-      cardStatus.textContent = '카드 이미지를 뺐습니다. 저장을 누르면 교인 화면에서도 빠집니다.';
+      cardStatus.textContent = T('카드 이미지를 뺐습니다. 저장을 누르면 교인 화면에서도 빠집니다.');
     });
     cardFile.addEventListener('change', async () => {
       const picked = cardFile.files && cardFile.files[0];
       cardFile.value = '';
       if (!picked) return;
       cardStatus.hidden = false;
-      cardStatus.textContent = '사진을 3:4 로 다듬어 올리는 중…';
+      cardStatus.textContent = T('사진을 3:4 로 다듬어 올리는 중…');
       cardPick.disabled = true;
       try{
         const dataUrl = await medFileToDataUrl(picked);
         const j = await api('sermon/image', { method:'POST', body:{ image_data: dataUrl } });
         if (!j.ok) throw new Error(j.message || '카드 이미지를 올리지 못했습니다.');
         showCardImage(j.data.url, j.data.id);
-        cardStatus.textContent = '카드 이미지를 올렸습니다. 아래 [말씀 저장 · 예약하기]를 누르면 교인 화면에 보입니다.';
+        cardStatus.textContent = T('카드 이미지를 올렸습니다. 아래 [말씀 저장 · 예약하기]를 누르면 교인 화면에 보입니다.');
       }catch(e){
         cardStatus.textContent = (e && e.message) || '카드 이미지를 올리지 못했습니다.';
       }
@@ -2505,10 +3101,10 @@ function openSermonEditor(prefill){
       closing.value = p.closing_text || SERMON_CLOSING_DEFAULT;
       if (p.date) pubDate.value = p.date;
       const fm = form.querySelector('.form-msg');
-      fm.textContent = '';
+      fm.textContent = T('');
       fm.classList.remove('ok');
       if (!(p.passage || p.message || p.verse)){
-        fm.textContent = '본문·묵상 글을 찾지 못했습니다. 붙여넣은 글을 확인해 주세요.';
+        fm.textContent = T('본문·묵상 글을 찾지 못했습니다. 붙여넣은 글을 확인해 주세요.');
         toast('본문·묵상 글을 찾지 못했습니다');
         return;
       }
@@ -2520,7 +3116,7 @@ function openSermonEditor(prefill){
         if (found && found.title) foundTitle = found.title;
       }
       const got = ['passage', 'hymn', 'hymn_url', 'verse', 'intro_text', 'message', 'prayer_text', 'closing_text'].filter(k => (p[k] || '').trim()).length;
-      toast(got + '개 칸을 채웠습니다' + (foundTitle ? ' · 찬송 영상도 찾았습니다' : '') + (p.date ? ' · 발행 날짜 ' + p.date : ''));
+      toast(T('{0}개 칸을 채웠습니다', [got]) + (foundTitle ? T(' · 찬송 영상도 찾았습니다') : '') + (p.date ? T(' · 발행 날짜 {0}', [p.date]) : ''));
     });
 
     const listWrap = h('div', { style:'margin-top:1.5rem' });
@@ -2529,10 +3125,10 @@ function openSermonEditor(prefill){
     listWrap.append(listTitle, listBox);
 
     async function loadSchedule(){
-      listBox.textContent = '';
+      listBox.textContent = T('');
       listBox.append(h('div', { class:'empty', text:'목록을 불러오는 중...' }));
       const j = await api('sermon/schedule');
-      listBox.textContent = '';
+      listBox.textContent = T('');
       if (!j.ok){ listBox.append(h('div', { class:'empty', text: j.message || '불러오지 못했습니다.' })); return; }
       const items = (j.data && j.data.items) || [];
       if (!items.length){ listBox.append(h('div', { class:'empty', text:'아직 등록된 말씀이 없습니다.' })); return; }
@@ -2561,7 +3157,7 @@ function openSermonEditor(prefill){
                 showCardImage(item.card_image_url || '', item.card_image_id || '');
                 cardStatus.hidden = true;
                 node.scrollTo({ top:0, behavior:'smooth' });
-                toast(item.date + ' 말씀을 불러왔습니다');
+                toast(T('{0} 말씀을 불러왔습니다', [item.date]));
               } },
             }, '수정'),
             h('button', {
@@ -2569,7 +3165,7 @@ function openSermonEditor(prefill){
               on:{ click: () => {
                 openSheet({
                   title: '말씀 삭제',
-                  body: item.date + ' 말씀을 삭제할까요?',
+                  body: T('{0} 말씀을 삭제할까요?', [item.date]),
                   actions: [
                     { label:'삭제하기', primary:true, onClick: async () => {
                       const dj = await api('sermon/delete', { method:'POST', body:{ id: item.id } });
@@ -2597,14 +3193,14 @@ function openSermonEditor(prefill){
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fm = form.querySelector('.form-msg');
-      fm.textContent = '';
+      fm.textContent = T('');
       if (!(passage.value.trim() || verse.value.trim() || msg.value.trim())){
-        fm.textContent = '본문이나 묵상 글을 적어 주세요.';
+        fm.textContent = T('본문이나 묵상 글을 적어 주세요.');
         return;
       }
       const urlTyped = hymnUrl.value.trim();
       if (urlTyped && !youtubeVideoId(urlTyped)){
-        fm.textContent = '찬송가 유튜브 링크가 유튜브 주소가 아닌 것 같습니다. youtu.be/… 또는 youtube.com/watch?v=… 형태로 넣어 주세요. (플레이어가 필요 없으면 칸을 비우세요)';
+        fm.textContent = T('찬송가 유튜브 링크가 유튜브 주소가 아닌 것 같습니다. youtu.be/… 또는 youtube.com/watch?v=… 형태로 넣어 주세요. (플레이어가 필요 없으면 칸을 비우세요)');
         return;
       }
       submit.disabled = true;
@@ -2645,7 +3241,7 @@ function openSermonEditor(prefill){
    ======================================================================= */
 function renderCommunity(){
   const pane = document.getElementById('tab-community');
-  pane.textContent = '';
+  pane.textContent = T('');
   if (!(S.user && S.token)){
     pane.append(loginCard('교인 게시판', '함께 나누고 서로를 세우는 공간입니다',
       '교인 게시판은 로그인한 교인만 볼 수 있습니다. 로그인하시면 글을 읽고 쓰실 수 있습니다.'));
@@ -2693,7 +3289,7 @@ function postCard(p, board){
   const foot = h('div', { class:'foot' });
   foot.append(h('span', { class:'item' }, icon('chat', 15), String(p.comment_count)));
   if (board === 'anon' || p.pray_count){
-    foot.append(h('span', { class:'item' }, icon('hands', 15), '함께 기도 ' + p.pray_count));
+    foot.append(h('span', { class:'item' }, icon('hands', 15), T('함께 기도 {0}', [p.pray_count])));
   }
   card.append(foot);
   return card;
@@ -2704,7 +3300,7 @@ function postCard(p, board){
    ======================================================================= */
 function renderAnon(){
   const pane = document.getElementById('tab-anon');
-  pane.textContent = '';
+  pane.textContent = T('');
   const data = S.data || {};
   const guest = !(S.user && S.token);
   pane.append(h('div', { class:'page-head' },
@@ -2765,8 +3361,8 @@ function guestPrayerForm(){
   const msg = h('div', { class:'form-msg' });
   const submit = h('button', { class:'btn primary', type:'button', style:'margin-top:.75rem' }, icon('send', 18), '올리기');
   submit.addEventListener('click', async () => {
-    msg.textContent = ''; msg.className = 'form-msg';
-    if (!body.value.trim()){ msg.textContent = '내용을 적어 주세요.'; return; }
+    msg.textContent = T(''); msg.className = 'form-msg';
+    if (!body.value.trim()){ msg.textContent = T('내용을 적어 주세요.'); return; }
     submit.disabled = true;
     const payload = { board:'anon', category, body: body.value };
     rememberGuestName(name.value);
@@ -2803,17 +3399,17 @@ function anonCard(p){
   const acts = h('div', { class:'post-actions' });
   acts.append(h('button', { class:'mini', type:'button', on:{ click: (e) => { e.stopPropagation(); copyAnon(p); } } }, icon('copy', 16), '복사'));
   acts.append(h('button', { class:'mini', type:'button', on:{ click: (e) => { e.stopPropagation(); shareAnon(p); } } }, icon('share', 16), '공유'));
-  acts.append(h('button', { class:'mini', type:'button', on:{ click: (e) => { e.stopPropagation(); openPost(p.id); } } }, icon('chat', 16), '댓글 ' + p.comment_count));
+      acts.append(h('button', { class:'mini', type:'button', on:{ click: (e) => { e.stopPropagation(); openPost(p.id); } } }, icon('chat', 16), T('댓글 {0}', [p.comment_count])));
   const prayed = (my.prayed || []).includes(p.id);
   const sympathized = (my.sympathy || []).includes(p.id);
   acts.append(h('button', {
     class:'pray', type:'button', 'aria-pressed':String(prayed),
     on:{ click: (e) => { e.stopPropagation(); prayFor(p.id); } },
-  }, icon('hands', 17), '기도할게요 ' + p.pray_count));
+  }, icon('hands', 17), T('기도할게요 {0}', [p.pray_count])));
   acts.append(h('button', {
     class:'pray sympathy', type:'button', 'aria-pressed':String(sympathized),
     on:{ click: (e) => { e.stopPropagation(); sympathize(p.id); } },
-  }, icon('heart', 17), '공감이 돼요 ' + (p.sympathy_count || 0)));
+  }, icon('heart', 17), T('공감이 돼요 {0}', [p.sympathy_count || 0])));
   card.append(acts);
   card.style.marginTop = '.7rem';
   return card;
@@ -2832,12 +3428,14 @@ async function prayFor(id){
   toast(j.data.on ? '함께 기도로 동참했습니다' : '함께 기도를 취소했습니다');
 }
 async function copyAnon(p){
-  const text = '[' + (p.category === 'prayer' ? '질문있어요' : '기도요청') + ']\n' + p.body + '\n\n- 성현벧엘교회 익명 게시판';
+  const label = p.category === 'prayer' ? '질문있어요' : '기도요청';
+  const text = T('[{0}]', [T(label)]) + '\n' + p.body + T('\n\n- 성현벧엘교회 익명 게시판');
   if (await copyText(text)) toast('글을 복사했습니다');
   else openTextSheet('복사하기', text, '아래 글을 길게 눌러 복사해 주세요.');
 }
 async function shareAnon(p){
-  const text = '[' + (p.category === 'prayer' ? '질문있어요' : '기도요청') + ' · 성현벧엘교회]\n' + p.body;
+  const label = p.category === 'prayer' ? '질문있어요' : '기도요청';
+  const text = T('[{0} · 성현벧엘교회]', [T(label)]) + '\n' + p.body;
   let shared = false;
   if (navigator.share){ try{ await navigator.share({ text }); shared = true; }catch(e){} }
   if (!shared){
@@ -2851,7 +3449,7 @@ async function shareAnon(p){
    ======================================================================= */
 function renderTalents(){
   const pane = document.getElementById('tab-talents');
-  pane.textContent = '';
+  pane.textContent = T('');
   if (!(S.user && S.token)){
     pane.append(loginCard('내 달란트', '말씀과 나눔으로 쌓이는 달란트',
       '달란트는 로그인한 교인에게 쌓입니다. 로그인하시면 적립 내역과 상품 교환 안내를 보실 수 있습니다.'));
@@ -2862,14 +3460,14 @@ function renderTalents(){
 
   pane.append(h('div', { class:'page-head' },
     h('h1', { text:'내 달란트' }),
-    h('p', { class:'sub', text: (S.user ? S.user.name + ' ' + (S.user.position || '') : '') + ' · 말씀과 나눔으로 쌓이는 달란트' }),
+    h('p', { class:'sub', text: (S.user ? T(S.user.name) + ' ' + T(S.user.position || '') : '') + ' · ' + T('말씀과 나눔으로 쌓이는 달란트') }),
   ));
 
   const card = h('div', { class:'total-card', style:'margin-top:1rem' });
   const row = h('div', { class:'total-row' });
   const coin = h('div', { class:'coin' }); coin.append(icon('coin', 26));
   row.append(coin, h('div', {}, h('div', { class:'total-num' }, String(num(t.total)), h('small', { text:'달란트' }))));
-  row.append(h('span', { class:'week-pill', text:'이번 주 +' + num(t.week) }));
+  row.append(h('span', { class:'week-pill', text: T('이번 주 +{0}', [num(t.week)]) }));
   card.append(row);
   card.append(h('p', { text:'달란트를 모으셔서 교회에서 상품으로 교환 하세요.\n문의: 070-4035-9158', style:'font-size:.8rem;color:var(--ink-soft);margin-top:.7rem;white-space:pre-line;line-height:1.5' }));
   pane.append(card);
@@ -2947,14 +3545,14 @@ function openChangePassword(){
     form.append(submit);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      msg.textContent = ''; msg.className = 'form-msg';
-      if (newPw.value !== newPw2.value){ msg.textContent = '새 비밀번호가 서로 다릅니다.'; return; }
+      msg.textContent = T(''); msg.className = 'form-msg';
+      if (newPw.value !== newPw2.value){ msg.textContent = T('새 비밀번호가 서로 다릅니다.'); return; }
       submit.disabled = true;
       const j = await api('auth/change-password', { method:'POST', body:{ old_password: oldPw.value, new_password: newPw.value } });
       submit.disabled = false;
       if (!j.ok){ msg.textContent = j.message || '바꾸지 못했습니다.'; return; }
       msg.className = 'form-msg ok';
-      msg.textContent = '비밀번호를 바꾸었습니다.';
+      msg.textContent = T('비밀번호를 바꾸었습니다.');
       setTimeout(() => closeScreen(node), 900);
     });
     body.append(form);
@@ -3039,7 +3637,7 @@ function openCompose(board){
         const f = fileInput.files && fileInput.files[0];
         if (!f) return;
         pickBtn.disabled = true;
-        pickBtn.textContent = '사진 준비 중...';
+        pickBtn.textContent = T('사진 준비 중...');
         try{
           imageData = await compressImageToDataUrl(f);
           previewImg.src = imageData;
@@ -3048,7 +3646,7 @@ function openCompose(board){
           toast('사진을 불러오지 못했습니다. 다른 사진을 선택해 주세요.');
         }finally{
           pickBtn.disabled = false;
-          pickBtn.textContent = '사진 바꾸기';
+          pickBtn.textContent = T('사진 바꾸기');
         }
       });
       form.append(h('div', { class:'field' }, h('span', { text:'사진 (선택)' }), fileInput, pickBtn, previewBox));
@@ -3060,9 +3658,9 @@ function openCompose(board){
     form.append(submit);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      msg.textContent = ''; msg.className = 'form-msg';
-      if (!content.value.trim()){ msg.textContent = '내용을 적어 주세요.'; return; }
-      if (!isAnon && !title.value.trim()){ msg.textContent = '제목을 적어 주세요.'; return; }
+      msg.textContent = T(''); msg.className = 'form-msg';
+      if (!content.value.trim()){ msg.textContent = T('내용을 적어 주세요.'); return; }
+      if (!isAnon && !title.value.trim()){ msg.textContent = T('제목을 적어 주세요.'); return; }
       submit.disabled = true;
       const j = await api('board/post', { method:'POST', body:{ board, category, title: title.value, body: content.value, image_data: imageData } });
       submit.disabled = false;
@@ -3088,7 +3686,7 @@ async function openPost(id){
     n.append(h('div', { class:'screen-body wrap' }, h('div', { class:'empty', text:'불러오는 중…' })));
   });
   const j = await api('post?id=' + encodeURIComponent(id));
-  node.textContent = '';
+  node.textContent = T('');
   const back = () => closeScreen(node);
   const p = j.ok ? j.data : null;
   const isAnon = p && p.board === 'anon';
@@ -3122,7 +3720,7 @@ async function openPost(id){
   head.append(h('div', { class:'message', text: p.body }));
   if (p.image_url) head.append(h('img', { class:'post-img', src: p.image_url, alt:'게시글 사진' }));
   if (isAnon && p.author_name){
-    head.append(h('div', { class:'static-note' }, icon('shield', 15), h('span', { text:'작성자 · ' + p.author_name + ' (담임목사님만 보입니다)' })));
+    head.append(h('div', { class:'static-note' }, icon('shield', 15), h('span', { text: T('작성자 · {0} (담임목사님만 보입니다)', [p.author_name]) })));
   }
   card.append(head);
 
@@ -3131,9 +3729,9 @@ async function openPost(id){
   acts.append(h('button', { class:'mini', type:'button', on:{ click: () => sharePost(p) } }, icon('share', 16), '공유'));
   if (isAnon){
     acts.append(h('button', { class:'pray', type:'button', 'aria-pressed':String(!!p.prayed), on:{ click: () => prayAndReload(id) } },
-      icon('hands', 17), '기도할게요 ' + p.pray_count));
+      icon('hands', 17), T('기도할게요 {0}', [p.pray_count])));
     acts.append(h('button', { class:'pray sympathy', type:'button', 'aria-pressed':String(!!p.sympathy), on:{ click: () => sympathizeAndReload(id) } },
-      icon('heart', 17), '공감이 돼요 ' + (p.sympathy_count || 0)));
+      icon('heart', 17), T('공감이 돼요 {0}', [p.sympathy_count || 0])));
   }
   card.append(acts);
   body.append(card);
@@ -3196,7 +3794,7 @@ function copyPost(p){
   });
 }
 async function sharePost(p){
-  const text = (p.title ? p.title + '\n\n' : '') + p.body + '\n\n- 성현벧엘교회';
+  const text = (p.title ? p.title + '\n\n' : '') + p.body + T('\n\n- 성현벧엘교회');
   let shared = false;
   if (navigator.share){ try{ await navigator.share({ text }); shared = true; }catch(e){} }
   if (!shared){
@@ -3289,7 +3887,7 @@ function openSettings(){
     const trow = h('div', { class:'total-row', style:'gap:.7rem' });
     const coin = h('div', { class:'coin', style:'width:2.6rem;height:2.6rem' }); coin.append(icon('coin', 22));
     trow.append(coin, h('div', {}, h('div', { class:'total-num', style:'font-size:1.5rem' }, String(num(t.total)), h('small', { text:'달란트' }))));
-    trow.append(h('span', { class:'week-pill', text:'이번 주 +' + num(t.week) }));
+    trow.append(h('span', { class:'week-pill', text: T('이번 주 +{0}', [num(t.week)]) }));
     tCard.append(trow);
     tCard.append(h('button', { class:'btn line', type:'button', style:'margin-top:.8rem', on:{ click: () => { closeScreen(node); switchTab('talents'); } } }, '달란트 내역 보기'));
     body.append(tCard);
@@ -3312,16 +3910,14 @@ function openSettingsRefresh(node){
 
 async function inviteApp(){
   const church = (S.data && S.data.church) || {};
-  const text = '[성현벧엘교회 새벽 말씀 앱]\n매일 새벽 말씀을 함께 묵상하고, 교인 게시판에서 마음을 나누는 앱입니다.\n' +
-    (church.address ? church.address + '\n' : '') + '교인이시라면 함께 사용해 보세요.';
+  const text = T('[성현벧엘교회 새벽 말씀 앱]\n매일 새벽 말씀을 함께 묵상하고, 교인 게시판에서 마음을 나누는 앱입니다.\n') +
+    (church.address ? church.address + '\n' : '') + T('교인이시라면 함께 사용해 보세요.');
   const ok = await copyText(text);
-  const howto = '앱 화면 위쪽의 ⋯ 메뉴에서 공유를 열고, 초대할 교인을 골라 보내 주세요.\n\n' +
-    '· 함께 사용 : 그 교인도 글과 댓글을 남길 수 있습니다.\n· 보기만 : 글을 보기만 합니다.\n\n' +
-    '카카오톡이나 문자에 붙여넣어 보내도 됩니다.';
+  const howto = T('앱 화면 위쪽의 ⋯ 메뉴에서 공유를 열고, 초대할 교인을 골라 보내 주세요.\n\n· 함께 사용 : 그 교인도 글과 댓글을 남길 수 있습니다.\n· 보기만 : 글을 보기만 합니다.\n\n카카오톡이나 문자에 붙여넣어 보내도 됩니다.');
   if (ok){
-    openSheet({ title:'교인에게 앱 초대하기', body: '초대 문구를 복사했습니다.\n\n' + howto, actions:[{ label:'닫기', primary:true }] });
+    openSheet({ title: T('교인에게 앱 초대하기'), body: T('초대 문구를 복사했습니다.\n\n') + howto, actions:[{ label:'닫기', primary:true }] });
   } else {
-    openTextSheet('교인에게 앱 초대하기', text, howto + '\n\n아래 문구를 길게 눌러 복사해 주세요.');
+    openTextSheet(T('교인에게 앱 초대하기'), text, howto + T('\n\n아래 문구를 길게 눌러 복사해 주세요.'));
   }
   const j = await api('invite', { method:'POST' });
   if (j.ok && j.data.award > 0){ await refreshMe(); toastAward(j.data.award); }

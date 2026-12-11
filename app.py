@@ -21,6 +21,7 @@ import datetime
 import time
 import urllib.parse
 import urllib.request
+import threading
 
 from flask import Flask, g, jsonify, request, send_from_directory
 
@@ -64,6 +65,450 @@ CHURCH = {
     "dawn": "새벽기도회 오전 6시",
     "version": "1.0.0",
 }
+
+
+# ---------------------------------------------------------------- english (KO → EN)
+#
+# 영어(EN) 화면에 필요한 번역입니다.
+#  · 글은 Google 번역의 공개 엔드포인트(clients5 · dict-chrome-ex)에 여러 개를 묶어 보내고,
+#    그 경로가 막히면 MyMemory 무료 번역으로 한 번 더 시도합니다. (둘 다 열쇠가 필요 없는 경로)
+#  · 성경 본문은 가능하면 영어 성경(bible-api.com · World English Bible, 공개역)에서 바로 받아
+#    기계 번역보다 정확한 문장을 씁니다. 실패하면 번역으로 대신합니다.
+#  · 성공한 번역만 DB(translations 표)에 남겨 다시 부르지 않습니다.
+#  · 네트워크가 막히거나 실패하면 원문을 그대로 내려보내 화면이 비지 않게 합니다.
+
+TRANS_BATCH_URL = "https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=ko&tl=en"
+TRANS_MEMORY_URL = "https://api.mymemory.translated.net/get"
+TRANS_BIBLE_URL = "https://bible-api.com/"
+TRANS_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+)
+TRANS_CHUNK_CHARS = 1500
+TRANS_CHUNK_ITEMS = 8
+TRANS_COOLDOWN_SEC = 180
+_TRANS_STATE = {"fails": 0, "until": 0.0}
+_TRANS_LOCK = threading.Lock()
+_HANGUL_RE = re.compile(r"[\uac00-\ud7a3]")
+
+CHURCH_EN = {
+    "name": "Sung Hyun Bethel Church",
+    "english": "SUNG HYUN BETHEL CHURCH",
+    "address": "6 Guam 5-gil, Gwanak-gu, Seoul, Korea",
+    "pastor": "Rev. Hee-won Yang",
+    "phone": "070-4035-9158",
+    "tagline": "A community of faith walking together through the daily dawn Word",
+    "motto": "2027 Motto \u00b7 \u201cA Life Lived by Faith\u201d",
+    "dawn": "Dawn Prayer 6:00 AM",
+    "version": "1.0.0",
+}
+
+# 사람 이름 — 담임목사님은 영어 표기를 함께 둡니다(교인 이름은 그대로).
+NAME_EN = {
+    "양희원": "Hee-won Yang",
+}
+
+POSITION_EN = {
+    "담임목사": "Senior Pastor",
+    "목사": "Pastor",
+    "강도사": "Licentiate",
+    "전도사": "Evangelist",
+    "장로": "Elder",
+    "권사": "Deaconess",
+    "안수집사": "Ordained Deacon",
+    "집사": "Deacon",
+    "성도": "Member",
+}
+
+# 성경 66권 (한국어 이름 → 영어 이름)
+BIBLE_BOOKS = {
+    "창세기": "Genesis", "출애굽기": "Exodus", "레위기": "Leviticus", "민수기": "Numbers",
+    "신명기": "Deuteronomy", "여호수아": "Joshua", "사사기": "Judges", "룻기": "Ruth",
+    "사무엘상": "1 Samuel", "사무엘하": "2 Samuel", "열왕기상": "1 Kings", "열왕기하": "2 Kings",
+    "역대상": "1 Chronicles", "역대하": "2 Chronicles", "에스라": "Ezra", "느헤미야": "Nehemiah",
+    "에스더": "Esther", "욥기": "Job", "시편": "Psalms", "잠언": "Proverbs",
+    "전도서": "Ecclesiastes", "아가": "Song of Songs", "이사야": "Isaiah", "예레미야": "Jeremiah",
+    "예레미야애가": "Lamentations", "에스겔": "Ezekiel", "다니엘": "Daniel", "호세아": "Hosea",
+    "요엘": "Joel", "아모스": "Amos", "오바댜": "Obadiah", "요나": "Jonah", "미가": "Micah",
+    "나훔": "Nahum", "하박국": "Habakkuk", "스바냐": "Zephaniah", "학개": "Haggai",
+    "스가랴": "Zechariah", "말라기": "Malachi",
+    "마태복음": "Matthew", "마가복음": "Mark", "누가복음": "Luke", "요한복음": "John",
+    "사도행전": "Acts", "로마서": "Romans", "고린도전서": "1 Corinthians",
+    "고린도후서": "2 Corinthians", "갈라디아서": "Galatians", "에베소서": "Ephesians",
+    "빌립보서": "Philippians", "골로새서": "Colossians", "데살로니가전서": "1 Thessalonians",
+    "데살로니가후서": "2 Thessalonians", "디모데전서": "1 Timothy", "디모데후서": "2 Timothy",
+    "디도서": "Titus", "빌레몬서": "Philemon", "히브리서": "Hebrews", "야고보서": "James",
+    "베드로전서": "1 Peter", "베드로후서": "2 Peter", "요한1서": "1 John", "요한2서": "2 John",
+    "요한3서": "3 John", "유다서": "Jude", "요한계시록": "Revelation",
+}
+_BOOK_ALT = "|".join(sorted(BIBLE_BOOKS, key=len, reverse=True))
+PASSAGE_RE = re.compile(
+    r"(%s)\s*(\d{1,3})\s*(?:장|편)\s*(?:(\d{1,3})\s*(?:[~\u223c\-\u2013]\s*(\d{1,3}))?\s*절)?" % _BOOK_ALT
+)
+VERSE_TAIL_RE = re.compile(r"[(（]\s*(\d{1,3}(?:\s*[~\u223c\-\u2013]\s*\d{1,3})?)\s*절\s*[)）]\s*$")
+
+# 이미 정확한 영어 문장을 알고 있는 구절 (설교 본문 그대로 · NIV)
+#  2026-12-11 고린도후서 11장 2절
+VERSE_KNOWN = {
+    "2026-12-11": {
+        "ref": "2",
+        "text": (
+            "I am jealous for you with a godly jealousy. I promised you to one husband, "
+            "to Christ, so that I might present you as a pure virgin to him."
+        ),
+    },
+}
+
+SERMON_EN_KEYS = ("passage", "verse", "hymn", "intro_text", "message", "prayer_text", "closing_text")
+
+
+def has_korean(text):
+    return bool(_HANGUL_RE.search(text or ""))
+
+
+def _http_get_json(url, timeout=7.0):
+    req = urllib.request.Request(url, headers={"User-Agent": TRANS_UA})
+    with urllib.request.urlopen(req, timeout=timeout) as res:
+        return json.loads(res.read().decode("utf-8", "replace"))
+
+
+def _http_post_form(url, pairs, timeout=7.0):
+    data = urllib.parse.urlencode(pairs).encode("utf-8")
+    req = urllib.request.Request(
+        url, data=data,
+        headers={"User-Agent": TRANS_UA, "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"},
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as res:
+        return res.read().decode("utf-8", "replace")
+
+
+def _gt_batch(texts, timeout=7.0):
+    """Google 공개 번역에 여러 글을 한 번에 — 입력과 같은 순서의 번역 목록."""
+    raw = _http_post_form(TRANS_BATCH_URL, [("q", t) for t in texts], timeout)
+    data = json.loads(raw)
+    if isinstance(data, str):
+        data = [data]
+    if not isinstance(data, list) or len(data) != len(texts):
+        raise ValueError("unexpected translation response")
+    out = []
+    for item in data:
+        if isinstance(item, list):
+            item = "".join(str(x) for x in item if isinstance(x, str))
+        out.append(str(item))
+    return out
+
+
+def _gapis_one(text, timeout=5.0):
+    """translate.googleapis.com — 글 하나씩 번역 (clients5 가 막힌 서버에서 대비책)."""
+    url = (
+        "https://translate.googleapis.com/translate_a/single?client=gtx&sl=ko&tl=en&dt=t&q="
+        + urllib.parse.quote(text)
+    )
+    req = urllib.request.Request(url, headers={"User-Agent": TRANS_UA})
+    with urllib.request.urlopen(req, timeout=timeout) as res:
+        data = json.loads(res.read().decode("utf-8", "replace"))
+    segs = (data[0] if isinstance(data, list) and data else []) or []
+    out = "".join(str(s[0]) for s in segs if isinstance(s, list) and s and s[0])
+    if not out.strip():
+        raise ValueError("empty")
+    return out
+
+
+def _mymemory(text, timeout=7.0):
+    """MyMemory 무료 번역 — 500자 제한이 있어 줄·문장 단위로 나누어 보냅니다."""
+    out = []
+    for line in (text or "").split("\n"):
+        if not line.strip():
+            out.append("")
+            continue
+        parts, buf = [], line
+        while len(buf) > 450:
+            cut = buf.rfind(". ", 0, 450)
+            cut = cut + 1 if cut > 120 else 450
+            parts.append(buf[:cut])
+            buf = buf[cut:].lstrip()
+        if buf:
+            parts.append(buf)
+        got = []
+        for piece in parts:
+            url = TRANS_MEMORY_URL + "?" + urllib.parse.urlencode({"q": piece, "langpair": "ko|en"})
+            data = _http_get_json(url, timeout)
+            val = ((data or {}).get("responseData") or {}).get("translatedText") or ""
+            got.append(val.strip() or piece)
+        out.append(" ".join(got))
+    return "\n".join(out)
+
+
+def translate_many(texts, timeout=7.0, budget=12.0):
+    """한국어 글 목록 → [(영어 글, 성공 여부)].
+
+    한 요청이 오래 붙잡히지 않도록 전체에 시간 한도(budget)를 둡니다.
+    clients5(여러 글 한 번에) → translate.googleapis.com(글 하나씩) → MyMemory 순서로 시도하고,
+    다 막히면 잠시(TRANS_COOLDOWN_SEC) 번역을 쉬어 화면이 늦어지지 않게 합니다.
+    """
+    texts = [(t or "") for t in texts]
+    out = [(t, True) if not has_korean(t) else (t, False) for t in texts]
+    todo = [i for i, t in enumerate(texts) if has_korean(t)]
+    if not todo:
+        return out
+    with _TRANS_LOCK:
+        if time.time() < _TRANS_STATE["until"]:
+            return out
+    deadline = time.time() + budget
+
+    def left():
+        return max(0.5, min(timeout, deadline - time.time()))
+
+    groups, cur, size = [], [], 0
+    for i in todo:
+        t = texts[i]
+        if cur and (len(cur) >= TRANS_CHUNK_ITEMS or size + len(t) > TRANS_CHUNK_CHARS):
+            groups.append(cur)
+            cur, size = [], 0
+        cur.append(i)
+        size += len(t) + 8
+    if cur:
+        groups.append(cur)
+
+    ok_any = False
+    pending = []
+    for group in groups:
+        if time.time() > deadline:
+            break
+        try:
+            got = _gt_batch([texts[i] for i in group], left())
+            for i, en in zip(group, got):
+                if en.strip():
+                    out[i] = (en, True)
+                    ok_any = True
+            continue
+        except Exception:
+            pass
+        # 두 번째 경로 — 글 하나씩
+        for i in group:
+            if time.time() > deadline:
+                pending.append(i)
+                continue
+            try:
+                val = _gapis_one(texts[i], left())
+                out[i] = (val, True)
+                ok_any = True
+            except Exception:
+                pending.append(i)
+
+    # 마지막 경로 — MyMemory (짧은 글만)
+    still = []
+    for i in pending:
+        if time.time() > deadline:
+            still.append(i)
+            continue
+        try:
+            val = _mymemory(texts[i], left())
+            out[i] = (val, True)
+            ok_any = True
+        except Exception:
+            still.append(i)
+
+    with _TRANS_LOCK:
+        if ok_any:
+            _TRANS_STATE["fails"] = 0
+        elif still:
+            _TRANS_STATE["fails"] += 1
+            wait = 60 if _TRANS_STATE["fails"] == 1 else TRANS_COOLDOWN_SEC
+            _TRANS_STATE["until"] = time.time() + wait
+    return out
+
+
+def _src_hash(text):
+    return hashlib.sha1(("ko>en|" + text).encode("utf-8")).hexdigest()
+
+
+def cached_translate(con, texts):
+    """번역 캐시(translations 표)를 먼저 보고, 없는 글만 번역해 채웁니다."""
+    texts = [(t if isinstance(t, str) else "") for t in texts]
+    res = [""] * len(texts)
+    hashes = [_src_hash(t) if (t and has_korean(t)) else "" for t in texts]
+    known = {}
+    want = sorted({h for h in hashes if h})
+    for k in range(0, len(want), 300):
+        part = want[k:k + 300]
+        q = "SELECT src_hash, en_text FROM translations WHERE src_hash IN (%s)" % ",".join("?" * len(part))
+        for r in con.execute(q, part).fetchall():
+            known[r["src_hash"]] = r["en_text"]
+    miss = []
+    for i, t in enumerate(texts):
+        h = hashes[i]
+        if not t:
+            res[i] = ""
+        elif not h:
+            res[i] = t
+        elif h in known:
+            res[i] = known[h]
+        else:
+            miss.append(i)
+    if miss:
+        uniq, order = {}, []
+        for i in miss:
+            if hashes[i] not in uniq:
+                uniq[hashes[i]] = texts[i]
+                order.append(hashes[i])
+        got = translate_many([uniq[h] for h in order])
+        fresh = []
+        for h, (en, ok) in zip(order, got):
+            en = _post_fix(en)
+            for i in miss:
+                if hashes[i] == h:
+                    res[i] = en
+            if ok:
+                fresh.append((h, en, iso()))
+        if fresh:
+            con.executemany(
+                "INSERT OR REPLACE INTO translations(src_hash, en_text, created_at) VALUES(?,?,?)", fresh
+            )
+            con.commit()
+    return res
+
+
+def _post_fix(text):
+    """기계 번역에 흔들리는 고유 이름을 교회에서 쓰는 영어 표기로 바로잡습니다."""
+    if not text:
+        return text
+    fixes = [
+        (r"(?:Seong\s*Hyeon|Seonghyeon|Sung\s*Hyun|Sunghyun)\s+Bethel\s+Church", "Sung Hyun Bethel Church"),
+        (r"(?:Yang\s+Hee[- ]?won|Hee[- ]?won\s+Yang)", "Hee-won Yang"),
+    ]
+    out = text
+    for pat, rep in fixes:
+        out = re.sub(pat, rep, out, flags=re.I)
+    return out
+
+
+def hymn_en(translated, source):
+    """번역된 찬송 줄의 앞머리를 'Hymn 215' 로 바로잡습니다.
+    ('215장 (내 죄 속해 주신 주께)' → 'Hymn 215 (To the Lord who atoned for my sins)')"""
+    out = (translated or "").strip()
+    m = re.match(r"^(\d{1,3})\s*장", (source or "").strip())
+    if not m:
+        return out
+    num = m.group(1)
+    rest = re.sub(r"^(?:Chapter|Hymn|Song|No\.?)\s*#?\s*\d{0,3}\s*", "", out, flags=re.I).strip()
+    rest = rest.lstrip("-–—:·").strip()
+    return ("%s %s" % (num, rest)).strip()
+
+
+def passage_en(text):
+    """'고린도후서 11장 1~10절' → '2 Corinthians 11:1-10'. 못 알아보면 빈 문자열."""
+    m = PASSAGE_RE.search(text or "")
+    if not m:
+        return ""
+    book, chapter, v1, v2 = m.group(1), m.group(2), m.group(3), m.group(4)
+    out = "%s %s" % (BIBLE_BOOKS[book], chapter)
+    if v1 and v2:
+        out += ":%s-%s" % (v1, v2)
+    elif v1:
+        out += ":%s" % v1
+    return out
+
+
+def split_verse(verse):
+    """구절 끝의 (2절) 표기를 떼어 냅니다 → (본문, '2')."""
+    v = (verse or "").strip()
+    m = VERSE_TAIL_RE.search(v)
+    if m:
+        return v[:m.start()].strip(), m.group(1).replace(" ", "")
+    return v, ""
+
+
+def bible_verse(passage, ref, timeout=7.0):
+    """영어 성경(WEB · 공개역)에서 그 구절을 받아 옵니다."""
+    m = PASSAGE_RE.search(passage or "")
+    if not m:
+        return ""
+    book, chapter, v1 = m.group(1), m.group(2), m.group(3)
+    target = (ref or v1 or "").strip()
+    if not target:
+        return ""
+    target = target.replace(" ", "")
+    ref_en = "%s %s:%s" % (BIBLE_BOOKS[book], chapter, target)
+    url = TRANS_BIBLE_URL + urllib.parse.quote(ref_en, safe=":") + "?translation=web"
+    data = _http_get_json(url, timeout)
+    txt = (data.get("text") or "").strip()
+    return re.sub(r"\s+", " ", txt)
+
+
+def sermon_en(con, row, ko):
+    """말씀 한 편의 영어 칸. en_cache 에 있으면 그대로 쓰고, 없으면 번역해 저장합니다."""
+    src = hashlib.sha1(json.dumps(ko, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
+    try:
+        cache = json.loads(sermon_field(row, "en_cache") or "{}")
+    except Exception:
+        cache = {}
+    if isinstance(cache, dict) and cache.get("src") == src and isinstance(cache.get("fields"), dict):
+        return cache["fields"]
+
+    passage_src = (ko.get("passage") or "").strip()
+    verse_ko, verse_ref = split_verse(ko.get("verse"))
+    known = VERSE_KNOWN.get(row["date"] or "")
+    passage = passage_en(passage_src)
+    verse = ""
+    if known and (not verse_ref or verse_ref == known["ref"]):
+        verse = known["text"]
+        verse_ref = known["ref"]
+    elif verse_ko:
+        try:
+            verse = bible_verse(passage_src, verse_ref)
+        except Exception:
+            verse = ""
+
+    need = [
+        passage_src if not passage else "",
+        ko.get("hymn") or "",
+        verse_ko if not verse else "",
+        ko.get("intro_text") or "",
+        ko.get("message") or "",
+        ko.get("prayer_text") or "",
+        ko.get("closing_text") or "",
+    ]
+    got = cached_translate(con, need)
+    if ko.get("hymn"):
+        got[1] = hymn_en(got[1], ko.get("hymn"))
+    fields = {
+        "passage": passage or got[0],
+        "hymn": got[1],
+        "verse": (verse or got[2]) + ((" (verse %s)" % verse_ref) if (verse or got[2]) and verse_ref else ""),
+        "intro_text": got[3],
+        "message": got[4],
+        "prayer_text": got[5],
+        "closing_text": got[6],
+    }
+    complete = all((not need[i]) or (fields[k] != need[i]) for i, k in enumerate(
+        ("passage", "hymn", "verse", "intro_text", "message", "prayer_text", "closing_text")
+    ))
+    if complete:
+        con.execute(
+            "UPDATE sermons SET en_cache=? WHERE id=?",
+            (json.dumps({"src": src, "fields": fields, "at": iso()}, ensure_ascii=False), row["id"]),
+        )
+        con.commit()
+    return fields
+
+
+def warm_sermon_en(con, row):
+    """말씀을 저장할 때 영어 번역을 미리 만들어 둡니다(첫 EN 화면이 느리지 않게)."""
+    try:
+        ko = {k: (sermon_field(row, k) or "") for k in SERMON_EN_KEYS}
+        if not any(ko.values()):
+            return
+        sermon_en(con, row, ko)
+    except Exception:
+        pass
+
+
+def request_lang():
+    """?lang=en 또는 X-Lang: en 이면 영어."""
+    lang = (request.args.get("lang") or request.headers.get("X-Lang") or "").strip().lower()
+    return "en" if lang.startswith("en") else "ko"
+
 
 # ---------------------------------------------------------------- time / db
 
@@ -220,6 +665,11 @@ CREATE TABLE IF NOT EXISTS talents(
   label TEXT NOT NULL,
   amount INTEGER NOT NULL,
   dedupe TEXT UNIQUE,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS translations(
+  src_hash TEXT PRIMARY KEY,
+  en_text TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_comments_target ON comments(target, target_id, created_at);
@@ -478,6 +928,9 @@ def ensure_db():
     # 말씀 묵상 카드 이미지(images 테이블의 id). 기존 말씀 데이터는 그대로 두고 칸만 더합니다.
     if "card_image_id" not in cols:
         con.execute("ALTER TABLE sermons ADD COLUMN card_image_id TEXT DEFAULT NULL")
+    # 영어 번역 캐시(JSON). 기존 말씀 데이터는 그대로 두고 칸만 더합니다.
+    if "en_cache" not in cols:
+        con.execute("ALTER TABLE sermons ADD COLUMN en_cache TEXT DEFAULT ''")
     pcols = {r["name"] for r in con.execute("PRAGMA table_info(posts)").fetchall()}
     if "image_id" not in pcols:
         con.execute("ALTER TABLE posts ADD COLUMN image_id TEXT DEFAULT ''")
@@ -682,24 +1135,28 @@ def talent_summary(con, user_id):
 # ---------------------------------------------------------------- public data
 
 
-def comment_payload(con, target, target_id, limit=None):
+def comment_payload(con, target, target_id, limit=None, lang="ko"):
     q = (
         "SELECT c.*, u.name AS name, u.position AS position, u.role AS role"
         " FROM comments c LEFT JOIN users u ON u.id = c.author_id"
         " WHERE c.target = ? AND c.target_id = ? ORDER BY c.created_at ASC, c.id ASC"
     )
     rows = con.execute(q, (target, target_id)).fetchall()
+    bodies = cached_translate(con, [r["body"] for r in rows]) if (lang == "en" and rows) else None
     out = []
-    for r in rows:
+    for idx, r in enumerate(rows):
         keys = r.keys()
         guest_name = (r["guest_name"] or "") if "guest_name" in keys else ""
+        cname = r["name"] or guest_name or "익명"
+        if lang == "en":
+            cname = NAME_EN.get(cname, "Anonymous" if cname == "익명" else cname)
         out.append(
             {
                 "id": r["id"],
-                "name": r["name"] or guest_name or "익명",
-                "position": r["position"] or "",
+                "name": cname,
+                "position": (POSITION_EN.get(r["position"] or "", r["position"] or "") if lang == "en" else (r["position"] or "")),
                 "is_pastor": bool(r["is_pastor"]) or (r["role"] == "pastor"),
-                "body": r["body"],
+                "body": (bodies[idx] if bodies else r["body"]),
                 "time": r["created_at"],
                 "guest": not bool(r["author_id"]),
             }
@@ -743,7 +1200,7 @@ def sermon_card_url(row):
     return asset_url(SERMON_CARD_FALLBACK.get(row["date"] or "", ""))
 
 
-def sermon_payload(con, viewer=None):
+def sermon_payload(con, viewer=None, lang="ko"):
     s = published_sermon_row(con)
     if not s:
         return None
@@ -761,7 +1218,7 @@ def sermon_payload(con, viewer=None):
         "SELECT COUNT(*) c FROM guest_reactions WHERE sermon_id=? AND kind='amen'", (s["id"],)
     ).fetchone()["c"]
     amen += s["amen_seed"] or 0
-    comments = comment_payload(con, "sermon", s["id"])
+    comments = comment_payload(con, "sermon", s["id"], lang=lang)
     day_start = quote_day_start_utc()
     meditating = con.execute(
         "SELECT COUNT(DISTINCT user_id) c FROM reactions WHERE sermon_id=? AND created_at>=?",
@@ -772,7 +1229,7 @@ def sermon_payload(con, viewer=None):
         (s["id"], day_start),
     ).fetchone()["c"]
     passage = sermon_field(s, "passage") or (s["reference"] or "")
-    return {
+    out = {
         "id": s["id"],
         "date": s["date"],
         "is_today": s["date"] == today_str(),
@@ -797,18 +1254,32 @@ def sermon_payload(con, viewer=None):
         "comments": comments,
         "meditating": meditating,
     }
+    if lang == "en":
+        ko = {k: (out.get(k) or "") for k in SERMON_EN_KEYS}
+        en = sermon_en(con, s, ko)
+        for k in SERMON_EN_KEYS:
+            if en.get(k):
+                out[k] = en[k]
+        out["reference"] = out["passage"]
+        out["hymn_url"] = out["hymn_url"] or ""
+        out["author_position"] = POSITION_EN.get(out["author_position"] or "", out["author_position"] or "")
+        out["author"] = NAME_EN.get(out["author"] or "", out["author"] or "")
+        out["author_initial"] = (out["author"] or "Y")[:1]
+        out["lang"] = "en"
+    return out
 
 
-def post_payload(con, r, with_comments=2, reveal=None):
-    comments = comment_payload(con, "post", r["id"])
+def post_payload(con, r, with_comments=2, reveal=None, lang="ko"):
+    comments = comment_payload(con, "post", r["id"], lang=lang)
     pray = pray_count(con, r["id"], r["pray_seed"] or 0)
+    tr = cached_translate(con, [r["title"] or "", r["body"] or ""]) if lang == "en" else None
     keys = r.keys()
     out = {
         "id": r["id"],
         "board": r["board"],
         "category": r["category"] or "",
-        "title": r["title"] or "",
-        "body": r["body"],
+        "title": (tr[0] if tr else (r["title"] or "")),
+        "body": (tr[1] if tr else r["body"]),
         "image_url": ("api/image/" + r["image_id"]) if ("image_id" in keys and r["image_id"]) else "",
         "time": r["created_at"],
         "comment_count": len(comments),
@@ -821,25 +1292,25 @@ def post_payload(con, r, with_comments=2, reveal=None):
         if guest_name:
             out["anon"] = guest_name
         elif r["anon_no"]:
-            out["anon"] = "익명%d" % r["anon_no"]
+            out["anon"] = ("Anonymous %d" % r["anon_no"]) if lang == "en" else ("익명%d" % r["anon_no"])
         else:
-            out["anon"] = "익명"
+            out["anon"] = "Anonymous" if lang == "en" else "익명"
         out["guest_name"] = guest_name
         out["name"] = ""
         out["position"] = ""
         if reveal is not None:
             out["author_name"] = reveal
     else:
-        out["name"] = r["name"] or "교인"
-        out["position"] = r["position"] or ""
+        out["name"] = r["name"] or ("Member" if lang == "en" else "교인")
+        out["position"] = (POSITION_EN.get(r["position"] or "", r["position"] or "") if lang == "en" else (r["position"] or ""))
     return out
 
 
-def build_public():
+def build_public(lang="ko"):
     con = get_db()
     u = current_user(con)
     gk = guest_key()
-    sermon = sermon_payload(con)
+    sermon = sermon_payload(con, lang=lang)
 
     base_q = (
         "SELECT p.*, u.name AS name, u.position AS position, u.anon_no AS anon_no"
@@ -849,17 +1320,17 @@ def build_public():
     community = []
     if u:
         community = [
-            post_payload(con, r)
+            post_payload(con, r, lang=lang)
             for r in con.execute(base_q + " WHERE p.board='community' ORDER BY p.created_at DESC, p.id DESC LIMIT 30")
         ]
     anon_rows = con.execute(base_q + " WHERE p.board='anon' ORDER BY p.created_at DESC, p.id DESC LIMIT 30").fetchall()
-    anon = [post_payload(con, r) for r in anon_rows]
+    anon = [post_payload(con, r, lang=lang) for r in anon_rows]
 
     def count_anon(cat):
         return con.execute("SELECT COUNT(*) c FROM posts WHERE board='anon' AND category=?", (cat,)).fetchone()["c"]
 
     return {
-        "church": CHURCH,
+        "church": (CHURCH_EN if lang == "en" else CHURCH),
         "sermon": sermon,
         "community": community,
         "posts": community,
@@ -878,12 +1349,12 @@ def build_public():
 
 @app.get("/api/load")
 def api_load():
-    return jsonify(ok=True, data=build_public())
+    return jsonify(ok=True, data=build_public(request_lang()))
 
 
 @app.get("/api/refresh")
 def api_refresh():
-    return jsonify(ok=True, data=build_public())
+    return jsonify(ok=True, data=build_public(request_lang()))
 
 
 @app.get("/api/device")
@@ -1348,6 +1819,11 @@ def api_post_sermon():
              publish_at, u["id"], iso(), card_image_id or None),
         )
     con.commit()
+    # 영어(EN) 화면이 바로 열리도록 번역을 미리 만들어 둡니다. (실패해도 저장은 그대로)
+    if (os.environ.get("TRANS_WARM", "1") or "1").strip() != "0":
+        row2 = con.execute("SELECT * FROM sermons WHERE date=?", (date,)).fetchone()
+        if row2:
+            warm_sermon_en(con, row2)
     is_scheduled = publish_at > now_kst_str() or date > today_str()
     msg_txt = f"{date} {publish_time}에 발행되도록 예약했습니다." if is_scheduled else "오늘의 새벽 말씀을 등록했습니다."
     return jsonify(ok=True, data={"message": msg_txt, "scheduled": is_scheduled})
@@ -1716,8 +2192,8 @@ def api_post_detail():
     reveal = None
     if u and u["role"] == "pastor":
         reveal = r["name"] or ""
-    data = post_payload(con, r, with_comments=0, reveal=reveal)
-    data["comments"] = comment_payload(con, "post", pid)
+    data = post_payload(con, r, with_comments=0, reveal=reveal, lang=request_lang())
+    data["comments"] = comment_payload(con, "post", pid, lang=request_lang())
     mine = viewer_state(con, u, guest_key())
     data["prayed"] = pid in mine["prayed"]
     data["sympathy"] = pid in mine["sympathy"]
