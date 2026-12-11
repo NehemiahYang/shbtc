@@ -297,6 +297,35 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .static-note{display:flex;align-items:center;gap:.5rem;background:var(--olive-soft);border:1px solid var(--olive-line);color:var(--olive-deep);
   border-radius:.9rem;padding:.65rem .85rem;font-size:.84rem;font-weight:600;margin-top:.8rem}
 
+/* ---------- 말씀 묵상 카드 (3:4) ---------- */
+.med-card{margin-top:.95rem}
+.med-card .frame{position:relative;aspect-ratio:3/4;border-radius:1.05rem;overflow:hidden;isolation:isolate;
+  background:#F0E4C8;box-shadow:0 12px 26px rgba(72,58,28,.16);container-type:inline-size}
+.med-card .frame>.bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.med-card .frame>.veil{position:absolute;inset:0;z-index:1;
+  background:linear-gradient(180deg,rgba(255,251,242,.86) 0%,rgba(255,251,242,.56) 20%,rgba(255,251,242,0) 46%),
+             linear-gradient(0deg,rgba(255,250,240,.6) 0%,rgba(255,250,240,.3) 7%,rgba(255,250,240,0) 15%)}
+.med-card .txt{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;padding:11.1% 10.4% 4.9%}
+.med-card .mc-date{font-family:var(--font-sans);font-weight:800;font-size:.7rem;font-size:3.11cqw;letter-spacing:.1em;color:#6B6C4C}
+.med-card .mc-rule{width:6.7%;max-width:60px;height:2px;border-radius:2px;background:rgba(178,152,88,.9);margin-top:1.8cqw}
+.med-card .mc-main{font-family:var(--font-display);font-weight:700;font-size:1.42rem;font-size:7.11cqw;line-height:1.4;letter-spacing:-.015em;
+  color:#39462F;margin-top:2.9cqw;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.med-card .mc-sub{font-family:var(--font-display);font-weight:600;font-size:.67rem;font-size:3.33cqw;line-height:1.6;color:#5B6650;margin-top:2.4cqw;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.med-card .logo-wrap{position:relative;margin-top:auto;display:flex;justify-content:center;align-items:flex-end}
+.med-card .logo-wrap::before{content:'';position:absolute;left:50%;bottom:-14%;transform:translateX(-50%);
+  width:142%;height:250%;pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(255,252,246,.97) 0%,rgba(255,252,246,.92) 34%,rgba(255,252,246,.6) 55%,rgba(255,252,246,.2) 68%,rgba(255,252,246,0) 78%)}
+.med-card .mc-logo{position:relative;display:block;width:52%;height:auto;
+  filter:drop-shadow(0 1px 2px rgba(52,44,20,.10))}
+.med-card .card-acts{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.65rem}
+.med-card .card-acts .btn{min-height:2.9rem;border-radius:.8rem;font-size:.88rem;gap:.4rem}
+@media (max-width:360px){ .med-card .card-acts{grid-template-columns:1fr} }
+/* 말씀 등록 화면의 카드 이미지 미리보기 */
+.cardimg-preview{width:56%;max-width:210px;aspect-ratio:3/4;border-radius:.9rem;overflow:hidden;border:1px solid var(--line);
+  background:var(--line-soft);margin:.1rem 0 .7rem}
+.cardimg-preview img{width:100%;height:100%;object-fit:cover;display:block}
+
 /* comments */
 .comment{display:flex;gap:.65rem;padding:.85rem 0}
 .comment + .comment{border-top:1px solid var(--line-soft)}
@@ -622,6 +651,8 @@ const ICON_PATHS = {
   calendar: ['M4.5 6.5h15v14h-15z', 'M4.5 10.5h15', 'M8.5 3.5v4', 'M15.5 3.5v4'],
   pin: ['M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z', 'M12 12.2a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2z'],
   bell: ['M18 15.5V11a6 6 0 1 0-12 0v4.5L4.5 18h15z', 'M10 21h4'],
+  image: ['M4.5 5h15a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z', 'M3.5 16.2 8.6 11l3.6 3.6 2.6-2.6 5.7 5.7', 'M15.6 9.6h.01'],
+  download: ['M12 4v10.6', 'M8 11.4l4 4 4-4', 'M5 19.6h14'],
 };
 const ICON_FILLED = { coin: true };
 
@@ -1754,7 +1785,314 @@ function sermonCard(s){
     icon('chat', 17), h('span', { text:'댓글 ' + num(s.comment_count) }));
   reacts.append(graceBtn, amenBtn, cmtBtn);
   card.append(reacts);
+  // 말씀 묵상 카드(3:4) — 은혜 · 아멘 · 댓글 버튼 바로 아래
+  if ((s.card_image_url || '').trim()) card.append(medCardNode(s));
   return card;
+}
+
+/* =======================================================================
+   말씀 묵상 카드 (3:4)
+   – 은혜/아멘/댓글 버튼 아래에 배경 그림 위로 날짜 · 본문 · 서명을 얹어 보여 주고,
+   – [이미지 저장] / [카드 공유] 는 같은 글·같은 자리로 900×1200 PNG 를 만들어 씁니다.
+     (화면의 미리보기와 저장되는 그림이 같도록 글자 크기·자리를 화면(cqw)과 캔버스(px)에 같게 적었습니다)
+   ======================================================================= */
+const MED_W = 900, MED_H = 1200;
+const MED_PAD = 94;            // 좌우 여백 (10.4%)
+const MED_MAIN_SIZE = 64, MED_SUB_SIZE = 30, MED_DATE_SIZE = 28, MED_SIGN_SIZE = 28;
+const MED_CACHE = {};
+
+/* 서버가 주는 주소(/api/image/.., sermon-card-..jpg)를 이 화면 기준 상대 주소로 */
+function assetUrl(u){ return String(u || '').trim().replace(/^\/+/, ''); }
+
+const MED_EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
+function medClean(t){
+  return String(t || '')
+    .replace(/\([^)]*[\u0370-\u03FF][^)]*\)/g, '')
+    .replace(/（[^）]*[\u0370-\u03FF][^）]*）/g, '')
+    .replace(MED_EMOJI_RE, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+function medDateLine(s){
+  const p = String(s.date || '').split('-');
+  if (p.length !== 3) return '';
+  const d = new Date(s.date + 'T00:00:00+09:00');
+  const wd = isNaN(d) ? '' : ['일','월','화','수','목','금','토'][d.getDay()];
+  return p[0] + '.' + p[1] + '.' + p[2] + (wd ? ' (' + wd + ')' : '') + (s.is_today ? ' · 오늘의 말씀 묵상' : ' · 말씀 묵상');
+}
+function medCardData(s){
+  const verse = (s.verse || '').trim();
+  const passage = (s.passage || s.reference || '').trim();
+  const pts = sermonPoints(s.message || '');
+  const point = pts.length ? medClean(pts[0].head) : '';
+  const main = verse ? '“' + medClean(verse) + '”' : passage;
+  let sub = point || (verse ? passage : '');
+  if (medClean(sub) === medClean(main)) sub = '';
+  return { date: medDateLine(s), main, sub, logo: assetUrl(s.card_logo_url || 'church-wordmark.png'), src: assetUrl(s.card_image_url) };
+}
+function medCardNode(s){
+  const d = medCardData(s);
+  const fig = h('div', { class:'med-card' });
+  const frame = h('div', { class:'frame' });
+  frame.append(h('img', { class:'bgimg', src:d.src, alt:'말씀 묵상 카드 그림', loading:'lazy', decoding:'async' }));
+  frame.append(h('div', { class:'veil' }));
+  const txt = h('div', { class:'txt' },
+    h('div', { class:'mc-date', text:d.date }),
+    h('div', { class:'mc-rule' }),
+    h('p', { class:'mc-main', text:d.main }),
+    d.sub ? h('p', { class:'mc-sub', text:d.sub }) : null,
+    h('div', { class:'logo-wrap' },
+      h('img', { class:'mc-logo', src:d.logo, alt:'성현벧엘교회', loading:'lazy', decoding:'async' })),
+  );
+  frame.append(txt);
+  fig.append(frame);
+  fig.append(h('div', { class:'card-acts' },
+    h('button', { class:'btn soft', type:'button', on:{ click: () => saveMedCard(s, 'save') } }, icon('download', 18), '이미지 저장'),
+    h('button', { class:'btn soft', type:'button', on:{ click: () => saveMedCard(s, 'share') } }, icon('share', 18), '카드 공유'),
+  ));
+  warmMedCard(s);
+  return fig;
+}
+
+/* ---------- PNG 만들기 ---------- */
+function medLoadImage(src){
+  return new Promise((resolve, reject) => {
+    if (!src){ reject(new Error('no_src')); return; }
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = () => reject(new Error('image'));
+    im.src = src;
+  });
+}
+function medWrapLines(ctx, text, maxW){
+  const out = [];
+  String(text || '').split('\n').forEach(par => {
+    const words = par.split(/\s+/).filter(Boolean);
+    if (!words.length) return;
+    let line = '';
+    for (const w of words){
+      const t = line ? line + ' ' + w : w;
+      if (ctx.measureText(t).width <= maxW){ line = t; continue; }
+      if (line) out.push(line);
+      if (ctx.measureText(w).width > maxW){
+        let buf = '';
+        for (const ch of Array.from(w)){
+          if (buf && ctx.measureText(buf + ch).width > maxW){ out.push(buf); buf = ch; }
+          else buf += ch;
+        }
+        line = buf;
+      } else line = w;
+    }
+    if (line) out.push(line);
+  });
+  return out;
+}
+function medSpaced(ctx, text, x, y, extra){
+  let cx = x;
+  for (const ch of Array.from(String(text))){
+    ctx.fillText(ch, cx, y);
+    cx += ctx.measureText(ch).width + extra;
+  }
+}
+function medEllipsis(ctx, text, maxW){
+  let t = String(text);
+  while (t.length && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+  return t ? t + '…' : '…';
+}
+async function medFonts(){
+  try{
+    if (document.fonts){
+      await Promise.all([
+        document.fonts.load('700 ' + MED_MAIN_SIZE + 'px "Maru Buri"'),
+        document.fonts.load('600 ' + MED_SUB_SIZE + 'px "Maru Buri"'),
+        document.fonts.load('600 ' + MED_SIGN_SIZE + 'px "Maru Buri"'),
+      ]);
+      await document.fonts.ready;
+    }
+  }catch(e){}
+}
+async function medCanvas(s){
+  const d = medCardData(s);
+  const cv = document.createElement('canvas');
+  cv.width = MED_W; cv.height = MED_H;
+  const ctx = cv.getContext('2d');
+  if (!ctx) throw new Error('canvas');
+  await medFonts();
+
+  ctx.fillStyle = '#F2E7CC';
+  ctx.fillRect(0, 0, MED_W, MED_H);
+  try{
+    const im = await medLoadImage(d.src);
+    if (im.width && im.height){
+      const sc = Math.max(MED_W / im.width, MED_H / im.height);
+      ctx.drawImage(im, (MED_W - im.width * sc) / 2, (MED_H - im.height * sc) / 2, im.width * sc, im.height * sc);
+    }
+  }catch(e){}
+
+  // 위쪽은 글자가 잘 읽히도록 밝게, 아래쪽은 서명 자리를 부드럽게
+  let g = ctx.createLinearGradient(0, 0, 0, 620);
+  g.addColorStop(0, 'rgba(255,251,242,.86)');
+  g.addColorStop(.42, 'rgba(255,251,242,.56)');
+  g.addColorStop(1, 'rgba(255,251,242,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, MED_W, 620);
+  g = ctx.createLinearGradient(0, 1020, 0, MED_H);
+  g.addColorStop(0, 'rgba(255,250,240,0)');
+  g.addColorStop(.5, 'rgba(255,250,240,.3)');
+  g.addColorStop(1, 'rgba(255,250,240,.6)');
+  ctx.fillStyle = g; ctx.fillRect(0, 1020, MED_W, MED_H - 1020);
+
+  // 로고 자리에 은은한 크림빛을 깔아 물결 위에서도 글자가 또렷하게
+  ctx.save();
+  ctx.translate(MED_W / 2, 1128);
+  ctx.scale(1, 0.5);
+  const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, 470);
+  rg.addColorStop(0, 'rgba(255,252,246,.97)');
+  rg.addColorStop(.42, 'rgba(255,252,246,.92)');
+  rg.addColorStop(.68, 'rgba(255,252,246,.62)');
+  rg.addColorStop(.86, 'rgba(255,252,246,.22)');
+  rg.addColorStop(1, 'rgba(255,252,246,0)');
+  ctx.fillStyle = rg;
+  ctx.beginPath(); ctx.arc(0, 0, 470, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  const maxW = MED_W - MED_PAD * 2;
+  ctx.textBaseline = 'alphabetic';
+
+  // 1) 날짜 · 구분
+  ctx.font = '800 ' + MED_DATE_SIZE + 'px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  ctx.fillStyle = '#6B6C4C';
+  medSpaced(ctx, d.date, MED_PAD, 138, 3);
+
+  // 2) 금색 짧은 선
+  ctx.fillStyle = 'rgba(178,152,88,.9)';
+  ctx.fillRect(MED_PAD, 160, 60, 2);
+
+  // 3) 말씀 본문 · 구절
+  ctx.textBaseline = 'top';
+  let size = MED_MAIN_SIZE, lines = [];
+  for (; size >= 40; size -= 2){
+    ctx.font = '700 ' + size + 'px "Maru Buri", "Nanum Myeongjo", serif';
+    lines = medWrapLines(ctx, d.main, maxW);
+    if (lines.length * size * 1.4 <= 300) break;
+  }
+  let y = 186;
+  ctx.fillStyle = '#39462F';
+  lines.forEach(ln => { ctx.fillText(ln, MED_PAD, y); y += size * 1.4; });
+
+  // 4) 핵심 한 줄
+  if (d.sub){
+    ctx.font = '600 ' + MED_SUB_SIZE + 'px "Maru Buri", serif';
+    const all = medWrapLines(ctx, d.sub, maxW);
+    ctx.fillStyle = '#5B6650';
+    let sy = y + 10;
+    all.slice(0, 2).forEach((ln, i) => {
+      const t = (i === 1 && all.length > 2) ? medEllipsis(ctx, ln, maxW) : ln;
+      ctx.fillText(t, MED_PAD, sy);
+      sy += MED_SUB_SIZE * 1.6;
+    });
+  }
+
+  // 5) 교회 로고 — 하단 중앙 (카드 폭의 52%)
+  try{
+    const logo = await medLoadImage(d.logo);
+    if (logo.width && logo.height){
+      const lw = MED_W * 0.52;
+      const lh = lw * logo.height / logo.width;
+      const lx = (MED_W - lw) / 2;
+      const ly = MED_H - MED_W * 0.049 - lh;
+      ctx.save();
+      ctx.shadowColor = 'rgba(52,44,20,.10)';
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 1;
+      ctx.drawImage(logo, lx, ly, lw, lh);
+      ctx.restore();
+    }
+  }catch(e){}
+  return cv;
+}
+function medCacheKey(s){
+  const d = medCardData(s);
+  return [d.src, d.date, d.main, d.sub].join('|');
+}
+function medBlobOf(cv){
+  return new Promise((resolve, reject) => {
+    if (cv.toBlob) cv.toBlob(b => (b ? resolve(b) : reject(new Error('blob'))), 'image/png');
+    else {
+      try{
+        const u = cv.toDataURL('image/png').split(',')[1];
+        const bin = atob(u); const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        resolve(new Blob([arr], { type:'image/png' }));
+      }catch(e){ reject(e); }
+    }
+  });
+}
+function medBuildCached(s){
+  const k = medCacheKey(s);
+  if (MED_CACHE[k]) return MED_CACHE[k];
+  const name = '성현벧엘교회-말씀묵상-' + (s.date || '') + '.png';
+  const p = medCanvas(s).then(cv => medBlobOf(cv)).then(blob => ({ blob, name }));
+  p.catch(() => { delete MED_CACHE[k]; });
+  MED_CACHE[k] = p;
+  return p;
+}
+function warmMedCard(s){ medBuildCached(s).catch(() => {}); }
+
+async function saveMedCard(s, mode){
+  let info;
+  try{ info = await medBuildCached(s); }
+  catch(e){ toast('카드 이미지를 만들지 못했습니다'); return; }
+  if (mode === 'share' && navigator.share){
+    try{
+      const file = new File([info.blob], info.name, { type:'image/png' });
+      if (!navigator.canShare || navigator.canShare({ files:[file] })){
+        await navigator.share({ files:[file], text:'성현벧엘교회 오늘의 말씀 묵상 카드' });
+        const j = await api('sermon/share', { method:'POST' });
+        if (j.ok) await refreshMe();
+        return;
+      }
+    }catch(e){
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+  try{
+    const url = URL.createObjectURL(info.blob);
+    const a = h('a', { href:url, download:info.name });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }catch(e){ toast('이미지를 저장하지 못했습니다'); return; }
+  toast(mode === 'share'
+    ? '카드 이미지를 담았습니다. 사진 앱이나 카카오톡에 붙여넣어 보내 주세요.'
+    : '이미지를 저장했습니다. (사진 앱 · 다운로드 폴더)');
+}
+
+/* 담임목사 화면: 고른 사진을 3:4 로 다듬어 올리기 좋은 크기(900×1200 JPEG)로 */
+function medFileToDataUrl(file){
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => {
+      try{
+        const cv = document.createElement('canvas');
+        cv.width = MED_W; cv.height = MED_H;
+        const ctx = cv.getContext('2d');
+        const sc = Math.max(MED_W / im.width, MED_H / im.height);
+        const w = im.width * sc, hh = im.height * sc;
+        ctx.fillStyle = '#F2E7CC';
+        ctx.fillRect(0, 0, MED_W, MED_H);
+        ctx.drawImage(im, (MED_W - w) / 2, (MED_H - hh) / 2, w, hh);
+        URL.revokeObjectURL(url);
+        let q = 0.86, data = cv.toDataURL('image/jpeg', q);
+        while (data.length > 480000 && q > 0.5){
+          q -= 0.1;
+          data = cv.toDataURL('image/jpeg', q);
+        }
+        resolve(data);
+      }catch(e){ URL.revokeObjectURL(url); reject(e); }
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('사진을 읽지 못했습니다')); };
+    im.src = url;
+  });
 }
 
 function commentNode(c, compact){
@@ -2003,11 +2341,58 @@ function openSermonEditor(prefill){
       closing,
     );
 
+    /* 6) 말씀 묵상 이미지 (3:4 · 선택) */
+    let cardImageId = s.card_image_id || '';
+    const cardPreviewImg = h('img', { alt:'말씀 묵상 카드 미리보기' });
+    const cardPreview = h('div', { class:'cardimg-preview', hidden: !s.card_image_url }, cardPreviewImg);
+    const cardFile = h('input', { type:'file', accept:'image/*', style:'display:none' });
+    const cardPick = h('button', { class:'btn ghost', type:'button' }, icon('image', 18), '사진 고르기');
+    const cardClear = h('button', { class:'btn ghost sm', type:'button', style:'color:var(--danger)', hidden:!cardImageId }, '카드 지우기');
+    const cardStatus = h('div', { class:'field-hint', hidden:true });
+    function showCardImage(url, id){
+      cardImageId = id || '';
+      if (url){ cardPreviewImg.src = assetUrl(url); cardPreview.hidden = false; }
+      else { cardPreviewImg.removeAttribute('src'); cardPreview.hidden = true; }
+      cardClear.hidden = !cardImageId;
+    }
+    if (s.card_image_url) showCardImage(s.card_image_url, cardImageId);
+    cardPick.addEventListener('click', () => cardFile.click());
+    cardClear.addEventListener('click', () => {
+      showCardImage('', '');
+      cardStatus.hidden = false;
+      cardStatus.textContent = '카드 이미지를 뺐습니다. 저장을 누르면 교인 화면에서도 빠집니다.';
+    });
+    cardFile.addEventListener('change', async () => {
+      const picked = cardFile.files && cardFile.files[0];
+      cardFile.value = '';
+      if (!picked) return;
+      cardStatus.hidden = false;
+      cardStatus.textContent = '사진을 3:4 로 다듬어 올리는 중…';
+      cardPick.disabled = true;
+      try{
+        const dataUrl = await medFileToDataUrl(picked);
+        const j = await api('sermon/image', { method:'POST', body:{ image_data: dataUrl } });
+        if (!j.ok) throw new Error(j.message || '카드 이미지를 올리지 못했습니다.');
+        showCardImage(j.data.url, j.data.id);
+        cardStatus.textContent = '카드 이미지를 올렸습니다. 아래 [말씀 저장 · 예약하기]를 누르면 교인 화면에 보입니다.';
+      }catch(e){
+        cardStatus.textContent = (e && e.message) || '카드 이미지를 올리지 못했습니다.';
+      }
+      cardPick.disabled = false;
+    });
+    const sec6 = h('div', { class:'form-sec' },
+      sermonSecHead('6', '말씀 묵상 이미지 (3:4 · 선택)', '교인 화면의 은혜 · 아멘 버튼 아래에 3:4 카드로 들어갑니다. 세로로 긴 사진을 고르면 가운데를 기준으로 3:4 로 잘라 담습니다.'),
+      cardPreview,
+      h('div', { class:'hymn-find-row' }, cardPick, cardClear),
+      cardFile,
+      cardStatus,
+    );
+
     form.append(
       pasteCard,
       schedRow,
       schedNote,
-      sec1, sec2, sec3, sec4, sec5,
+      sec1, sec2, sec3, sec4, sec5, sec6,
       h('div', { class:'form-msg' }),
     );
     const submit = h('button', { class:'btn primary', type:'submit', text:'말씀 저장 · 예약하기' });
@@ -2082,6 +2467,8 @@ function openSermonEditor(prefill){
                 msg.value = item.message || '';
                 prayer.value = item.prayer_text || '';
                 closing.value = item.closing_text || '';
+                showCardImage(item.card_image_url || '', item.card_image_id || '');
+                cardStatus.hidden = true;
                 node.scrollTo({ top:0, behavior:'smooth' });
                 toast(item.date + ' 말씀을 불러왔습니다');
               } },
@@ -2143,6 +2530,7 @@ function openSermonEditor(prefill){
           message: msg.value,
           prayer_text: prayer.value,
           closing_text: closing.value,
+          card_image_id: cardImageId,
         },
       });
       submit.disabled = false;

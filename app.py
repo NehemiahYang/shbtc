@@ -47,6 +47,12 @@ TALENT_RULES = [
 RULE_LABEL = {r["key"]: r["label"] for r in TALENT_RULES}
 RULE_AMOUNT = {r["key"]: r["amount"] for r in TALENT_RULES}
 
+# 말씀 묵상 카드(3:4) — 담임목사가 올린 카드 이미지가 없는 날에도 미리 준비한 그림을 보여 줄 날짜.
+# 지금은 2026-12-11(고린도후서 11장 1~10절) 한 장만 들어 있습니다.
+SERMON_CARD_FALLBACK = {"2026-12-11": "sermon-card-20261211.jpg"}
+# 미니앱 판은 파일을 상대 경로로(api/..., 파일 이름) 내려 줍니다. 웹 판은 루트 경로(/api/...)로 내려 줍니다.
+RELATIVE_ASSET_URLS = False
+
 CHURCH = {
     "name": "성현벧엘교회",
     "english": "SUNG HYUN BETHEL CHURCH",
@@ -150,7 +156,8 @@ CREATE TABLE IF NOT EXISTS sermons(
   created_at TEXT NOT NULL,
   grace_seed INTEGER DEFAULT 0,
   amen_seed INTEGER DEFAULT 0,
-  publish_at TEXT DEFAULT ''
+  publish_at TEXT DEFAULT '',
+  card_image_id TEXT DEFAULT NULL
 );
 CREATE TABLE IF NOT EXISTS reactions(
   sermon_id INTEGER NOT NULL,
@@ -468,6 +475,9 @@ def ensure_db():
     for col in ("publish_at", "passage", "hymn", "hymn_url", "intro_text", "prayer_text", "closing_text"):
         if col not in cols:
             con.execute("ALTER TABLE sermons ADD COLUMN %s TEXT DEFAULT ''" % col)
+    # 말씀 묵상 카드 이미지(images 테이블의 id). 기존 말씀 데이터는 그대로 두고 칸만 더합니다.
+    if "card_image_id" not in cols:
+        con.execute("ALTER TABLE sermons ADD COLUMN card_image_id TEXT DEFAULT NULL")
     pcols = {r["name"] for r in con.execute("PRAGMA table_info(posts)").fetchall()}
     if "image_id" not in pcols:
         con.execute("ALTER TABLE posts ADD COLUMN image_id TEXT DEFAULT ''")
@@ -718,6 +728,21 @@ def sermon_field(row, key):
         return ""
 
 
+def asset_url(path):
+    """화면에서 쓰는 파일·이미지 주소. 미니앱은 상대 경로, 웹은 루트 경로."""
+    if not path:
+        return ""
+    return path.lstrip("/") if RELATIVE_ASSET_URLS else "/" + path.lstrip("/")
+
+
+def sermon_card_url(row):
+    """말씀 묵상 카드(3:4) 이미지 주소 — 올린 카드가 있으면 그것, 없으면 준비된 날짜만 기본 그림."""
+    card_id = sermon_field(row, "card_image_id")
+    if card_id:
+        return asset_url("api/image/" + card_id)
+    return asset_url(SERMON_CARD_FALLBACK.get(row["date"] or "", ""))
+
+
 def sermon_payload(con, viewer=None):
     s = published_sermon_row(con)
     if not s:
@@ -764,6 +789,8 @@ def sermon_payload(con, viewer=None):
         "author_position": s["author_position"] or "담임목사",
         "author_initial": (s["author_name"] or "양")[:1],
         "created_at": s["created_at"],
+        "card_image_id": sermon_field(s, "card_image_id"),
+        "card_image_url": sermon_card_url(s),
         "grace": grace,
         "amen": amen,
         "comment_count": len(comments),
@@ -1294,6 +1321,15 @@ def api_post_sermon():
         return jsonify(ok=False, code="bad_time", message="발행 시간 형식을 확인해 주세요."), 400
     if not (passage or verse or message):
         return jsonify(ok=False, code="bad_content", message="본문이나 묵상 글을 적어 주세요."), 400
+    # 말씀 묵상 카드(3:4) 이미지 — 값이 오면 그 이미지로 바꾸고, 빈 문자열이면 카드를 뺍니다.
+    # (보내지 않으면 지금 붙어 있는 카드를 그대로 둡니다.)
+    set_card = "card_image_id" in d_
+    card_image_id = (str(d_.get("card_image_id") or "")).strip()[:32]
+    if set_card and card_image_id:
+        if not re.match(r"^[a-f0-9]{8,32}$", card_image_id) or not con.execute(
+            "SELECT 1 FROM images WHERE id=?", (card_image_id,)
+        ).fetchone():
+            return jsonify(ok=False, code="bad_image", message="카드 이미지를 다시 올려 주세요."), 400
     publish_at = f"{date}T{publish_time}"
     row = con.execute("SELECT id FROM sermons WHERE date=?", (date,)).fetchone()
     if row:
@@ -1302,11 +1338,14 @@ def api_post_sermon():
             " prayer_text=?, closing_text=?, publish_at=?, author_id=? WHERE id=?",
             (passage, passage, hymn, hymn_url, verse, intro_text, message, prayer_text, closing_text, publish_at, u["id"], row["id"]),
         )
+        if set_card:
+            con.execute("UPDATE sermons SET card_image_id=? WHERE id=?", (card_image_id or None, row["id"]))
     else:
         con.execute(
             "INSERT INTO sermons(date,reference,passage,hymn,hymn_url,verse,intro_text,message,prayer_text,closing_text,"
-            " publish_at,author_id,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (date, passage, passage, hymn, hymn_url, verse, intro_text, message, prayer_text, closing_text, publish_at, u["id"], iso()),
+            " publish_at,author_id,created_at,card_image_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (date, passage, passage, hymn, hymn_url, verse, intro_text, message, prayer_text, closing_text,
+             publish_at, u["id"], iso(), card_image_id or None),
         )
     con.commit()
     is_scheduled = publish_at > now_kst_str() or date > today_str()
@@ -1325,8 +1364,8 @@ def api_sermon_schedule():
     cur_kst = now_kst_str()
     today = today_str()
     rows = con.execute(
-        "SELECT id, date, publish_at, reference, passage, hymn, hymn_url, verse, intro_text, message, prayer_text, closing_text"
-        " FROM sermons ORDER BY date DESC LIMIT 90"
+        "SELECT id, date, publish_at, reference, passage, hymn, hymn_url, verse, intro_text, message, prayer_text, closing_text,"
+        " card_image_id FROM sermons ORDER BY date DESC LIMIT 90"
     ).fetchall()
     items = []
     for r in rows:
@@ -1348,8 +1387,40 @@ def api_sermon_schedule():
             "message": r["message"] or "",
             "prayer_text": r["prayer_text"] or "",
             "closing_text": r["closing_text"] or "",
+            "card_image_id": r["card_image_id"] or "",
+            "card_image_url": sermon_card_url(r),
         })
     return jsonify(ok=True, data={"items": items})
+
+
+@app.post("/api/sermon/image")
+def api_sermon_image():
+    """말씀 묵상 카드(3:4) 이미지 올리기 — 담임목사만. 화면에서 3:4 로 줄여 보냅니다."""
+    con = get_db()
+    u, err = require_user(con)
+    if err:
+        return err
+    if u["role"] != "pastor":
+        return jsonify(ok=False, code="forbidden", message="담임목사님만 카드 이미지를 올릴 수 있습니다."), 403
+    d_ = body_json()
+    img_data = (d_.get("image_data") or d_.get("data") or "").strip()
+    m = re.match(r"^data:(image/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$", img_data)
+    if not m:
+        return jsonify(ok=False, code="bad_image", message="지원하지 않는 이미지 형식입니다."), 400
+    import base64
+    try:
+        raw = base64.b64decode(m.group(2), validate=True)
+    except Exception:
+        return jsonify(ok=False, code="bad_image", message="이미지를 읽을 수 없습니다."), 400
+    if len(raw) > 400 * 1024:
+        return jsonify(ok=False, code="image_too_large", message="이미지가 너무 큽니다. 조금 더 줄여 다시 올려 주세요."), 400
+    img_id = secrets.token_hex(8)
+    con.execute(
+        "INSERT INTO images(id,mime,data,created_at) VALUES(?,?,?,?)",
+        (img_id, m.group(1), raw, iso()),
+    )
+    con.commit()
+    return jsonify(ok=True, data={"id": img_id, "url": asset_url("api/image/" + img_id)})
 
 
 @app.post("/api/sermon/delete")
@@ -1674,6 +1745,8 @@ def api_church():
 
 STATIC_FILES = {
     "index.html", "church.jpg", "logo.jpg", "favicon.ico", "manifest.json",
+    # 2026-12-11 말씀 묵상 카드(3:4) 기본 그림 · 카드 아래에 얹는 교회 로고(투명 PNG)
+    "sermon-card-20261211.jpg", "church-wordmark.png",
     # 큰 제목·말씀 본문용 웹폰트(마루 부리). 폰트 CDN이 막힌 환경에서도 같은 모양이 나오도록 직접 내려 줍니다.
     "fonts/MaruBuri-Regular.woff2", "fonts/MaruBuri-SemiBold.woff2", "fonts/MaruBuri-Bold.woff2",
 }
