@@ -68,6 +68,8 @@ body{
   margin:0;background:var(--cream);color:var(--ink);
   font-family:var(--font-sans);font-size:1rem;line-height:1.55;
   -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  /* 한국어는 어절(단어) 단위로 줄바꿈: 글자 단위로 잘리지 않게 keep-all, 긴 URL·영문 연속 문자열은 넘치지 않게 anywhere */
+  word-break:keep-all;overflow-wrap:anywhere;
 }
 button,input,select,textarea{font-family:inherit;color:inherit}
 button{cursor:pointer}
@@ -181,7 +183,7 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .section-title h2{font-size:1.02rem;font-weight:800;letter-spacing:-.01em}
 .section-title .link{background:none;border:0;color:var(--ink-soft);font-size:.82rem;font-weight:600;padding:.2rem .1rem}
 .count-badge{display:inline-block;background:var(--line-soft);color:var(--ink-soft);font-size:.72rem;font-weight:800;padding:.1rem .45rem;border-radius:.4rem;margin-left:.35rem;vertical-align:middle}
-.sermon-note{font-size:1rem;line-height:1.55;color:var(--ink-soft);letter-spacing:-.01em;margin:-.15rem 0 .9rem;word-break:keep-all}
+.sermon-note{font-size:1rem;line-height:1.55;color:var(--ink-soft);letter-spacing:-.01em;margin:-.15rem 0 .9rem;word-break:keep-all;overflow-wrap:anywhere}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:1.25rem;padding:1.15rem 1.15rem;box-shadow:var(--shadow-sm)}
 .page-head{padding-top:1.3rem}
 .page-head h1{font-family:var(--font-display);font-weight:700;font-size:1.72rem;letter-spacing:-.02em}
@@ -218,7 +220,7 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .verse{font-family:var(--font-serif);font-weight:600;font-size:1.52rem;line-height:1.72;letter-spacing:-.015em;margin:1.15rem 0 .55rem;text-wrap:balance}
 .verse mark{background:transparent;color:inherit;border-bottom:3px solid var(--gold);padding-bottom:1px}
 .ref{color:var(--gold);font-size:.82rem;font-weight:800;letter-spacing:.01em}
-.message{font-size:.98rem;line-height:1.72;color:var(--ink);margin:.95rem 0 0;white-space:pre-wrap;word-break:break-word}
+.message{font-size:.98rem;line-height:1.72;color:var(--ink);margin:.95rem 0 0;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .sermon-actions{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:1.1rem}
 .sermon-actions .btn{min-height:3.15rem;border-radius:.85rem;font-size:.92rem}
 
@@ -226,7 +228,7 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .sm-chips{display:flex;flex-wrap:wrap;gap:.45rem;margin:1.05rem 0 0}
 .sm-chip{display:inline-flex;align-items:center;gap:.4rem;border-radius:999px;padding:.42rem .8rem;font-size:.84rem;line-height:1.35;max-width:100%}
 .sm-chip .k{font-size:.7rem;font-weight:800;opacity:.72;flex:none}
-.sm-chip .v{font-weight:800;word-break:keep-all}
+.sm-chip .v{font-weight:800;word-break:keep-all;overflow-wrap:anywhere}
 .sm-chip.passage{background:var(--olive-soft);border:1px solid var(--olive-line);color:var(--olive-deep)}
 .sm-chip.hymn{background:var(--gold-soft);border:1px solid var(--gold-line);color:var(--gold)}
 
@@ -252,26 +254,26 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .field-hint{font-size:.78rem;font-weight:600;line-height:1.55;color:var(--ink-faint);margin:.45rem 0 0}
 .hymn-find-row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.55rem 0 0}
 .hymn-found{display:flex;align-items:flex-start;gap:.4rem;margin:.5rem 0 0;padding:.5rem .65rem;border-radius:.8rem;
-  font-size:.8rem;font-weight:700;line-height:1.5;color:var(--olive-deep);background:var(--olive-soft);border:1px solid var(--olive-line);word-break:keep-all}
+  font-size:.8rem;font-weight:700;line-height:1.5;color:var(--olive-deep);background:var(--olive-soft);border:1px solid var(--olive-line);word-break:keep-all;overflow-wrap:anywhere}
 .hymn-found[data-kind="warn"]{color:var(--ink-soft);background:var(--paper2);border-color:var(--line)}
 .hymn-found svg{flex:none;margin-top:.08rem}
 .hymn-found[hidden]{display:none}
 .passage-lead{font-family:var(--font-serif);font-weight:700;font-size:1.42rem;line-height:1.62;letter-spacing:-.015em;margin:1rem 0 .15rem;color:var(--ink);text-wrap:balance}
 .verse-quote{font-family:var(--font-serif);font-weight:600;font-size:1.26rem;line-height:1.7;letter-spacing:-.012em;
   margin:1rem 0 0;padding:.05rem 0 .05rem .9rem;border-left:3px solid var(--gold);color:var(--ink);text-wrap:balance}
-.sermon-intro{font-size:.98rem;line-height:1.8;color:var(--ink);margin:1rem 0 0;white-space:pre-wrap;word-break:break-word}
+.sermon-intro{font-size:.98rem;line-height:1.8;color:var(--ink);margin:1rem 0 0;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .points{margin:.9rem 0 0;display:flex;flex-direction:column;gap:.55rem}
 .point-card{display:flex;gap:.7rem;background:var(--paper);border:1px solid var(--line);border-radius:1rem;padding:.85rem .95rem;box-shadow:var(--shadow-sm)}
 .point-no{flex:none;width:1.7rem;height:1.7rem;border-radius:.6rem;background:var(--olive-soft);border:1px solid var(--olive-line);
   color:var(--olive-deep);font-size:.82rem;font-weight:800;display:grid;place-items:center;margin-top:.1rem}
 .point-card .pc{flex:1;min-width:0}
-.point-card h3{font-size:.98rem;font-weight:800;line-height:1.55;letter-spacing:-.01em;color:var(--ink);word-break:keep-all}
-.point-card p{font-size:.94rem;line-height:1.76;color:var(--ink-soft);margin-top:.3rem;white-space:pre-wrap;word-break:break-word}
-.sermon-msg{font-size:.98rem;line-height:1.78;color:var(--ink);margin:.9rem 0 0;white-space:pre-wrap;word-break:break-word}
+.point-card h3{font-size:.98rem;font-weight:800;line-height:1.55;letter-spacing:-.01em;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.point-card p{font-size:.94rem;line-height:1.76;color:var(--ink-soft);margin-top:.3rem;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.sermon-msg{font-size:.98rem;line-height:1.78;color:var(--ink);margin:.9rem 0 0;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .prayer-box{background:linear-gradient(165deg,var(--gold-soft),var(--paper2));border:1px solid var(--gold-line);border-radius:1.1rem;padding:1rem 1.05rem;margin-top:1.1rem}
 .prayer-box h3{display:flex;align-items:center;gap:.4rem;font-size:.92rem;font-weight:800;color:var(--gold);letter-spacing:-.01em}
-.prayer-box p{font-family:var(--font-serif);font-size:.98rem;line-height:1.86;color:var(--ink);margin-top:.5rem;white-space:pre-wrap;word-break:break-word}
-.sermon-closing{text-align:center;font-size:.9rem;line-height:1.82;color:var(--ink-soft);margin-top:1.15rem;white-space:pre-wrap;word-break:break-word}
+.prayer-box p{font-family:var(--font-serif);font-size:.98rem;line-height:1.86;color:var(--ink);margin-top:.5rem;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.sermon-closing{text-align:center;font-size:.9rem;line-height:1.82;color:var(--ink-soft);margin-top:1.15rem;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 
 /* 말씀 등록 · 다섯 영역 */
 .paste-card{background:var(--paper2);border:1.5px solid var(--olive-line);border-radius:1.15rem;padding:1rem}
@@ -302,11 +304,11 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .comment .row1{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
 .comment .row1 strong{font-size:.92rem}
 .comment .row1 .pos{font-size:.78rem;color:var(--ink-soft);font-weight:600}
-.comment p{font-size:.94rem;line-height:1.62;margin-top:.28rem;white-space:pre-wrap;word-break:break-word}
+.comment p{font-size:.94rem;line-height:1.62;margin-top:.28rem;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .pastor-box{background:var(--olive-soft);border:1px solid var(--olive-line);border-radius:.95rem;padding:.85rem .95rem;margin-top:.5rem}
 .pastor-badge{display:inline-flex;align-items:center;gap:.3rem;background:var(--olive);color:#fff;font-size:.7rem;font-weight:800;padding:.18rem .5rem;border-radius:.4rem}
 .pastor-box .who{font-size:.8rem;color:var(--olive-deep);font-weight:700;margin-top:.5rem}
-.pastor-box p{font-size:.92rem;line-height:1.66;margin-top:.15rem;white-space:pre-wrap;word-break:break-word}
+.pastor-box p{font-size:.92rem;line-height:1.66;margin-top:.15rem;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .empty{color:var(--ink-faint);font-size:.9rem;text-align:center;padding:1.4rem 0}
 
 /* composer */
@@ -328,7 +330,7 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .login-card .lock{width:3.4rem;height:3.4rem;border-radius:1.1rem;background:var(--olive-soft);border:1px solid var(--olive-line);
   color:var(--olive-deep);display:grid;place-items:center;margin:0 auto .85rem}
 .login-card h2{font-size:1.12rem;font-weight:800;letter-spacing:-.01em}
-.login-card p{font-size:.92rem;line-height:1.66;color:var(--ink-soft);margin-top:.45rem;word-break:keep-all}
+.login-card p{font-size:.92rem;line-height:1.66;color:var(--ink-soft);margin-top:.45rem;word-break:keep-all;overflow-wrap:anywhere}
 .login-card .btn{margin-top:.9rem}
 .login-card .btn + .btn{margin-top:.5rem}
 .login-note{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;background:var(--paper);border:1px solid var(--line);
@@ -344,7 +346,7 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .post .head .mid{flex:1;min-width:0}
 .post .head .name{font-size:.9rem;font-weight:800;display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
 .post .title{font-size:1rem;font-weight:800;margin-top:.6rem;letter-spacing:-.01em}
-.post .excerpt{font-size:.94rem;line-height:1.65;color:var(--ink);margin-top:.35rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word}
+.post .excerpt{font-size:.94rem;line-height:1.65;color:var(--ink);margin-top:.35rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .post .foot{display:flex;align-items:center;gap:.9rem;margin-top:.75rem;color:var(--ink-faint);font-size:.8rem;font-weight:700}
 .post .foot .item{display:inline-flex;align-items:center;gap:.3rem}
 .write-row{margin:1.3rem 0 .2rem}
@@ -394,7 +396,7 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 /* settings */
 .preview{border:1.5px solid var(--olive);background:var(--olive-soft);border-radius:1rem;padding:1rem 1.05rem;position:relative;margin-top:.7rem}
 .preview .pv-label{position:absolute;top:-.6rem;left:.8rem;background:var(--paper);border:1px solid var(--olive-line);color:var(--olive-deep);font-size:.68rem;font-weight:800;padding:.05rem .45rem;border-radius:.35rem}
-.preview p{font-family:var(--font-serif);font-size:1.16rem;line-height:1.6;font-weight:600;word-break:keep-all}
+.preview p{font-family:var(--font-serif);font-size:1.16rem;line-height:1.6;font-weight:600;word-break:keep-all;overflow-wrap:anywhere}
 .opt{display:flex;align-items:center;gap:.75rem;width:100%;background:var(--paper);border:1.5px solid var(--line);border-radius:.95rem;padding:.85rem 1rem;margin-top:.5rem;text-align:left;min-height:3.5rem}
 .opt .radio{width:1.35rem;height:1.35rem;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;color:#fff}
 .opt[aria-pressed="true"]{border-color:var(--olive);background:var(--olive-soft)}
@@ -412,13 +414,13 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 @keyframes up{from{transform:translateY(20px)}to{transform:none}}
 .sheet .grip{width:2.6rem;height:.28rem;border-radius:999px;background:var(--line);margin:0 auto .9rem}
 .sheet h3{font-size:1.1rem;font-weight:800;letter-spacing:-.01em}
-.sheet .body{margin-top:.6rem;font-size:.94rem;line-height:1.66;color:var(--ink-soft);white-space:pre-wrap;word-break:break-word}
+.sheet .body{margin-top:.6rem;font-size:.94rem;line-height:1.66;color:var(--ink-soft);white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .sheet .actions{display:flex;flex-direction:column;gap:.5rem;margin-top:1.1rem}
 .sheet .preview-share{background:var(--gold-soft);border:1px solid var(--gold-line);border-radius:.9rem;padding:.85rem;margin-top:.9rem}
 .sheet .preview-share .ttl{font-size:.74rem;font-weight:800;color:var(--gold)}
 .sheet .preview-share .vs{font-family:var(--font-serif);font-weight:600;font-size:1.02rem;line-height:1.6;margin-top:.35rem;color:var(--ink)}
 .selectable{user-select:text;-webkit-user-select:text;background:var(--cream);border:1px solid var(--line);border-radius:.9rem;
-  padding:.9rem;margin-top:.9rem;font-size:.95rem;line-height:1.68;white-space:pre-wrap;word-break:break-word;max-height:38dvh;overflow:auto;color:var(--ink)}
+  padding:.9rem;margin-top:.9rem;font-size:.95rem;line-height:1.68;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;max-height:38dvh;overflow:auto;color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:calc(5.4rem + env(safe-area-inset-bottom));transform:translate(-50%,10px);z-index:70;
   background:#1F2421;color:#F7F4EE;font-size:.88rem;font-weight:700;padding:.7rem 1rem;border-radius:999px;opacity:0;pointer-events:none;
   transition:opacity .2s,transform .2s;max-width:calc(100vw - 2.4rem);text-align:center;box-shadow:0 10px 24px rgba(0,0,0,.24)}
