@@ -672,6 +672,21 @@ CREATE TABLE IF NOT EXISTS translations(
   en_text TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS visit_logs(
+  date TEXT NOT NULL,
+  visitor_id TEXT NOT NULL,
+  first_seen_at TEXT NOT NULL,
+  last_seen_at TEXT NOT NULL,
+  views INTEGER NOT NULL DEFAULT 1,
+  country TEXT DEFAULT '',
+  device TEXT DEFAULT '',
+  os TEXT DEFAULT '',
+  source TEXT DEFAULT '',
+  referer TEXT DEFAULT '',
+  utm_source TEXT DEFAULT '',
+  PRIMARY KEY(date, visitor_id)
+);
+CREATE INDEX IF NOT EXISTS idx_visit_logs_date ON visit_logs(date);
 CREATE INDEX IF NOT EXISTS idx_comments_target ON comments(target, target_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_post_reacts_post ON post_reacts(post_id, kind);
 CREATE INDEX IF NOT EXISTS idx_posts_board ON posts(board, created_at);
@@ -1013,6 +1028,359 @@ def guest_key(create=False):
     return k
 
 
+# ---------------------------------------------------------------- visits (순 방문자 · 방문 통계)
+#
+# 같은 사람이 하루에 여러 번 접속·새로고침해도 1명으로 세는 순 방문자(unique visitor) 기록입니다.
+#  · 하루에 한 줄(date + visitor_id 가 UNIQUE)만 두고, 다시 오면 last_seen_at·views 만 더합니다.
+#  · 방문자 구분은 브라우저마다 하나인 익명 키(X-Guest 헤더 · shbtc_guest 쿠키), 로그인한 교인은 계정입니다.
+#    둘 다 없으면 접속 IP + 브라우저(User-Agent) 해시로 대신합니다.
+#  · 나라·기기·운영체제·유입 경로는 그 방문자가 그날 처음 들어온 순간의 값을 남깁니다.
+#  · 기존 데이터는 건드리지 않습니다. 표는 CREATE TABLE IF NOT EXISTS 로만 더해집니다.
+
+VISIT_SESSION_GAP = 120      # 같은 방문자가 2분 안에 다시 열면 조회수(views)는 한 번만 셉니다.
+VISIT_SOURCE_DAYS = 30       # 접속 나라·기기·유입 경로는 최근 30일 기준으로 묶습니다.
+
+# 나라 코드 → (한글명, 영문명). 없으면 "기타 / 미확인".
+COUNTRY_OTHER = ("기타 / 미확인", "Other / Unknown")
+COUNTRY_NAMES = {
+    "KR": ("대한민국", "South Korea"),
+    "KP": ("북한", "North Korea"),
+    "JP": ("일본", "Japan"),
+    "CN": ("중국", "China"),
+    "TW": ("대만", "Taiwan"),
+    "HK": ("홍콩", "Hong Kong"),
+    "MO": ("마카오", "Macao"),
+    "MN": ("몽골", "Mongolia"),
+    "US": ("미국", "United States"),
+    "CA": ("캐나다", "Canada"),
+    "MX": ("멕시코", "Mexico"),
+    "BR": ("브라질", "Brazil"),
+    "AR": ("아르헨티나", "Argentina"),
+    "CL": ("칠레", "Chile"),
+    "CO": ("콜롬비아", "Colombia"),
+    "PE": ("페루", "Peru"),
+    "GB": ("영국", "United Kingdom"),
+    "IE": ("아일랜드", "Ireland"),
+    "FR": ("프랑스", "France"),
+    "DE": ("독일", "Germany"),
+    "AT": ("오스트리아", "Austria"),
+    "CH": ("스위스", "Switzerland"),
+    "NL": ("네덜란드", "Netherlands"),
+    "BE": ("벨기에", "Belgium"),
+    "ES": ("스페인", "Spain"),
+    "PT": ("포르투갈", "Portugal"),
+    "IT": ("이탈리아", "Italy"),
+    "GR": ("그리스", "Greece"),
+    "SE": ("스웨덴", "Sweden"),
+    "NO": ("노르웨이", "Norway"),
+    "DK": ("덴마크", "Denmark"),
+    "FI": ("핀란드", "Finland"),
+    "PL": ("폴란드", "Poland"),
+    "CZ": ("체코", "Czechia"),
+    "HU": ("헝가리", "Hungary"),
+    "RO": ("루마니아", "Romania"),
+    "RU": ("러시아", "Russia"),
+    "UA": ("우크라이나", "Ukraine"),
+    "TR": ("튀르키예", "Türkiye"),
+    "IL": ("이스라엘", "Israel"),
+    "AE": ("아랍에미리트", "United Arab Emirates"),
+    "SA": ("사우디아라비아", "Saudi Arabia"),
+    "QA": ("카타르", "Qatar"),
+    "KW": ("쿠웨이트", "Kuwait"),
+    "EG": ("이집트", "Egypt"),
+    "ZA": ("남아프리카공화국", "South Africa"),
+    "NG": ("나이지리아", "Nigeria"),
+    "KE": ("케냐", "Kenya"),
+    "IN": ("인도", "India"),
+    "PK": ("파키스탄", "Pakistan"),
+    "BD": ("방글라데시", "Bangladesh"),
+    "LK": ("스리랑카", "Sri Lanka"),
+    "NP": ("네팔", "Nepal"),
+    "TH": ("태국", "Thailand"),
+    "VN": ("베트남", "Vietnam"),
+    "PH": ("필리핀", "Philippines"),
+    "ID": ("인도네시아", "Indonesia"),
+    "MY": ("말레이시아", "Malaysia"),
+    "SG": ("싱가포르", "Singapore"),
+    "KH": ("캄보디아", "Cambodia"),
+    "LA": ("라오스", "Laos"),
+    "MM": ("미얀마", "Myanmar"),
+    "UZ": ("우즈베키스탄", "Uzbekistan"),
+    "KZ": ("카자흐스탄", "Kazakhstan"),
+    "NZ": ("뉴질랜드", "New Zealand"),
+    "AU": ("호주", "Australia"),
+}
+
+
+def _visit_country():
+    """요청 헤더에 붙은 국가 코드(Cloudflare·Render·Vercel 등). 없으면 빈 값."""
+    for name in (
+        "CF-IPCountry",
+        "X-Country-Code",
+        "X-Vercel-IP-Country",
+        "CloudFront-Viewer-Country",
+        "X-AppEngine-Country",
+    ):
+        code = (request.headers.get(name) or "").strip().upper()
+        if re.fullmatch(r"[A-Z]{2}", code) and code not in ("XX", "T1"):
+            return code
+    return ""
+
+
+def _visit_device(ua):
+    """User-Agent 로 나눈 기기: iphone · android · tablet · windows · mac · other."""
+    s = (ua or "").lower()
+    if "ipad" in s or "tablet" in s or ("android" in s and "mobile" not in s):
+        return "tablet"
+    if "iphone" in s or "ipod" in s:
+        return "iphone"
+    if "android" in s:
+        return "android"
+    if "windows" in s:
+        return "windows"
+    if "macintosh" in s or "mac os x" in s:
+        return "mac"
+    return "other"
+
+
+def _visit_os(ua):
+    s = (ua or "").lower()
+    if "iphone" in s or "ipad" in s or "ipod" in s:
+        return "ios"
+    if "android" in s:
+        return "android"
+    if "windows" in s:
+        return "windows"
+    if "mac os x" in s or "macintosh" in s:
+        return "macos"
+    if "linux" in s:
+        return "linux"
+    return "other"
+
+
+def _visit_source(ua, from_param, referer):
+    """유입 경로: kakao · naver · facebook · instagram(스레드 포함) · direct · other.
+
+    주소에 붙인 표시(?from=kakao, ?utm_source=naver)를 가장 믿고, 그다음 인앱 브라우저
+    (카카오톡·인스타그램 등은 주소에 표시가 없어도 User-Agent 로 알 수 있음), 마지막으로 Referer 도메인을 봅니다.
+    """
+    raw = (from_param or "").strip().lower()
+    if raw:
+        if raw in ("kakao", "kakaotalk", "kakao-talk", "katalk", "카카오", "카카오톡"):
+            return "kakao"
+        if raw in ("naver", "네이버"):
+            return "naver"
+        if raw in ("facebook", "fb", "meta", "페이스북"):
+            return "facebook"
+        if raw in ("instagram", "insta", "ig", "threads", "인스타", "인스타그램", "스레드"):
+            return "instagram"
+        if raw in ("direct", "home", "직접", "직접접속"):
+            return "direct"
+        return "other"
+    s = (ua or "").lower()
+    if "kakaotalk" in s:
+        return "kakao"
+    if "fbav" in s or "fban" in s or "fb_iab" in s:
+        return "facebook"
+    if "instagram" in s or "threads" in s:
+        return "instagram"
+    if "naver" in s:
+        return "naver"
+    try:
+        host = (urllib.parse.urlparse(referer or "").hostname or "").lower()
+    except Exception:
+        host = ""
+    if host:
+        if "naver" in host:
+            return "naver"
+        if "kakao" in host:
+            return "kakao"
+        if "facebook" in host:
+            return "facebook"
+        if "instagram" in host or "threads" in host:
+            return "instagram"
+        if host in ("localhost", "127.0.0.1") or host.endswith("shbtc-app.onrender.com"):
+            return "direct"
+        return "other"
+    return "direct"
+
+
+def _visit_visitor_id(con, u=None):
+    # 브라우저마다 하나인 익명 키를 먼저 씁니다 — 로그인 전후로 같은 사람이 두 번 세지지 않도록.
+    k = guest_key(create=True)
+    if k:
+        return "g:" + k
+    if u:
+        return "u:%d" % u["id"]
+    ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "").split(",")[0].strip()
+    ua = request.headers.get("User-Agent") or ""
+    return "h:" + hashlib.sha256(("shbtc-visit|" + ip + "|" + ua).encode("utf-8")).hexdigest()[:20]
+
+
+def _seconds_since(stamp):
+    try:
+        t = datetime.datetime.fromisoformat((stamp or "").replace("Z", "+00:00"))
+        return (datetime.datetime.now(datetime.timezone.utc) - t).total_seconds()
+    except Exception:
+        return 10 ** 6
+
+
+def record_visit(con, u=None):
+    """지금 들어온 방문을 순 방문자 표에 남깁니다. 실패해도 화면에는 영향이 없습니다."""
+    try:
+        vid = _visit_visitor_id(con, u)
+        day = today_str()
+        stamp = iso()
+        ua = request.headers.get("User-Agent") or ""
+        from_param = (request.args.get("from") or request.args.get("utm_source") or "").strip()[:60]
+        referer = (request.args.get("ref") or request.referrer or "").strip()[:400]
+        row = con.execute(
+            "SELECT last_seen_at FROM visit_logs WHERE date=? AND visitor_id=?", (day, vid)
+        ).fetchone()
+        if row is None:
+            con.execute(
+                "INSERT INTO visit_logs(date,visitor_id,first_seen_at,last_seen_at,views,country,device,os,source,referer,utm_source)"
+                " VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    day, vid, stamp, stamp, 1,
+                    _visit_country(), _visit_device(ua), _visit_os(ua),
+                    _visit_source(ua, from_param, referer), referer, from_param,
+                ),
+            )
+        else:
+            more = 1 if _seconds_since(row["last_seen_at"]) >= VISIT_SESSION_GAP else 0
+            con.execute(
+                "UPDATE visit_logs SET last_seen_at=?, views=views+? WHERE date=? AND visitor_id=?",
+                (stamp, more, day, vid),
+            )
+        con.commit()
+    except Exception:
+        pass
+
+
+def today_visitors(con):
+    """오늘 순 방문자 수 — 화면 위쪽 'Today N명' 에 보이는 값."""
+    try:
+        return con.execute(
+            "SELECT COUNT(DISTINCT visitor_id) c FROM visit_logs WHERE date=?", (today_str(),)
+        ).fetchone()["c"]
+    except Exception:
+        return 0
+
+
+def visit_stats(con):
+    """담임목사 전용 방문 통계 — 요약 · 일별/주별/월별 · 나라/기기/유입 경로."""
+    today = now().date()
+    tkey = today.strftime("%Y-%m-%d")
+    week_start = today - datetime.timedelta(days=today.weekday())   # 이번 주 월요일
+    month_start = today.replace(day=1)
+
+    def uniq(a, b):
+        return con.execute(
+            "SELECT COUNT(DISTINCT visitor_id) c FROM visit_logs WHERE date BETWEEN ? AND ?", (a, b)
+        ).fetchone()["c"]
+
+    def view_sum(a, b):
+        return con.execute(
+            "SELECT COALESCE(SUM(views),0) c FROM visit_logs WHERE date BETWEEN ? AND ?", (a, b)
+        ).fetchone()["c"]
+
+    summary = {
+        "today": uniq(tkey, tkey),
+        "week": uniq(week_start.isoformat(), tkey),
+        "month": uniq(month_start.isoformat(), tkey),
+        "total": con.execute("SELECT COUNT(DISTINCT visitor_id) c FROM visit_logs").fetchone()["c"],
+        "views_today": view_sum(tkey, tkey),
+        "views": con.execute("SELECT COALESCE(SUM(views),0) c FROM visit_logs").fetchone()["c"],
+        "week_start": week_start.isoformat(),
+        "month_start": month_start.isoformat(),
+    }
+
+    # 일별 — 최근 14일 (오늘 포함)
+    first_day = today - datetime.timedelta(days=13)
+    got = {
+        r["date"]: r
+        for r in con.execute(
+            "SELECT date, COUNT(*) visitors, COALESCE(SUM(views),0) views FROM visit_logs"
+            " WHERE date>=? AND date<=? GROUP BY date",
+            (first_day.isoformat(), tkey),
+        )
+    }
+    daily = []
+    for i in range(14):
+        k = (first_day + datetime.timedelta(days=i)).isoformat()
+        r = got.get(k)
+        daily.append({
+            "key": k,
+            "visitors": (r["visitors"] if r else 0),
+            "views": (r["views"] if r else 0),
+            "current": k == tkey,
+        })
+
+    # 주별 — 최근 8주 (월요일 시작)
+    weekly = []
+    for i in range(7, -1, -1):
+        ws = week_start - datetime.timedelta(weeks=i)
+        we = ws + datetime.timedelta(days=6)
+        weekly.append({
+            "key": ws.isoformat(),
+            "start": ws.isoformat(),
+            "end": we.isoformat(),
+            "current": i == 0,
+            "visitors": uniq(ws.isoformat(), we.isoformat()),
+            "views": view_sum(ws.isoformat(), we.isoformat()),
+        })
+
+    # 월별 — 최근 6개월
+    monthly = []
+    for i in range(5, -1, -1):
+        y, m = today.year, today.month - i
+        while m <= 0:
+            y -= 1
+            m += 12
+        ms = datetime.date(y, m, 1)
+        me = (datetime.date(y + 1, 1, 1) if m == 12 else datetime.date(y, m + 1, 1)) - datetime.timedelta(days=1)
+        monthly.append({
+            "key": "%04d-%02d" % (y, m),
+            "start": ms.isoformat(),
+            "end": me.isoformat(),
+            "current": i == 0,
+            "visitors": uniq(ms.isoformat(), me.isoformat()),
+            "views": view_sum(ms.isoformat(), me.isoformat()),
+        })
+
+    # 나라 · 기기 · 유입 경로 — 최근 30일 (사람 수 기준)
+    since = (today - datetime.timedelta(days=VISIT_SOURCE_DAYS - 1)).isoformat()
+
+    def grouped(col):
+        return con.execute(
+            "SELECT %s k, COUNT(DISTINCT visitor_id) c FROM visit_logs WHERE date>=?"
+            " GROUP BY %s ORDER BY c DESC, k ASC" % (col, col),
+            (since,),
+        ).fetchall()
+
+    countries = []
+    for r in grouped("country"):
+        code = (r["k"] or "").upper()
+        ko, en = COUNTRY_NAMES.get(code, COUNTRY_OTHER)
+        countries.append({"code": code, "ko": ko, "en": en, "visitors": r["c"]})
+    devices = [{"key": (r["k"] or "other"), "visitors": r["c"]} for r in grouped("device")]
+    sources = [{"key": (r["k"] or "other"), "visitors": r["c"]} for r in grouped("source")]
+
+    return {
+        "today": tkey,
+        "summary": summary,
+        "daily": daily,
+        "weekly": weekly,
+        "monthly": monthly,
+        "countries": countries,
+        "devices": devices,
+        "sources": sources,
+        "breakdown_days": VISIT_SOURCE_DAYS,
+        "breakdown_since": since,
+    }
+
+
 def actor_ref(u):
     """post_reacts 에 쓰는 사람 구분값: 회원은 u:12, 비로그인은 g:키."""
     if u:
@@ -1344,16 +1712,22 @@ def build_public(lang="ko"):
         },
         "my": viewer_state(con, u, gk),
         "talent_rules": TALENT_RULES,
+        # 오늘 순 방문자 — 화면 위쪽 'Today N명' 에 함께 보이는 공개 값입니다.
+        "visits": {"today": today_visitors(con)},
     }
 
 
 @app.get("/api/load")
 def api_load():
+    con = get_db()
+    record_visit(con, current_user(con))
     return jsonify(ok=True, data=build_public(request_lang()))
 
 
 @app.get("/api/refresh")
 def api_refresh():
+    con = get_db()
+    record_visit(con, current_user(con))
     return jsonify(ok=True, data=build_public(request_lang()))
 
 
@@ -2212,6 +2586,18 @@ def api_talents():
 @app.get("/api/church")
 def api_church():
     return jsonify(ok=True, data=CHURCH)
+
+
+@app.get("/api/admin/stats")
+def api_admin_stats():
+    """방문 통계 — 담임목사(role == 'pastor')만. 비로그인 401, 일반 교인 403."""
+    con = get_db()
+    u = current_user(con)
+    if not u:
+        return jsonify(ok=False, code="unauthorized", message="로그인이 필요합니다."), 401
+    if u["role"] != "pastor":
+        return jsonify(ok=False, code="forbidden", message="담임목사님만 방문 통계를 볼 수 있습니다."), 403
+    return jsonify(ok=True, data=visit_stats(con))
 
 
 # ---------------------------------------------------------------- static files (standalone hosting)
