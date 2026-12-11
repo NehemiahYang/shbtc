@@ -1,28 +1,33 @@
 # Render.com 블루프린트 (https://render.com/docs/blueprint-spec)
 #
 # Render 대시보드에서 New > Blueprint 로 이 저장소를 고르면 아래 설정대로 서버가 만들어집니다.
-# 이 파일은 무료 플랜(Free) 기준입니다 — 결제 카드 없이, 결제 창 없이 바로 배포됩니다.
-# - 무료 플랜은 디스크(영구 저장소)를 붙일 수 없어서 재배포할 때마다 교인 글·계정이 사라집니다.
-#   화면과 기능을 먼저 확인하는 용도로 쓰고, 교인 글이 쌓이는 실제 운영에는
-#   starter 플랜 + 디스크 1GB(월 $7 수준)를 권합니다.
-#   그때는 아래에 disk: 블록을 다시 넣고 DATA_DIR 환경변수를 /var/data 로 추가하면 됩니다.
+# 이 파일은 실제 운영 설정입니다 — Starter 플랜(월 $7) + 영구 디스크 1GB(월 $0.25).
+# - 교인 글·계정은 영구 디스크(/var/data)의 church.sqlite3 에 저장되어 재배포해도 남습니다.
+# - 무료 플랜은 디스크를 붙일 수 없어 재배포할 때마다 데이터가 사라집니다.
+#   화면만 잠깐 확인할 때는 plan: free 로 내리고 disk: 블록과 DATA_DIR 을 빼면 됩니다.
 services:
   - type: web
     name: shbtc-app
     runtime: python
-    plan: free
+    plan: starter
     region: singapore
     branch: main
     autoDeploy: true
     healthCheckPath: /healthz
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60
+    # 영구 디스크 — 재배포·재시작해도 교인 글과 계정이 남습니다 (1GB, 월 $0.25).
+    disk:
+      name: shbtc-data
+      mountPath: /var/data
+      sizeGB: 1
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.6
-      # DATA_DIR 을 두지 않으면 서버가 앱 폴더(현재 디렉터리)의 church.sqlite3 에 저장합니다.
-      # 무료 플랜은 디스크가 없어 재배포할 때 이 파일이 새로 만들어집니다.
-      # (Starter 플랜 + 디스크를 쓸 때만 DATA_DIR = /var/data 를 넣으세요.)
+      # 디스크 경로. app.py 는 DATA_DIR 안의 church.sqlite3 에 저장합니다.
+      # (DATA_DIR 이 없으면 앱 폴더에 저장되어 재배포 때 사라집니다.)
+      - key: DATA_DIR
+        value: /var/data
       # 첫 배포 때 예시 교인/예시 글을 넣지 않고 빈 교회로 시작하려면 0 으로 바꾸세요.
       - key: SEED_DEMO
         value: "1"
