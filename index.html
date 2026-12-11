@@ -23,10 +23,10 @@
 <link rel="preconnect" href="https://hangeul.pstatic.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-/* 마루 부리 (네이버 한글한글 아름답게) — fonts/ 폴더의 파일을 먼저 쓰고, 없으면 네이버 CDN에서 받습니다. */
-@font-face{font-family:'Maru Buri';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/MaruBuri-Regular.woff2) format('woff2'),url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Regular.woff2) format('woff2')}
-@font-face{font-family:'Maru Buri';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/MaruBuri-SemiBold.woff2) format('woff2'),url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-SemiBold.woff2) format('woff2')}
-@font-face{font-family:'Maru Buri';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/MaruBuri-Bold.woff2) format('woff2'),url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Bold.woff2) format('woff2')}
+/* 마루 부리 (네이버 한글한글 아름답게) — fonts/ 폴더의 파일을 먼저 쓰고(웹은 woff2, 미니앱은 woff), 없으면 네이버 CDN에서 받습니다. */
+@font-face{font-family:'Maru Buri';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/MaruBuri-Regular.woff2) format('woff2'),url(fonts/MaruBuri-Regular.woff) format('woff'),url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Regular.woff2) format('woff2')}
+@font-face{font-family:'Maru Buri';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/MaruBuri-SemiBold.woff2) format('woff2'),url(fonts/MaruBuri-SemiBold.woff) format('woff'),url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-SemiBold.woff2) format('woff2')}
+@font-face{font-family:'Maru Buri';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/MaruBuri-Bold.woff2) format('woff2'),url(fonts/MaruBuri-Bold.woff) format('woff'),url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Bold.woff2) format('woff2')}
 :root{
   --cream:#FAF7F2; --paper:#FFFFFF; --paper2:#FFFDF8;
   --ink:#1F2421; --ink-soft:#67716B; --ink-faint:#98A29B;
