@@ -260,7 +260,8 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .hymn-found[hidden]{display:none}
 .passage-lead{font-family:var(--font-serif);font-weight:700;font-size:1.42rem;line-height:1.62;letter-spacing:-.015em;margin:1rem 0 .15rem;color:var(--ink);text-wrap:balance}
 .verse-quote{font-family:var(--font-serif);font-weight:600;font-size:1.26rem;line-height:1.7;letter-spacing:-.012em;
-  margin:1rem 0 0;padding:.05rem 0 .05rem .9rem;border-left:3px solid var(--gold);color:var(--ink);text-wrap:balance}
+  margin:1rem 0 0;padding:.05rem 0 .05rem .9rem;border-left:3px solid var(--gold);color:var(--ink);text-wrap:balance;
+  white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
 .sermon-intro{font-size:.98rem;line-height:1.8;color:var(--ink);margin:1rem 0 0;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .points{margin:.9rem 0 0;display:flex;flex-direction:column;gap:.55rem}
 .point-card{display:flex;gap:.7rem;background:var(--paper);border:1px solid var(--line);border-radius:1rem;padding:.85rem .95rem;box-shadow:var(--shadow-sm)}
@@ -310,7 +311,8 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .med-card .mc-rule{width:6.7%;max-width:60px;height:2px;border-radius:2px;background:rgba(178,152,88,.9);margin-top:1.8cqw}
 .med-card .mc-title{font-family:var(--font-display);font-weight:600;font-size:3.9cqw;line-height:1.3;letter-spacing:-.005em;color:#5B6650;margin-top:2.7cqw}
 .med-card .mc-quote{font-family:var(--font-display);font-weight:700;font-size:5cqw;line-height:1.5;letter-spacing:-.015em;color:#39462F;
-  margin-top:1.7cqw;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+  margin-top:1.7cqw;word-break:keep-all;overflow-wrap:anywhere;white-space:pre-line;
+  display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
 .med-card .mc-ref{font-family:var(--font-sans);font-weight:700;font-size:3cqw;line-height:1.4;letter-spacing:.02em;color:#6B6C4C;margin-top:2cqw}
 .med-card .mc-main{font-family:var(--font-display);font-weight:700;font-size:1.42rem;font-size:7.11cqw;line-height:1.4;letter-spacing:-.015em;
   color:#39462F;margin-top:2.9cqw;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -449,7 +451,7 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .sheet .actions{display:flex;flex-direction:column;gap:.5rem;margin-top:1.1rem}
 .sheet .preview-share{background:var(--gold-soft);border:1px solid var(--gold-line);border-radius:.9rem;padding:.85rem;margin-top:.9rem}
 .sheet .preview-share .ttl{font-size:.74rem;font-weight:800;color:var(--gold)}
-.sheet .preview-share .vs{font-family:var(--font-serif);font-weight:600;font-size:1.02rem;line-height:1.6;margin-top:.35rem;color:var(--ink)}
+.sheet .preview-share .vs{font-family:var(--font-serif);font-weight:600;font-size:1.02rem;line-height:1.6;margin-top:.35rem;color:var(--ink);white-space:pre-line}
 .selectable{user-select:text;-webkit-user-select:text;background:var(--cream);border:1px solid var(--line);border-radius:.9rem;
   padding:.9rem;margin-top:.9rem;font-size:.95rem;line-height:1.68;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;max-height:38dvh;overflow:auto;color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:calc(5.4rem + env(safe-area-inset-bottom));transform:translate(-50%,10px);z-index:70;
@@ -1803,20 +1805,24 @@ const MED_PAD = 94;            // 좌우 여백 (10.4%)
 const MED_MAIN_SIZE = 64, MED_SUB_SIZE = 30, MED_DATE_SIZE = 28, MED_SIGN_SIZE = 28;
 const MED_TITLE_SIZE = 35, MED_REF_SIZE = 27;   // 본문 제목 · (2절) 표기
 const MED_QUOTE_LH = 1.5;                       // 구절 줄간격
-const MED_QUOTE_BOX = 264;                      // 구절이 차지할 수 있는 세로 높이
+const MED_QUOTE_MAX_LINES = 6;                  // 구절은 최대 6줄까지 (그 안에 들어오게 글자 크기를 줄입니다)
+const MED_QUOTE_BOX = 300;                      // 구절이 차지할 수 있는 세로 높이 (5줄 · 40px, 6줄 · 32px 까지 — 백합 봉오리와 겹치지 않는 선)
 const MED_CACHE = {};
 
 /* 서버가 주는 주소(/api/image/.., sermon-card-..jpg)를 이 화면 기준 상대 주소로 */
 function assetUrl(u){ return String(u || '').trim().replace(/^\/+/, ''); }
 
 const MED_EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu;
+/* 카드에 올릴 글 다듬기 — 사용자가 넣은 줄바꿈(\n)은 그대로 살립니다. */
 function medClean(t){
   return String(t || '')
     .replace(/\([^)]*[\u0370-\u03FF][^)]*\)/g, '')
     .replace(/（[^）]*[\u0370-\u03FF][^）]*）/g, '')
     .replace(MED_EMOJI_RE, '')
-    .replace(/[ \t]{2,}/g, ' ')
-    .trim();
+    .split('\n')
+    .map(ln => ln.replace(/[ \t]{2,}/g, ' ').trim())
+    .filter(ln => ln.length)
+    .join('\n');
 }
 function medDateLine(s){
   const p = String(s.date || '').split('-');
@@ -1829,7 +1835,7 @@ function medDateLine(s){
 /* 카드에 올릴 본문 구절 — 2026-12-11 말씀(고린도후서 11장)의 핵심 구절 */
 const MED_DEFAULT_VERSE = {
   date: '2026-12-11',
-  text: '내가 하나님의 열심으로 너희를 위하여 열심을 내노니 내가 너희를 정결한 처녀로 한 남편인 그리스도께 드리려고 중매함이로다',
+  text: '내가 하나님의 열심으로\n너희를 위하여 열심을 내노니\n내가 너희를 정결한 처녀로\n한 남편인 그리스도께 드리려고\n중매함이로다',
   ref: '2절',
 };
 /* 구절 끝에 적은 (2절) · (1~2절) 표기를 따로 떼어 냅니다. */
@@ -1840,21 +1846,34 @@ function medVerseSplit(raw){
   if (m){ ref = m[1].replace(/\s+/g, '') + '절'; t = t.slice(0, m.index).trim(); }
   return { text:t, ref };
 }
+/* 본문 제목 — '고린도후서 11장 1~10절' 에 구절 끝의 (2절)을 붙여 '고린도후서 11장 2절' 로.
+   범위가 아니거나 이미 같은 절이 적혀 있으면 제목은 그대로 두고, 아래 (2절) 줄만 뺍니다. */
+function medVerseHeading(passage, ref){
+  const p = String(passage || '').trim();
+  const r = String(ref || '').trim();
+  if (!p || !r) return { title:p, folded:false };
+  const range = p.match(/^(.*?\d+\s*장)\s*\d+\s*[~～\-–]\s*\d+\s*절$/);
+  if (range) return { title: range[1].trim() + ' ' + r, folded:true };
+  const tail = p.match(/(\d+(?:\s*[~～\-–]\s*\d+)?)\s*절\s*$/);
+  if (tail && (tail[1].replace(/\s+/g, '') + '절') === r) return { title:p, folded:true };
+  return { title:p, folded:false };
+}
 function medCardData(s){
-  const passage = (s.passage || s.reference || '').trim();
+  const passageRaw = (s.passage || s.reference || '').trim();
   let v = medVerseSplit(s.verse || '');
   if (!v.text && s.date === MED_DEFAULT_VERSE.date) v = { text: MED_DEFAULT_VERSE.text, ref: MED_DEFAULT_VERSE.ref };
   const quote = v.text ? '“' + medClean(v.text) + '”' : '';
+  const head = medVerseHeading(passageRaw, quote ? v.ref : '');
   return {
     date: medDateLine(s),
-    passage,
+    passage: head.title,
     quote,
-    ref: quote ? v.ref : '',
+    ref: (quote && !head.folded) ? v.ref : '',
     logo: assetUrl(s.card_logo_url || 'church-wordmark.png'),
     src: assetUrl(s.card_image_url),
   };
 }
-/* 구절 글자 크기 — 4줄 안에 들어오는 가장 큰 크기 (화면·캔버스가 같은 값을 씁니다) */
+/* 구절 글자 크기 — 사용자가 나눈 줄(최대 6줄)이 다 들어오는 가장 큰 크기 (화면·캔버스가 같은 값을 씁니다) */
 let MED_MEASURE = null;
 function medMeasure(){
   if (!MED_MEASURE){ const c = document.createElement('canvas'); MED_MEASURE = c.getContext('2d'); }
@@ -1864,20 +1883,21 @@ function medQuoteFit(text){
   const ctx = medMeasure();
   const maxW = MED_W - MED_PAD * 2;
   if (!ctx) return { size: 42, lines: String(text || '').split('\n') };
-  for (let size = 52; size >= 34; size -= 2){
+  for (let size = 52; size >= 32; size -= 2){
     ctx.font = '700 ' + size + 'px "Maru Buri", "Nanum Myeongjo", serif';
     const lines = medWrapLines(ctx, text, maxW);
-    if (lines.length <= 4 && lines.length * size * MED_QUOTE_LH <= MED_QUOTE_BOX) return { size, lines };
+    if (lines.length <= MED_QUOTE_MAX_LINES && lines.length * size * MED_QUOTE_LH <= MED_QUOTE_BOX) return { size, lines };
   }
-  ctx.font = '700 34px "Maru Buri", "Nanum Myeongjo", serif';
+  ctx.font = '700 32px "Maru Buri", "Nanum Myeongjo", serif';
   const all = medWrapLines(ctx, text, maxW);
-  const lines = all.slice(0, 4);
-  if (all.length > 4){
-    let t = lines[3];
+  const lines = all.slice(0, MED_QUOTE_MAX_LINES);
+  if (all.length > MED_QUOTE_MAX_LINES){
+    const last = lines.length - 1;
+    let t = lines[last];
     while (t.length && ctx.measureText(t + '…”').width > maxW) t = t.slice(0, -1);
-    lines[3] = t + '…”';
+    lines[last] = t + '…”';
   }
-  return { size: 34, lines };
+  return { size: 32, lines };
 }
 function medCardNode(s){
   const d = medCardData(s);
@@ -2369,7 +2389,7 @@ function openSermonEditor(prefill){
     hymnUrl.addEventListener('input', () => {
       if (!hymnSearching) showHymnFound('', '');
     });
-    const verse = h('textarea', { rows:2, placeholder:'예) 내가 하나님의 열심으로 너희를 위하여 열심을 내노니 … 중매함이로다 (2절)' });
+    const verse = h('textarea', { rows:5, placeholder:'예) 내가 하나님의 열심으로\n너희를 위하여 열심을 내노니\n내가 너희를 정결한 처녀로\n한 남편인 그리스도께 드리려고\n중매함이로다 (2절)\n\n줄을 바꾼 그대로 카드에 나옵니다.' });
     verse.value = s.verse || '';
     const sec1 = h('div', { class:'form-sec' },
       sermonSecHead('1', '본문 · 찬송 · 핵심 구절'),
@@ -2382,7 +2402,8 @@ function openSermonEditor(prefill){
         hymnFound,
         h('div', { class:'field-hint', text:'링크를 넣으면 찬송 배지 아래에 음원 플레이어가 생깁니다. (영상은 숨기고 소리만 재생) · 위 버튼을 누르면 BeecompanyCCM 채널에서 그 장수를 찾아 채워 줍니다.' }),
       ),
-      h('label', { class:'field' }, h('span', { text:'핵심 말씀 구절 (선택 · 끝에 (2절)처럼 절 표기를 적으면 카드에 함께 표시됨)' }), verse),
+      h('label', { class:'field' }, h('span', { text:'핵심 말씀 구절 (선택 · 줄을 바꾼 그대로 카드에 담깁니다)' }), verse,
+        h('div', { class:'field-hint', text:'끝에 (2절)처럼 절을 적으면 카드의 본문 제목이 「고린도후서 11장 2절」처럼 그 절로 바뀌고, 아래 (2절) 줄은 따로 붙지 않습니다.' })),
     );
 
     /* 2) 도입 인사 */
