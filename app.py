@@ -16,6 +16,9 @@ import hashlib
 import secrets
 import sqlite3
 import datetime
+import time
+import urllib.parse
+import urllib.request
 
 from flask import Flask, g, jsonify, request, send_from_directory
 
@@ -135,6 +138,7 @@ CREATE TABLE IF NOT EXISTS sermons(
   reference TEXT DEFAULT '',
   passage TEXT DEFAULT '',
   hymn TEXT DEFAULT '',
+  hymn_url TEXT DEFAULT '',
   verse TEXT DEFAULT '',
   intro_text TEXT DEFAULT '',
   message TEXT DEFAULT '',
@@ -444,7 +448,7 @@ def ensure_db():
     con.executescript(SCHEMA)
     cols = {r["name"] for r in con.execute("PRAGMA table_info(sermons)").fetchall()}
     # 예전 DB에는 없던 칸을 채웁니다. passage 는 기존 reference 와 같은 뜻으로 함께 씁니다.
-    for col in ("publish_at", "passage", "hymn", "intro_text", "prayer_text", "closing_text"):
+    for col in ("publish_at", "passage", "hymn", "hymn_url", "intro_text", "prayer_text", "closing_text"):
         if col not in cols:
             con.execute("ALTER TABLE sermons ADD COLUMN %s TEXT DEFAULT ''" % col)
     pcols = {r["name"] for r in con.execute("PRAGMA table_info(posts)").fetchall()}
@@ -618,6 +622,7 @@ def sermon_payload(con, viewer=None):
         "reference": s["reference"] or passage,
         "passage": passage,
         "hymn": sermon_field(s, "hymn"),
+        "hymn_url": sermon_field(s, "hymn_url"),
         "verse": s["verse"] or "",
         "intro_text": sermon_field(s, "intro_text"),
         "message": s["message"] or "",
@@ -889,6 +894,224 @@ def api_change_password():
     return jsonify(ok=True, data={"message": "비밀번호를 바꾸었습니다."})
 
 
+# ---------------------------------------------------------------- hymn search (@BeecompanyCCM)
+#
+# 새벽 말씀의 '찬송' 칸(예: "215장 (내 죄 속해 주신 주께)")에서 장수를 뽑아, 유튜브 전체가 아니라
+# BeecompanyCCM 채널 안에서만 검색해 찬송가 영상을 골라 줍니다.
+# 채널 검색 페이지(https://www.youtube.com/@BeecompanyCCM/search?query=...)의 ytInitialData 를
+# 서버에서 읽어 videoRenderer 목록을 파싱합니다. 응답이 차단되면 조용히 실패를 알리고,
+# 담임목사님이 링크를 직접 붙여넣을 수 있게 합니다.
+
+HYMN_CHANNEL_HANDLE = "@BeecompanyCCM"
+HYMN_CHANNEL_SEARCH_URL = "https://www.youtube.com/@BeecompanyCCM/search?query="
+HYMN_CACHE = {}            # 장수 -> (만료 시각, 응답). 같은 장수를 다시 찾을 때 유튜브를 또 부르지 않습니다.
+HYMN_CACHE_TTL = 6 * 3600
+HYMN_CACHE_MAX = 300
+HYMN_FETCH_TIMEOUT = 8
+HYMN_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+
+
+def hymn_number(text):
+    """'215장 (내 죄 속해 주신 주께)' / '찬송가 215' 에서 장수(215)를 뽑습니다. 못 찾으면 0."""
+    t = (text or "").strip()
+    if not t:
+        return 0
+    m = re.search(r"(\d{1,3})\s*장", t) or re.search(r"(?:^|[^0-9])(\d{1,3})(?:[^0-9]|$)", t)
+    if not m:
+        return 0
+    try:
+        n = int(m.group(1))
+    except Exception:
+        return 0
+    return n if 1 <= n <= 700 else 0
+
+
+def hymn_fetch(url):
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": HYMN_UA,
+            "Accept-Language": "ko-KR,ko;q=0.9,en;q=0.6",
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=HYMN_FETCH_TIMEOUT) as r:
+        raw = r.read(4 * 1024 * 1024)
+        charset = r.headers.get_content_charset() or "utf-8"
+    return raw.decode(charset, "replace")
+
+
+def hymn_initial_data(html):
+    for pat in (r"var ytInitialData\s*=\s*(\{.+?\});</script>", r'ytInitialData"?\]?\s*=\s*(\{.+?\});'):
+        m = re.search(pat, html, re.S)
+        if not m:
+            continue
+        try:
+            return json.loads(m.group(1))
+        except Exception:
+            continue
+    return None
+
+
+def hymn_channel_videos(term):
+    """채널 안 검색 결과의 videoRenderer 목록. 페이지를 읽지 못하면 None."""
+    html = hymn_fetch(HYMN_CHANNEL_SEARCH_URL + urllib.parse.quote(term))
+    data = hymn_initial_data(html)
+    if not data:
+        return None
+    found = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            v = node.get("videoRenderer")
+            if isinstance(v, dict):
+                found.append(v)
+            for val in node.values():
+                walk(val)
+        elif isinstance(node, list):
+            for val in node:
+                walk(val)
+
+    walk(data)
+    return found
+
+
+def hymn_title(v):
+    t = v.get("title") or {}
+    if t.get("runs"):
+        return "".join(r.get("text", "") for r in t["runs"]).strip()
+    return (t.get("simpleText") or "").strip()
+
+
+def hymn_byline(v):
+    for key in ("longBylineText", "ownerText", "shortBylineText"):
+        by = v.get(key) or {}
+        runs = by.get("runs") or []
+        if not runs:
+            continue
+        name = "".join(r.get("text", "") for r in runs).strip()
+        cid = ""
+        for run in runs:
+            ep = (run.get("navigationEndpoint") or {}).get("browseEndpoint") or {}
+            if ep.get("browseId"):
+                cid = ep["browseId"]
+                break
+        return cid, name
+    return "", ""
+
+
+def hymn_rank(title, n):
+    """제목에 그 장수가 들어 있는지로 점수를 냅니다. 없으면 -1."""
+    t = title or ""
+    if re.search(r"(?<!\d)%d\s*장" % n, t):
+        score = 100
+    elif re.search(r"(?<!\d)%d(?!\d)" % n, t):
+        score = 40
+    else:
+        return -1
+    if "찬송가" in t:
+        score += 10
+    if "[새찬송가]" in t:
+        score += 5
+    low = t.lower()
+    if "반주" in t or "mr" in low or "inst" in low:
+        score -= 40          # 반주(MR)보다 부른 찬송을 먼저 고릅니다.
+    return score
+
+
+def hymn_search(n, hint):
+    """채널 안에서 n장 찬송 영상을 찾습니다. (결과, 차단 여부) 를 돌려줍니다."""
+    queries = ["새찬송가 %d장" % n]
+    if hint:
+        queries.append("새찬송가 %d장 %s" % (n, hint))
+    queries.append("%d장" % n)
+    best = None
+    blocked = False
+    for term in queries:
+        try:
+            vids = hymn_channel_videos(term)
+        except Exception as exc:                       # HTTP 오류·시간 초과·봇 차단
+            app.logger.warning("hymn search failed (%s): %s", term, exc)
+            blocked = True
+            continue
+        if vids is None:
+            blocked = True
+            continue
+        for v in vids:
+            title = hymn_title(v)
+            score = hymn_rank(title, n)
+            if score < 0:
+                continue
+            cid, name = hymn_byline(v)
+            if name and not ("beecompany" in name.lower() or "비컴퍼니" in name):
+                continue                                # 다른 채널 영상은 쓰지 않습니다.
+            vid = v.get("videoId") or ""
+            if not vid:
+                continue
+            if best is None or score > best["score"]:
+                best = {"score": score, "video_id": vid, "title": title, "query": term}
+        if best and best["score"] >= 100:
+            break
+    return best, blocked
+
+
+@app.get("/api/hymn/search")
+def api_hymn_search():
+    con = get_db()
+    u, err = require_user(con)
+    if err:
+        return err
+    q = (request.args.get("q") or "").strip()
+    if not q:
+        return jsonify(ok=False, code="bad_query", message="찬송 칸에 장수를 적어 주세요. (예: 215장)"), 400
+    n = hymn_number(q)
+    if not n:
+        return jsonify(
+            ok=False,
+            code="no_number",
+            message="찬송 장수를 알 수 없습니다. '215장'처럼 숫자와 '장'을 함께 적어 주세요.",
+        )
+
+    cached = HYMN_CACHE.get(n)
+    if cached and cached[0] > time.time():
+        return jsonify(**cached[1])
+
+    hint = re.sub(r"\d{1,3}\s*장", " ", q)
+    hint = re.sub(r"[^0-9A-Za-z가-힣 ]", " ", hint)
+    hint = re.sub(r"\s+", " ", hint).strip()[:30]
+
+    best, blocked = hymn_search(n, hint)
+    if best:
+        info = {
+            "url": "https://youtu.be/" + best["video_id"],
+            "video_id": best["video_id"],
+            "title": best["title"],
+            "number": n,
+            "channel": HYMN_CHANNEL_HANDLE,
+            "query": best["query"],
+        }
+        resp = dict(info, ok=True, data=info)
+        if len(HYMN_CACHE) > HYMN_CACHE_MAX:
+            HYMN_CACHE.clear()
+        HYMN_CACHE[n] = (time.time() + HYMN_CACHE_TTL, resp)
+        return jsonify(**resp)
+
+    if blocked:
+        return jsonify(
+            ok=False,
+            code="blocked",
+            message="유튜브가 서버의 채널 검색을 잠시 막고 있습니다. 찬송가 유튜브 링크를 직접 붙여넣어 주세요.",
+        )
+    return jsonify(
+        ok=False,
+        code="not_found",
+        message="%d장 찬송가를 BeecompanyCCM 채널에서 찾지 못했습니다. 유튜브 링크를 직접 붙여넣어 주세요." % n,
+    )
+
+
 # ---------------------------------------------------------------- sermon routes
 
 
@@ -904,6 +1127,7 @@ def api_post_sermon():
     # 새 구조(5개 영역). 예전 클라이언트가 보내는 reference 도 passage 로 받아 줍니다.
     passage = (d_.get("passage") or d_.get("reference") or "").strip()[:120]
     hymn = (d_.get("hymn") or "").strip()[:120]
+    hymn_url = (d_.get("hymn_url") or "").strip()[:300]
     verse = (d_.get("verse") or "").strip()[:300]
     intro_text = (d_.get("intro_text") or "").strip()[:4000]
     message = (d_.get("message") or "").strip()[:8000]
@@ -921,15 +1145,15 @@ def api_post_sermon():
     row = con.execute("SELECT id FROM sermons WHERE date=?", (date,)).fetchone()
     if row:
         con.execute(
-            "UPDATE sermons SET reference=?, passage=?, hymn=?, verse=?, intro_text=?, message=?,"
+            "UPDATE sermons SET reference=?, passage=?, hymn=?, hymn_url=?, verse=?, intro_text=?, message=?,"
             " prayer_text=?, closing_text=?, publish_at=?, author_id=? WHERE id=?",
-            (passage, passage, hymn, verse, intro_text, message, prayer_text, closing_text, publish_at, u["id"], row["id"]),
+            (passage, passage, hymn, hymn_url, verse, intro_text, message, prayer_text, closing_text, publish_at, u["id"], row["id"]),
         )
     else:
         con.execute(
-            "INSERT INTO sermons(date,reference,passage,hymn,verse,intro_text,message,prayer_text,closing_text,"
-            " publish_at,author_id,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-            (date, passage, passage, hymn, verse, intro_text, message, prayer_text, closing_text, publish_at, u["id"], iso()),
+            "INSERT INTO sermons(date,reference,passage,hymn,hymn_url,verse,intro_text,message,prayer_text,closing_text,"
+            " publish_at,author_id,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (date, passage, passage, hymn, hymn_url, verse, intro_text, message, prayer_text, closing_text, publish_at, u["id"], iso()),
         )
     con.commit()
     is_scheduled = publish_at > now_kst_str() or date > today_str()
@@ -948,7 +1172,7 @@ def api_sermon_schedule():
     cur_kst = now_kst_str()
     today = today_str()
     rows = con.execute(
-        "SELECT id, date, publish_at, reference, passage, hymn, verse, intro_text, message, prayer_text, closing_text"
+        "SELECT id, date, publish_at, reference, passage, hymn, hymn_url, verse, intro_text, message, prayer_text, closing_text"
         " FROM sermons ORDER BY date DESC LIMIT 90"
     ).fetchall()
     items = []
@@ -965,6 +1189,7 @@ def api_sermon_schedule():
             "reference": r["reference"] or r["passage"] or "",
             "passage": r["passage"] or r["reference"] or "",
             "hymn": r["hymn"] or "",
+            "hymn_url": r["hymn_url"] or "",
             "verse": r["verse"] or "",
             "intro_text": r["intro_text"] or "",
             "message": r["message"] or "",

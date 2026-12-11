@@ -218,6 +218,33 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .sm-chip .v{font-weight:800;word-break:keep-all}
 .sm-chip.passage{background:var(--olive-soft);border:1px solid var(--olive-line);color:var(--olive-deep)}
 .sm-chip.hymn{background:var(--gold-soft);border:1px solid var(--gold-line);color:var(--gold)}
+
+/* 새벽 말씀 · 찬송가 음원 플레이어 (영상 화면은 숨기고 소리만) */
+.hymn-player{display:flex;align-items:center;gap:.7rem;margin-top:.6rem;background:var(--paper);
+  border:1px solid var(--gold-line);border-radius:1rem;padding:.5rem .7rem .5rem .5rem;box-shadow:var(--shadow-sm)}
+.hymn-player .hp-play{flex:none;width:2.7rem;height:2.7rem;border:0;border-radius:50%;background:var(--gold);color:#fff;
+  display:grid;place-items:center;transition:transform .08s ease,background .2s}
+.hymn-player .hp-play:active{transform:scale(.93)}
+.hymn-player[data-ready="0"] .hp-play{opacity:.6}
+.hymn-player .hp-main{flex:1;min-width:0}
+.hymn-player .hp-line{display:flex;align-items:baseline;gap:.5rem;justify-content:space-between}
+.hymn-player .hp-state{font-size:.82rem;font-weight:800;color:var(--gold);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hymn-player .hp-time{flex:none;font-size:.72rem;font-weight:700;color:var(--ink-faint);font-variant-numeric:tabular-nums}
+.hymn-player .hp-bar{height:.3rem;border-radius:999px;background:var(--gold-soft);border:1px solid var(--gold-line);overflow:hidden;margin-top:.42rem}
+.hymn-player .hp-bar>i{display:block;height:100%;width:0;background:var(--gold);border-radius:999px;transition:width .4s linear}
+.hymn-player.fallback{background:var(--paper2);border-color:var(--line);gap:.55rem;padding:.65rem .8rem}
+.hymn-player.fallback .hp-ico{flex:none;display:grid;place-items:center;color:var(--ink-faint)}
+.hymn-player.fallback .hp-txt{flex:1;min-width:0;font-size:.82rem;line-height:1.45;font-weight:600;color:var(--ink-soft)}
+.hymn-player.fallback .hp-link{flex:none;display:inline-flex;align-items:center;gap:.2rem;min-height:2.2rem;padding:.4rem .65rem;
+  border-radius:.7rem;border:1px solid var(--gold-line);background:var(--gold-soft);color:var(--gold);
+  font-size:.79rem;font-weight:800;text-decoration:none;white-space:nowrap}
+.field-hint{font-size:.78rem;font-weight:600;line-height:1.55;color:var(--ink-faint);margin:.45rem 0 0}
+.hymn-find-row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.55rem 0 0}
+.hymn-found{display:flex;align-items:flex-start;gap:.4rem;margin:.5rem 0 0;padding:.5rem .65rem;border-radius:.8rem;
+  font-size:.8rem;font-weight:700;line-height:1.5;color:var(--olive-deep);background:var(--olive-soft);border:1px solid var(--olive-line);word-break:keep-all}
+.hymn-found[data-kind="warn"]{color:var(--ink-soft);background:var(--paper2);border-color:var(--line)}
+.hymn-found svg{flex:none;margin-top:.08rem}
+.hymn-found[hidden]{display:none}
 .passage-lead{font-family:var(--font-serif);font-weight:700;font-size:1.42rem;line-height:1.62;letter-spacing:-.015em;margin:1rem 0 .15rem;color:var(--ink);text-wrap:balance}
 .verse-quote{font-family:var(--font-serif);font-weight:600;font-size:1.26rem;line-height:1.7;letter-spacing:-.012em;
   margin:1rem 0 0;padding:.05rem 0 .05rem .9rem;border-left:3px solid var(--gold);color:var(--ink);text-wrap:balance}
@@ -1182,7 +1209,7 @@ function unquote(s){
 function parseSermonSource(raw){
   const text = (raw || '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').trim();
   if (!text) return null;
-  const res = { date:'', passage:'', hymn:'', verse:'', intro_text:'', message:'', prayer_text:'', closing_text:'' };
+  const res = { date:'', passage:'', hymn:'', hymn_url:'', verse:'', intro_text:'', message:'', prayer_text:'', closing_text:'' };
 
   // 발행 날짜: [2026.12.11(금) ...] / 2026년 12월 11일 / 2026-12-11
   let dm = text.match(/\[\s*(\d{4})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})/);
@@ -1199,6 +1226,14 @@ function parseSermonSource(raw){
     return ln;
   });
 
+  // 찬송가 유튜브 링크 줄(맨 링크만 있는 줄 포함)은 본문에서 빼 두어 도입 인사에 남지 않게 합니다.
+  const linkLine = /^\s*(?:찬송가?\s*)?(?:유튜브|유투브|youtube)\s*(?:링크|주소)?\s*[:：]?\s*\S*\s*$/i;
+  for (let i = 0; i < lines.length; i++){
+    const t = lines[i].trim();
+    if (!t) continue;
+    if (/^https?:\/\/\S+$/.test(t) || (linkLine.test(t) && /youtu/i.test(t))) lines[i] = '';
+  }
+
   function findLine(re, strip){
     for (let i = 0; i < lines.length; i++){
       if (re.test(lines[i])) return { i, val: (strip ? lines[i].replace(strip, '') : lines[i]).trim() };
@@ -1214,7 +1249,10 @@ function parseSermonSource(raw){
   const hLine = findLine(/^\s*찬송\s*[:：]/, /^\s*찬송\s*[:：]\s*/);
   const vLine = findLine(/^\s*핵심\s*(말씀\s*)?구절\s*[:：]/, /^\s*핵심\s*(말씀\s*)?구절\s*[:：]\s*/);
   if (pLine) res.passage = pLine.val;
-  if (hLine) res.hymn = hLine.val;
+  if (hLine) res.hymn = hLine.val.replace(/https?:\/\/\S+/g, ' ').replace(/[\s·|,\-–—]+$/, '').trim();
+  // 원본 글 어디에 있든 유튜브 링크(찬송 줄이나 그 아래)는 찬송가 음원 링크로 잡습니다.
+  const ytHit = text.match(YT_URL_RE);
+  if (ytHit) res.hymn_url = 'https://youtu.be/' + ytHit[1];
   if (vLine) res.verse = vLine.val;
 
   const labelIdx = [pLine, hLine, vLine].filter(Boolean).reduce((a, x) => Math.max(a, x.i), -1);
@@ -1268,7 +1306,11 @@ function sermonPlainText(s){
   const L = ['[성현벧엘교회 · 오늘의 새벽 말씀 배달]'];
   const passage = s.passage || s.reference || '';
   if (passage) L.push('본문: ' + passage);
-  if (s.hymn) L.push('찬송: ' + s.hymn);
+  if (s.hymn){
+    L.push('찬송: ' + s.hymn);
+    const hymnVid = youtubeVideoId(s.hymn_url);
+    if (hymnVid) L.push('찬송 듣기: https://youtu.be/' + hymnVid);
+  }
   if (passage || s.hymn) L.push('');
   if ((s.verse || '').trim()){ L.push('“' + s.verse.trim() + '”'); L.push(''); }
   if ((s.intro_text || '').trim()){ L.push(s.intro_text.trim()); L.push(''); }
@@ -1277,6 +1319,250 @@ function sermonPlainText(s){
   if ((s.closing_text || '').trim()){ L.push(s.closing_text.trim()); L.push(''); }
   else L.push('- 성현벧엘교회 새벽 말씀');
   return L.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/* ===================================================================
+   찬송가 유튜브 음원 플레이어
+   – YouTube IFrame Player API 를 1×1px 숨김 컨테이너에 띄우고, 교인 화면에는
+     재생·일시정지 버튼과 진행 바/시간만 보이는 작은 바로 보여 줍니다.
+   – 플레이어는 body 의 숨김 영역에 두어 화면이 다시 그려져도 재생이 끊기지 않습니다.
+   =================================================================== */
+const YT_URL_RE = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*?[?&])?v=|shorts\/|embed\/|live\/|v\/))([A-Za-z0-9_-]{11})/i;
+const HYMN = { host:null, api:null, apiFailed:false, entries:{} };
+
+function youtubeVideoId(url){
+  const s = String(url || '').trim();
+  if (!s) return '';
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  const m = s.match(YT_URL_RE);
+  return m ? m[1] : '';
+}
+function youtubeWatchUrl(vid){ return 'https://www.youtube.com/watch?v=' + vid; }
+
+/* BeecompanyCCM 채널 안에서만 찬송가 영상을 찾습니다 (서버 /api/hymn/search).
+   응답은 { ok, url, video_id, title } 이고, 편의상 data 에도 같은 값이 들어 있습니다. */
+async function searchHymnVideo(q){
+  const j = await api('hymn/search?q=' + encodeURIComponent(String(q || '').trim()));
+  if (!j) return { ok:false, message:'서버 응답을 읽지 못했습니다.' };
+  if (j.ok){
+    return { ok:true, data: j.data || { url:j.url, video_id:j.video_id, title:j.title }, message: j.message };
+  }
+  return j;
+}
+function clockText(sec){
+  const t = Math.max(0, Math.floor(Number(sec) || 0));
+  return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+}
+function svgEl(d, filled){
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '20');
+  svg.setAttribute('height', '20');
+  svg.setAttribute('aria-hidden', 'true');
+  if (filled){ svg.setAttribute('fill', 'currentColor'); }
+  else {
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.75');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+  }
+  for (const path of d){
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', path);
+    svg.appendChild(p);
+  }
+  return svg;
+}
+function glyphPlay(){ return svgEl(['M8.8 5.9c0-.9 1-1.5 1.8-1l8.2 5.1c.7.5.7 1.6 0 2.1l-8.2 5.1c-.8.5-1.8-.1-1.8-1V5.9Z'], true); }
+function glyphPause(){ return svgEl(['M8.2 5.6h2.6c.4 0 .7.3.7.7v11.4c0 .4-.3.7-.7.7H8.2a.7.7 0 0 1-.7-.7V6.3c0-.4.3-.7.7-.7Z', 'M13.2 5.6h2.6c.4 0 .7.3.7.7v11.4c0 .4-.3.7-.7.7h-2.6a.7.7 0 0 1-.7-.7V6.3c0-.4.3-.7.7-.7Z'], true); }
+function glyphNote(size){
+  const svg = svgEl(['M9 18V5.6l10-2V16', 'M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z', 'M19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z']);
+  svg.setAttribute('width', size || 18);
+  svg.setAttribute('height', size || 18);
+  return svg;
+}
+
+function loadYouTubeApi(){
+  if (HYMN.api) return Promise.resolve(HYMN.api);
+  if (HYMN.apiFailed) return Promise.reject(new Error('yt_api_failed'));
+  if (!HYMN.apiPromise){
+    HYMN.apiPromise = new Promise((resolve, reject) => {
+      if (window.YT && window.YT.Player){ HYMN.api = window.YT; resolve(window.YT); return; }
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => {
+        if (typeof prev === 'function'){ try{ prev(); }catch(e){} }
+        HYMN.api = window.YT;
+        resolve(window.YT);
+      };
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      tag.async = true;
+      tag.addEventListener('error', () => { HYMN.apiFailed = true; reject(new Error('yt_api_load')); });
+      document.head.appendChild(tag);
+      setTimeout(() => {
+        if (window.YT && window.YT.Player){ HYMN.api = window.YT; resolve(window.YT); }
+        else { HYMN.apiFailed = true; reject(new Error('yt_api_timeout')); }
+      }, 15000);
+    });
+  }
+  return HYMN.apiPromise;
+}
+
+function hymnHost(){
+  if (!HYMN.host || !HYMN.host.isConnected){
+    HYMN.host = h('div', {
+      id:'hymn-audio-host', 'aria-hidden':'true',
+      style:'position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;z-index:-1',
+    });
+    document.body.append(HYMN.host);
+  }
+  return HYMN.host;
+}
+
+function hymnEntry(vid){
+  if (HYMN.entries[vid]) return HYMN.entries[vid];
+  const e = { vid, player:null, slot:null, ready:false, state:-1, error:'', duration:0, view:null, poll:null, initing:false };
+  HYMN.entries[vid] = e;
+  return e;
+}
+
+function startHymnPlayer(e){
+  if (e.initing || e.player || e.error) return;
+  e.initing = true;
+  const slot = h('div', { style:'width:1px;height:1px;overflow:hidden' });
+  hymnHost().append(slot);
+  e.slot = slot;
+  loadYouTubeApi().then((YT) => {
+    e.player = new YT.Player(slot, {
+      videoId: e.vid,
+      width: 1,
+      height: 1,
+      playerVars: { autoplay:0, controls:0, disablekb:1, playsinline:1, rel:0, modestbranding:1, iv_load_policy:3, fs:0,
+        origin: location.origin, widget_referrer: location.href },
+      events: {
+        onReady: (ev) => {
+          e.ready = true;
+          try{ e.duration = ev.target.getDuration() || 0; }catch(err){ e.duration = 0; }
+          paintHymn(e);
+        },
+        onStateChange: (ev) => {
+          e.state = ev.data;
+          if (ev.data === 1 || ev.data === 3) startHymnPoll(e);
+          else stopHymnPoll(e);
+          if (ev.data === 0){ try{ ev.target.seekTo(0, true); }catch(err){} }
+          paintHymn(e);
+        },
+        onError: (ev) => {
+          e.error = (ev.data === 101 || ev.data === 150) ? 'restricted' : 'failed';
+          stopHymnPoll(e);
+          try{ ev.target.destroy(); }catch(err){}
+          e.player = null;
+          if (e.slot){ e.slot.remove(); e.slot = null; }
+          paintHymn(e);
+        },
+      },
+    });
+  }).catch(() => {
+    e.error = 'api';
+    if (e.slot){ e.slot.remove(); e.slot = null; }
+    paintHymn(e);
+  });
+}
+
+function startHymnPoll(e){
+  if (e.poll) return;
+  e.poll = setInterval(() => paintHymn(e), 500);
+}
+function stopHymnPoll(e){
+  if (e.poll){ clearInterval(e.poll); e.poll = null; }
+}
+function hymnPlaying(e){ return e.state === 1 || e.state === 3; }
+function hymnStatusText(e){
+  if (!e.ready) return '찬송 준비 중…';
+  if (e.state === 1 || e.state === 3) return '재생 중';
+  if (e.state === 2) return '일시정지';
+  return '찬송 듣기';
+}
+function toggleHymn(e){
+  if (e.error) return;
+  if (!e.ready || !e.player){
+    if (!e.initing) startHymnPlayer(e);
+    toast('찬송을 준비하고 있어요');
+    return;
+  }
+  try{
+    if (hymnPlaying(e)) e.player.pauseVideo();
+    else e.player.playVideo();
+  }catch(err){ toast('잠시 후 다시 눌러 주세요'); }
+}
+
+function buildHymnView(e){
+  const btn = h('button', { class:'hp-play', type:'button', 'aria-label':'찬송 듣기', on:{ click: () => toggleHymn(e) } }, glyphPlay());
+  const label = h('span', { class:'hp-state', text:'찬송 듣기' });
+  const time = h('span', { class:'hp-time', text:'' });
+  const fill = h('i');
+  const node = h('div', { class:'hymn-player', dataset:{ state:'idle', ready:'0' } },
+    btn,
+    h('div', { class:'hp-main' },
+      h('div', { class:'hp-line' }, label, time),
+      h('div', { class:'hp-bar' }, fill),
+    ),
+  );
+  e.view = { node, btn, label, time, fill };
+  return node;
+}
+
+function paintHymn(e){
+  const v = e.view;
+  if (!v) return null;
+  if (e.error){
+    if (v.node.dataset.state === 'error') return v.node;
+    const msg = e.error === 'restricted' ? '외부 재생이 제한된 영상이에요'
+      : (e.error === 'api' ? '이 화면에서는 유튜브 재생이 열리지 않아요' : '지금은 영상을 불러오지 못했어요');
+    const fb = h('div', { class:'hymn-player fallback', dataset:{ state:'error' } },
+      h('span', { class:'hp-ico' }, glyphNote(18)),
+      h('span', { class:'hp-txt', text: msg }),
+      h('a', { class:'hp-link', href: youtubeWatchUrl(e.vid), target:'_blank', rel:'noopener' }, '유튜브에서 듣기'),
+    );
+    if (v.node.parentNode) v.node.parentNode.replaceChild(fb, v.node);
+    e.view = { node: fb };
+    return fb;
+  }
+  const playing = hymnPlaying(e);
+  v.btn.textContent = '';
+  v.btn.append(playing ? glyphPause() : glyphPlay());
+  v.label.textContent = hymnStatusText(e);
+  v.btn.setAttribute('aria-label', playing ? '찬송 일시정지' : '찬송 재생');
+  v.node.dataset.state = playing ? 'playing' : (e.state === 2 ? 'paused' : 'idle');
+  v.node.dataset.ready = String(e.ready ? 1 : 0);
+  let cur = 0, dur = e.duration || 0;
+  if (e.player && e.ready){
+    try{
+      cur = e.player.getCurrentTime() || 0;
+      dur = e.player.getDuration() || dur;
+      e.duration = dur;
+    }catch(err){}
+  }
+  if (dur > 0){
+    v.fill.style.width = Math.min(100, (cur / dur) * 100).toFixed(1) + '%';
+    v.time.textContent = clockText(cur) + ' / ' + clockText(dur);
+  } else {
+    v.fill.style.width = '0%';
+    v.time.textContent = '';
+  }
+  return v.node;
+}
+
+/* 교인 화면에 넣을 플레이어 바. 같은 영상은 한 번만 준비해서 재생 상태를 이어 갑니다. */
+function hymnPlayerNode(hymnUrl){
+  const vid = youtubeVideoId(hymnUrl);
+  if (!vid) return null;
+  const e = hymnEntry(vid);
+  const node = buildHymnView(e);
+  const out = paintHymn(e) || node;
+  if (!e.player && !e.error) startHymnPlayer(e);
+  return out;
 }
 
 function sermonCard(s){
@@ -1301,6 +1587,13 @@ function sermonCard(s){
   if (passage && verse) chips.append(h('span', { class:'sm-chip passage' }, h('span', { class:'k', text:'본문' }), h('span', { class:'v', text: passage })));
   if (hymn) chips.append(h('span', { class:'sm-chip hymn' }, h('span', { class:'k', text:'찬송' }), h('span', { class:'v', text: hymn })));
   if (chips.childNodes.length) card.append(chips);
+
+  // 1-2) 찬송가 음원 플레이어 — 찬송 배지 바로 아래 (유튜브 링크가 있을 때만)
+  const hymnUrl = (s.hymn_url || '').trim();
+  if (hymnUrl){
+    const bar = hymnPlayerNode(hymnUrl);
+    if (bar) card.append(bar);
+  }
 
   // 핵심 구절이 있으면 인용구로, 없으면 본문을 크게
   if (verse) card.append(h('blockquote', { class:'verse-quote', text: '“' + verse + '”' }));
@@ -1490,12 +1783,62 @@ function openSermonEditor(prefill){
     passage.value = s.passage || s.reference || '';
     const hymn = h('input', { type:'text', placeholder:'예) 215장 (내 죄 속해 주신 주께)' });
     hymn.value = s.hymn || '';
+    const hymnUrl = h('input', { type:'url', inputmode:'url', autocapitalize:'off', autocorrect:'off', spellcheck:'false',
+      placeholder:'예) https://youtu.be/tIRr1gKUrAg' });
+    hymnUrl.value = s.hymn_url || '';
+    /* BeecompanyCCM 채널에서 찾기 — 찬송 칸의 장수로 채널 안 검색 */
+    const hymnFound = h('div', { class:'hymn-found', hidden:true });
+    const hymnFindBtn = h('button', { class:'btn ghost sm', type:'button' }, glyphNote(16), 'BeecompanyCCM에서 찾기');
+    function showHymnFound(title, message){
+      hymnFound.textContent = '';
+      if (!title && !message){ hymnFound.hidden = true; return; }
+      hymnFound.dataset.kind = title ? 'ok' : 'warn';
+      hymnFound.append(icon(title ? 'check' : 'bell', 15), h('span', { text: title || message }));
+      hymnFound.hidden = false;
+    }
+    let hymnSearching = false;
+    async function findHymn(silent){
+      if (hymnSearching) return null;
+      const q = (hymn.value || '').trim() || (hymnUrl.value || '').trim();
+      if (!q){ if (!silent) toast('찬송 칸에 장수를 먼저 적어 주세요'); hymn.focus(); return null; }
+      hymnSearching = true;
+      hymnFindBtn.disabled = true;
+      hymnFindBtn.textContent = '';
+      hymnFindBtn.append(glyphNote(16), '찾는 중…');
+      if (!silent) toast('BeecompanyCCM에서 찬송가를 찾는 중…');
+      const j = await searchHymnVideo(q);
+      hymnSearching = false;
+      hymnFindBtn.disabled = false;
+      hymnFindBtn.textContent = '';
+      hymnFindBtn.append(glyphNote(16), 'BeecompanyCCM에서 찾기');
+      if (j && j.ok){
+        const d = j.data || j;
+        hymnUrl.value = d.url || '';
+        showHymnFound(d.title || '찬송가 영상을 찾았습니다');
+        if (!silent) toast('찬송가 영상을 찾았습니다');
+        return d;
+      }
+      showHymnFound('', (j && j.message) || '찾지 못했습니다. 유튜브 링크를 직접 붙여넣어 주세요.');
+      if (!silent) toast((j && j.message) || '찾지 못했습니다');
+      return null;
+    }
+    hymnFindBtn.addEventListener('click', () => { findHymn(false); });
+    hymnUrl.addEventListener('input', () => {
+      if (!hymnSearching) showHymnFound('', '');
+    });
     const verse = h('textarea', { rows:2, placeholder:'예) 아침에 나로 하여금 주의 인자한 말씀을 듣게 하소서' });
     verse.value = s.verse || '';
     const sec1 = h('div', { class:'form-sec' },
       sermonSecHead('1', '본문 · 찬송 · 핵심 구절'),
       h('label', { class:'field' }, h('span', { text:'본문' }), h('div', { class:'input-wrap' }, icon('book', 18), passage)),
       h('label', { class:'field' }, h('span', { text:'찬송' }), h('div', { class:'input-wrap' }, hymn)),
+      h('div', { class:'field' },
+        h('span', { text:'찬송가 유튜브 링크 (선택)' }),
+        h('div', { class:'input-wrap' }, glyphNote(18), hymnUrl),
+        h('div', { class:'hymn-find-row' }, hymnFindBtn),
+        hymnFound,
+        h('div', { class:'field-hint', text:'링크를 넣으면 찬송 배지 아래에 음원 플레이어가 생깁니다. (영상은 숨기고 소리만 재생) · 위 버튼을 누르면 BeecompanyCCM 채널에서 그 장수를 찾아 채워 줍니다.' }),
+      ),
       h('label', { class:'field' }, h('span', { text:'핵심 말씀 구절 (선택 · 비우면 본문이 상단에 표시됨)' }), verse),
     );
 
@@ -1535,13 +1878,15 @@ function openSermonEditor(prefill){
     const submit = h('button', { class:'btn primary', type:'submit', text:'말씀 저장 · 예약하기' });
     form.append(submit);
 
-    fillBtn.addEventListener('click', () => {
+    fillBtn.addEventListener('click', async () => {
       const raw = srcBox.value;
       if (!raw.trim()){ toast('원본 글을 먼저 붙여넣어 주세요'); srcBox.focus(); return; }
       const p = parseSermonSource(raw);
       if (!p){ toast('원본 글에서 내용을 찾지 못했습니다'); return; }
       passage.value = p.passage || '';
       hymn.value = p.hymn || '';
+      hymnUrl.value = p.hymn_url || '';
+      showHymnFound('', '');
       verse.value = p.verse || '';
       intro.value = p.intro_text || '';
       msg.value = p.message || '';
@@ -1556,8 +1901,15 @@ function openSermonEditor(prefill){
         toast('본문·묵상 글을 찾지 못했습니다');
         return;
       }
-      const got = ['passage', 'hymn', 'verse', 'intro_text', 'message', 'prayer_text', 'closing_text'].filter(k => (p[k] || '').trim()).length;
-      toast(got + '개 칸을 채웠습니다' + (p.date ? ' · 발행 날짜 ' + p.date : ''));
+      // 찬송가 유튜브 링크: 붙여넣은 글에 링크가 있으면 그것을 쓰고,
+      // 없으면 찬송 장수로 BeecompanyCCM 채널 안에서 찾아 채웁니다.
+      let foundTitle = '';
+      if (!p.hymn_url && (p.hymn || '').trim()){
+        const found = await findHymn(true);
+        if (found && found.title) foundTitle = found.title;
+      }
+      const got = ['passage', 'hymn', 'hymn_url', 'verse', 'intro_text', 'message', 'prayer_text', 'closing_text'].filter(k => (p[k] || '').trim()).length;
+      toast(got + '개 칸을 채웠습니다' + (foundTitle ? ' · 찬송 영상도 찾았습니다' : '') + (p.date ? ' · 발행 날짜 ' + p.date : ''));
     });
 
     const listWrap = h('div', { style:'margin-top:1.5rem' });
@@ -1588,6 +1940,8 @@ function openSermonEditor(prefill){
                 pubTime.value = item.publish_time || '06:00';
                 passage.value = item.passage || item.reference || '';
                 hymn.value = item.hymn || '';
+                hymnUrl.value = item.hymn_url || '';
+                showHymnFound('', '');
                 verse.value = item.verse || '';
                 intro.value = item.intro_text || '';
                 msg.value = item.message || '';
@@ -1619,6 +1973,7 @@ function openSermonEditor(prefill){
         const vPreview = h('p', { text: [
           (item.passage || item.reference) ? '[' + (item.passage || item.reference) + ']' : '',
           item.hymn ? '🎵 ' + item.hymn : '',
+          item.hymn_url ? '▶ 음원' : '',
           (item.verse || '').trim(),
         ].filter(Boolean).join('  ') || (item.intro_text || item.message || '').slice(0, 60), style:'margin-top:.45rem;font-size:.88rem;color:var(--ink-soft);line-height:1.5' });
         card.append(top, vPreview);
@@ -1634,6 +1989,11 @@ function openSermonEditor(prefill){
         fm.textContent = '본문이나 묵상 글을 적어 주세요.';
         return;
       }
+      const urlTyped = hymnUrl.value.trim();
+      if (urlTyped && !youtubeVideoId(urlTyped)){
+        fm.textContent = '찬송가 유튜브 링크가 유튜브 주소가 아닌 것 같습니다. youtu.be/… 또는 youtube.com/watch?v=… 형태로 넣어 주세요. (플레이어가 필요 없으면 칸을 비우세요)';
+        return;
+      }
       submit.disabled = true;
       const j = await api('sermon', {
         method:'POST',
@@ -1642,6 +2002,7 @@ function openSermonEditor(prefill){
           publish_time: pubTime.value || '06:00',
           passage: passage.value,
           hymn: hymn.value,
+          hymn_url: hymnUrl.value,
           verse: verse.value,
           intro_text: intro.value,
           message: msg.value,
