@@ -1845,7 +1845,7 @@ function renderSermon(){
 
   // 교인들의 묵상
   if (s){
-    const list = h('div', { class:'card', style:'margin-top:1rem;padding:.9rem 1.15rem' });
+    const list = h('div', { id:'sermon-comments', class:'card', style:'margin-top:1rem;padding:.9rem 1.15rem' });
     const head = h('div', { class:'section-title', style:'margin:.3rem 0 .1rem' },
       h('h2', {}, '교인들의 묵상', h('span', { class:'count-badge', text:String(s.comment_count) })),
     );
@@ -2832,10 +2832,23 @@ function renderComposer(){
   const send = h('button', { class:'send', type:'button', 'aria-label':'묵상 남기기', on:{ click: () => submitSermonComment(input) } }, icon('send', 20));
   box.append(field, send);
 }
+/* 댓글 버튼 — 맨 위로 올라가지 않고 '교인들의 묵상'(댓글) 자리로 이동합니다.
+   실제 스크롤 컨테이너는 window 이고, 위에 붙은 앱바 높이만큼 빼고 맞춥니다. */
 function focusComposer(){
-  switchTab('sermon');
+  // 이미 말씀 화면이면 다시 그리지 않습니다. switchTab 은 맨 위로 올려 버립니다.
+  if (S.tab !== 'sermon') switchTab('sermon', true);
+  const list = document.getElementById('sermon-comments');
+  if (list){
+    const bar = document.querySelector('#app .appbar');
+    const gap = (bar ? bar.getBoundingClientRect().height : 0) + 10;
+    const top = window.scrollY + list.getBoundingClientRect().top - gap;
+    const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const y = Math.max(0, Math.min(Math.round(top), max));
+    try { window.scrollTo({ top:y, behavior:'smooth' }); }
+    catch (e) { window.scrollTo(0, y); }
+  }
   const inp = document.querySelector('#composer-inner .fieldbox input');
-  if (inp) inp.focus();
+  if (inp) inp.focus({ preventScroll:true });
 }
 async function submitSermonComment(input){
   const body = input.value.trim();
