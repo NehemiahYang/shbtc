@@ -181,6 +181,7 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .section-title h2{font-size:1.02rem;font-weight:800;letter-spacing:-.01em}
 .section-title .link{background:none;border:0;color:var(--ink-soft);font-size:.82rem;font-weight:600;padding:.2rem .1rem}
 .count-badge{display:inline-block;background:var(--line-soft);color:var(--ink-soft);font-size:.72rem;font-weight:800;padding:.1rem .45rem;border-radius:.4rem;margin-left:.35rem;vertical-align:middle}
+.sermon-note{font-size:1rem;line-height:1.55;color:var(--ink-soft);letter-spacing:-.01em;margin:-.15rem 0 .9rem;word-break:keep-all}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:1.25rem;padding:1.15rem 1.15rem;box-shadow:var(--shadow-sm)}
 .page-head{padding-top:1.3rem}
 .page-head h1{font-family:var(--font-display);font-weight:700;font-size:1.72rem;letter-spacing:-.02em}
@@ -1225,6 +1226,7 @@ function renderSermon(){
     }, icon('edit', 16), s ? '말씀 수정' : '말씀 등록'));
   }
   wrap.append(titleRow);
+  wrap.append(h('p', { class:'sermon-note', text:"(본 교회 새벽 예배는 '생명의 삶'의 순서에 따라 진행 됩니다.)" }));
 
   if (!s){
     wrap.append(h('div', { class:'card' },
