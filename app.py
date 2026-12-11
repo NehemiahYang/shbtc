@@ -133,8 +133,13 @@ CREATE TABLE IF NOT EXISTS sermons(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   date TEXT UNIQUE NOT NULL,
   reference TEXT DEFAULT '',
+  passage TEXT DEFAULT '',
+  hymn TEXT DEFAULT '',
   verse TEXT DEFAULT '',
+  intro_text TEXT DEFAULT '',
   message TEXT DEFAULT '',
+  prayer_text TEXT DEFAULT '',
+  closing_text TEXT DEFAULT '',
   author_id INTEGER,
   created_at TEXT NOT NULL,
   grace_seed INTEGER DEFAULT 0,
@@ -438,8 +443,10 @@ def ensure_db():
     con = get_db()
     con.executescript(SCHEMA)
     cols = {r["name"] for r in con.execute("PRAGMA table_info(sermons)").fetchall()}
-    if "publish_at" not in cols:
-        con.execute("ALTER TABLE sermons ADD COLUMN publish_at TEXT DEFAULT ''")
+    # 예전 DB에는 없던 칸을 채웁니다. passage 는 기존 reference 와 같은 뜻으로 함께 씁니다.
+    for col in ("publish_at", "passage", "hymn", "intro_text", "prayer_text", "closing_text"):
+        if col not in cols:
+            con.execute("ALTER TABLE sermons ADD COLUMN %s TEXT DEFAULT ''" % col)
     pcols = {r["name"] for r in con.execute("PRAGMA table_info(posts)").fetchall()}
     if "image_id" not in pcols:
         con.execute("ALTER TABLE posts ADD COLUMN image_id TEXT DEFAULT ''")
@@ -575,6 +582,14 @@ def published_sermon_row(con):
     ).fetchone()
 
 
+def sermon_field(row, key):
+    """예전 스키마로 만든 row 에도 안전하게 값를 읽니다."""
+    try:
+        return row[key] or ""
+    except (IndexError, KeyError):
+        return ""
+
+
 def sermon_payload(con, viewer=None):
     s = published_sermon_row(con)
     if not s:
@@ -595,13 +610,19 @@ def sermon_payload(con, viewer=None):
         "SELECT COUNT(DISTINCT author_id) c FROM comments WHERE target='sermon' AND target_id=? AND created_at>=?",
         (s["id"], day_start),
     ).fetchone()["c"]
+    passage = sermon_field(s, "passage") or (s["reference"] or "")
     return {
         "id": s["id"],
         "date": s["date"],
         "is_today": s["date"] == today_str(),
-        "reference": s["reference"] or "",
+        "reference": s["reference"] or passage,
+        "passage": passage,
+        "hymn": sermon_field(s, "hymn"),
         "verse": s["verse"] or "",
+        "intro_text": sermon_field(s, "intro_text"),
         "message": s["message"] or "",
+        "prayer_text": sermon_field(s, "prayer_text"),
+        "closing_text": sermon_field(s, "closing_text"),
         "author": s["author_name"] or "담임목사",
         "author_position": s["author_position"] or "담임목사",
         "author_initial": (s["author_name"] or "양")[:1],
@@ -880,28 +901,35 @@ def api_post_sermon():
     if u["role"] != "pastor":
         return jsonify(ok=False, code="forbidden", message="담임목사님만 말씀을 등록할 수 있습니다."), 403
     d_ = body_json()
-    reference = (d_.get("reference") or "").strip()[:60]
+    # 새 구조(5개 영역). 예전 클라이언트가 보내는 reference 도 passage 로 받아 줍니다.
+    passage = (d_.get("passage") or d_.get("reference") or "").strip()[:120]
+    hymn = (d_.get("hymn") or "").strip()[:120]
     verse = (d_.get("verse") or "").strip()[:300]
-    message = (d_.get("message") or "").strip()[:1000]
+    intro_text = (d_.get("intro_text") or "").strip()[:4000]
+    message = (d_.get("message") or "").strip()[:8000]
+    prayer_text = (d_.get("prayer_text") or "").strip()[:4000]
+    closing_text = (d_.get("closing_text") or "").strip()[:2000]
     date = (d_.get("date") or today_str()).strip()
     publish_time = (d_.get("publish_time") or "06:00").strip()
     if not re.match(r"^\d{4}-\d{2}-\d{2}$", date):
         return jsonify(ok=False, code="bad_date", message="발행 날짜 형식을 확인해 주세요."), 400
     if not re.match(r"^\d{2}:\d{2}$", publish_time):
         return jsonify(ok=False, code="bad_time", message="발행 시간 형식을 확인해 주세요."), 400
-    if not verse:
-        return jsonify(ok=False, code="bad_verse", message="오늘의 말씀 구절을 적어 주세요."), 400
+    if not (passage or verse or message):
+        return jsonify(ok=False, code="bad_content", message="본문이나 묵상 글을 적어 주세요."), 400
     publish_at = f"{date}T{publish_time}"
     row = con.execute("SELECT id FROM sermons WHERE date=?", (date,)).fetchone()
     if row:
         con.execute(
-            "UPDATE sermons SET reference=?, verse=?, message=?, publish_at=?, author_id=? WHERE id=?",
-            (reference, verse, message, publish_at, u["id"], row["id"]),
+            "UPDATE sermons SET reference=?, passage=?, hymn=?, verse=?, intro_text=?, message=?,"
+            " prayer_text=?, closing_text=?, publish_at=?, author_id=? WHERE id=?",
+            (passage, passage, hymn, verse, intro_text, message, prayer_text, closing_text, publish_at, u["id"], row["id"]),
         )
     else:
         con.execute(
-            "INSERT INTO sermons(date,reference,verse,message,publish_at,author_id,created_at) VALUES(?,?,?,?,?,?,?)",
-            (date, reference, verse, message, publish_at, u["id"], iso()),
+            "INSERT INTO sermons(date,reference,passage,hymn,verse,intro_text,message,prayer_text,closing_text,"
+            " publish_at,author_id,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            (date, passage, passage, hymn, verse, intro_text, message, prayer_text, closing_text, publish_at, u["id"], iso()),
         )
     con.commit()
     is_scheduled = publish_at > now_kst_str() or date > today_str()
@@ -920,7 +948,8 @@ def api_sermon_schedule():
     cur_kst = now_kst_str()
     today = today_str()
     rows = con.execute(
-        "SELECT id, date, publish_at, reference, verse, message FROM sermons ORDER BY date DESC LIMIT 90"
+        "SELECT id, date, publish_at, reference, passage, hymn, verse, intro_text, message, prayer_text, closing_text"
+        " FROM sermons ORDER BY date DESC LIMIT 90"
     ).fetchall()
     items = []
     for r in rows:
@@ -933,9 +962,14 @@ def api_sermon_schedule():
             "publish_time": ptime,
             "publish_at": pat,
             "published": published,
-            "reference": r["reference"] or "",
+            "reference": r["reference"] or r["passage"] or "",
+            "passage": r["passage"] or r["reference"] or "",
+            "hymn": r["hymn"] or "",
             "verse": r["verse"] or "",
+            "intro_text": r["intro_text"] or "",
             "message": r["message"] or "",
+            "prayer_text": r["prayer_text"] or "",
+            "closing_text": r["closing_text"] or "",
         })
     return jsonify(ok=True, data={"items": items})
 
