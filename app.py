@@ -887,7 +887,6 @@ def api_me():
     # 매일 방문 달란트 (하루 한 번)
     award(con, u["id"], "visit", dedupe="visit:%d:%s" % (u["id"], today_str()))
     con.commit()
-    sermon = sermon_payload(con)
     my = viewer_state(con, u, "")
     return jsonify(
         ok=True,
