@@ -4,6 +4,8 @@
 
 - 데이터는 DATA_DIR(없으면 현재 디렉터리) 안의 church.sqlite3 에 저장합니다.
 - 모든 공개 데이터는 /api/load 로, 사람별 데이터는 토큰 인증을 거친 라우트로 나갑니다.
+- 비로그인 방문자(guest)는 브라우저마다 하나씩 발급되는 익명 키(X-Guest 헤더·shbtc_guest 쿠키)로
+  은혜/아멘·기도요청 반응의 중복을 막습니다. 댓글과 교인 게시판은 로그인한 교인만 씁니다.
 - 비밀 값은 코드가 아니라 환경변수로만 받습니다 (공개 저장소에 값을 두지 않습니다).
     PASTOR_INIT_PASSWORD : 담임목사 계정의 첫 비밀번호. 없으면 알려진 기본 비밀번호를 만들지 않습니다.
     PASTOR_SIGNUP_CODE   : 담임목사 회원가입 확인 코드. 없으면 담임목사 가입을 막습니다.
@@ -190,6 +192,20 @@ CREATE TABLE IF NOT EXISTS prayers(
   created_at TEXT NOT NULL,
   PRIMARY KEY(post_id, user_id)
 );
+CREATE TABLE IF NOT EXISTS guest_reactions(
+  sermon_id INTEGER NOT NULL,
+  guest_key TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY(sermon_id, guest_key, kind)
+);
+CREATE TABLE IF NOT EXISTS post_reacts(
+  post_id INTEGER NOT NULL,
+  actor TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY(post_id, actor, kind)
+);
 CREATE TABLE IF NOT EXISTS talents(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL,
@@ -200,6 +216,7 @@ CREATE TABLE IF NOT EXISTS talents(
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_comments_target ON comments(target, target_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_post_reacts_post ON post_reacts(post_id, kind);
 CREATE INDEX IF NOT EXISTS idx_posts_board ON posts(board, created_at);
 CREATE INDEX IF NOT EXISTS idx_talents_user ON talents(user_id, created_at);
 """
@@ -454,6 +471,16 @@ def ensure_db():
     pcols = {r["name"] for r in con.execute("PRAGMA table_info(posts)").fetchall()}
     if "image_id" not in pcols:
         con.execute("ALTER TABLE posts ADD COLUMN image_id TEXT DEFAULT ''")
+    # 비로그인 방문자가 남긴 글·댓글: 적은 이름(없으면 익명)과 중복 방지용 guest 키
+    if "guest_name" not in pcols:
+        con.execute("ALTER TABLE posts ADD COLUMN guest_name TEXT DEFAULT ''")
+    if "guest_key" not in pcols:
+        con.execute("ALTER TABLE posts ADD COLUMN guest_key TEXT DEFAULT ''")
+    ccols = {r["name"] for r in con.execute("PRAGMA table_info(comments)").fetchall()}
+    if "guest_name" not in ccols:
+        con.execute("ALTER TABLE comments ADD COLUMN guest_name TEXT DEFAULT ''")
+    if "guest_key" not in ccols:
+        con.execute("ALTER TABLE comments ADD COLUMN guest_key TEXT DEFAULT ''")
     con.commit()
     seed(con)
 
@@ -499,6 +526,100 @@ def require_user(con):
     if not u:
         return None, (jsonify(ok=False, code="unauthorized", message="로그인이 필요합니다."), 401)
     return u, None
+
+
+# ---------------------------------------------------------------- guest helpers
+#
+# 로그인하지 않은 방문자도 말씀 읽기·반응·묵상 댓글·기도요청 글쓰기를 할 수 있습니다.
+# 같은 사람이 두 번 누르지 않도록 브라우저마다 익명 키를 하나 두고, 그 키로 반응을 기억합니다.
+# 키는 페이지가 만든 X-Guest 헤더를 먼저 쓰고, 없으면 서버가 쿠키(shbtc_guest)로 하나 발급합니다.
+
+GUEST_KEY_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+GUEST_COOKIE = "shbtc_guest"
+
+
+def guest_key(create=False):
+    for raw in (request.headers.get("X-Guest"), request.cookies.get(GUEST_COOKIE)):
+        k = (raw or "").strip()
+        if GUEST_KEY_RE.match(k):
+            return k
+    if not create:
+        return ""
+    k = secrets.token_urlsafe(18)
+    g.new_guest = k
+    return k
+
+
+def actor_ref(u):
+    """post_reacts 에 쓰는 사람 구분값: 회원은 u:12, 비로그인은 g:키."""
+    if u:
+        return "u:%d" % u["id"]
+    k = guest_key(create=True)
+    return ("g:" + k) if k else ""
+
+
+def viewer_state(con, u, gk):
+    """지금 보고 있는 사람이 이미 누른 반응 (은혜·아멘·기도할게요·공감이 돼요)."""
+    my = {"grace": [], "amen": [], "prayed": [], "sympathy": []}
+    s = published_sermon_row(con)
+    if s:
+        if u:
+            rows = con.execute(
+                "SELECT kind FROM reactions WHERE sermon_id=? AND user_id=?", (s["id"], u["id"])
+            ).fetchall()
+        elif gk:
+            rows = con.execute(
+                "SELECT kind FROM guest_reactions WHERE sermon_id=? AND guest_key=?", (s["id"], gk)
+            ).fetchall()
+        else:
+            rows = []
+        for r in rows:
+            if r["kind"] in ("grace", "amen"):
+                my[r["kind"]].append(s["id"])
+    if u:
+        # 회원의 '기도할게요'는 기존 prayers 표에, '공감이 돼요'는 post_reacts 에 있습니다.
+        for r in con.execute("SELECT post_id FROM prayers WHERE user_id=?", (u["id"],)):
+            my["prayed"].append(r["post_id"])
+        actor = "u:%d" % u["id"]
+    else:
+        actor = ("g:" + gk) if gk else ""
+    if actor:
+        for r in con.execute("SELECT post_id, kind FROM post_reacts WHERE actor=?", (actor,)):
+            if r["kind"] == "pray":
+                if r["post_id"] not in my["prayed"]:
+                    my["prayed"].append(r["post_id"])
+            elif r["kind"] == "sympathy":
+                my["sympathy"].append(r["post_id"])
+    return my
+
+
+def pray_count(con, post_id, seed=0):
+    n = con.execute("SELECT COUNT(*) c FROM prayers WHERE post_id=?", (post_id,)).fetchone()["c"]
+    n += con.execute(
+        "SELECT COUNT(*) c FROM post_reacts WHERE post_id=? AND kind='pray'", (post_id,)
+    ).fetchone()["c"]
+    return n + (seed or 0)
+
+
+def sympathy_count(con, post_id):
+    return con.execute(
+        "SELECT COUNT(*) c FROM post_reacts WHERE post_id=? AND kind='sympathy'", (post_id,)
+    ).fetchone()["c"]
+
+
+def guest_recent(con, table, gk, minutes=60):
+    since = iso(now() - datetime.timedelta(minutes=minutes))
+    return con.execute(
+        "SELECT COUNT(*) c FROM %s WHERE guest_key=? AND created_at>=?" % table, (gk, since)
+    ).fetchone()["c"]
+
+
+@app.after_request
+def _keep_guest_cookie(resp):
+    k = g.pop("new_guest", None)
+    if k:
+        resp.set_cookie(GUEST_COOKIE, k, max_age=400 * 24 * 3600, samesite="Lax", httponly=True)
+    return resp
 
 
 # ---------------------------------------------------------------- talents
@@ -560,14 +681,17 @@ def comment_payload(con, target, target_id, limit=None):
     rows = con.execute(q, (target, target_id)).fetchall()
     out = []
     for r in rows:
+        keys = r.keys()
+        guest_name = (r["guest_name"] or "") if "guest_name" in keys else ""
         out.append(
             {
                 "id": r["id"],
-                "name": r["name"] or "교인",
+                "name": r["name"] or guest_name or "익명",
                 "position": r["position"] or "",
                 "is_pastor": bool(r["is_pastor"]) or (r["role"] == "pastor"),
                 "body": r["body"],
                 "time": r["created_at"],
+                "guest": not bool(r["author_id"]),
             }
         )
     if limit:
@@ -600,10 +724,18 @@ def sermon_payload(con, viewer=None):
         return None
     grace = con.execute(
         "SELECT COUNT(*) c FROM reactions WHERE sermon_id=? AND kind='grace'", (s["id"],)
-    ).fetchone()["c"] + (s["grace_seed"] or 0)
+    ).fetchone()["c"]
+    grace += con.execute(
+        "SELECT COUNT(*) c FROM guest_reactions WHERE sermon_id=? AND kind='grace'", (s["id"],)
+    ).fetchone()["c"]
+    grace += s["grace_seed"] or 0
     amen = con.execute(
         "SELECT COUNT(*) c FROM reactions WHERE sermon_id=? AND kind='amen'", (s["id"],)
-    ).fetchone()["c"] + (s["amen_seed"] or 0)
+    ).fetchone()["c"]
+    amen += con.execute(
+        "SELECT COUNT(*) c FROM guest_reactions WHERE sermon_id=? AND kind='amen'", (s["id"],)
+    ).fetchone()["c"]
+    amen += s["amen_seed"] or 0
     comments = comment_payload(con, "sermon", s["id"])
     day_start = quote_day_start_utc()
     meditating = con.execute(
@@ -642,22 +774,30 @@ def sermon_payload(con, viewer=None):
 
 def post_payload(con, r, with_comments=2, reveal=None):
     comments = comment_payload(con, "post", r["id"])
-    pray = con.execute("SELECT COUNT(*) c FROM prayers WHERE post_id=?", (r["id"],)).fetchone()["c"]
-    pray += r["pray_seed"] or 0
+    pray = pray_count(con, r["id"], r["pray_seed"] or 0)
+    keys = r.keys()
     out = {
         "id": r["id"],
         "board": r["board"],
         "category": r["category"] or "",
         "title": r["title"] or "",
         "body": r["body"],
-        "image_url": ("api/image/" + r["image_id"]) if ("image_id" in r.keys() and r["image_id"]) else "",
+        "image_url": ("api/image/" + r["image_id"]) if ("image_id" in keys and r["image_id"]) else "",
         "time": r["created_at"],
         "comment_count": len(comments),
         "comments": comments[-with_comments:] if with_comments else [],
         "pray_count": pray,
+        "sympathy_count": sympathy_count(con, r["id"]),
     }
     if r["board"] == "anon":
-        out["anon"] = "익명%d" % (r["anon_no"] or 0) if r["anon_no"] else "익명"
+        guest_name = (r["guest_name"] or "") if "guest_name" in keys else ""
+        if guest_name:
+            out["anon"] = guest_name
+        elif r["anon_no"]:
+            out["anon"] = "익명%d" % r["anon_no"]
+        else:
+            out["anon"] = "익명"
+        out["guest_name"] = guest_name
         out["name"] = ""
         out["position"] = ""
         if reveal is not None:
@@ -670,16 +810,21 @@ def post_payload(con, r, with_comments=2, reveal=None):
 
 def build_public():
     con = get_db()
+    u = current_user(con)
+    gk = guest_key()
     sermon = sermon_payload(con)
 
     base_q = (
         "SELECT p.*, u.name AS name, u.position AS position, u.anon_no AS anon_no"
         " FROM posts p LEFT JOIN users u ON u.id = p.author_id"
     )
-    community = [
-        post_payload(con, r)
-        for r in con.execute(base_q + " WHERE p.board='community' ORDER BY p.created_at DESC, p.id DESC LIMIT 30")
-    ]
+    # 교인 게시판 글은 로그인한 교인에게만 내려보냅니다.
+    community = []
+    if u:
+        community = [
+            post_payload(con, r)
+            for r in con.execute(base_q + " WHERE p.board='community' ORDER BY p.created_at DESC, p.id DESC LIMIT 30")
+        ]
     anon_rows = con.execute(base_q + " WHERE p.board='anon' ORDER BY p.created_at DESC, p.id DESC LIMIT 30").fetchall()
     anon = [post_payload(con, r) for r in anon_rows]
 
@@ -690,12 +835,16 @@ def build_public():
         "church": CHURCH,
         "sermon": sermon,
         "community": community,
+        "posts": community,
+        "community_locked": not bool(u),
+        "logged_in": bool(u),
         "anon": anon,
         "anon_counts": {
             "all": con.execute("SELECT COUNT(*) c FROM posts WHERE board='anon'").fetchone()["c"],
             "confession": count_anon("confession"),
             "prayer": count_anon("prayer"),
         },
+        "my": viewer_state(con, u, gk),
         "talent_rules": TALENT_RULES,
     }
 
@@ -722,19 +871,24 @@ def api_device():
 @app.get("/api/me")
 def api_me():
     con = get_db()
-    u, err = require_user(con)
-    if err:
-        return err
+    u = current_user(con)
+    if not u:
+        # 비로그인 방문자에게도 401 대신 "아직 로그인하지 않음"을 알려 줍니다.
+        return jsonify(
+            ok=True,
+            data={
+                "user": None,
+                "guest": True,
+                "talents": {"total": 0, "week": 0, "today": 0, "history": []},
+                "my": viewer_state(con, None, guest_key()),
+                "today": today_str(),
+            },
+        )
     # 매일 방문 달란트 (하루 한 번)
     award(con, u["id"], "visit", dedupe="visit:%d:%s" % (u["id"], today_str()))
     con.commit()
     sermon = sermon_payload(con)
-    my = {"grace": [], "amen": [], "prayed": []}
-    if sermon:
-        for r in con.execute("SELECT kind FROM reactions WHERE sermon_id=? AND user_id=?", (sermon["id"], u["id"])):
-            my[r["kind"]].append(sermon["id"])
-    for r in con.execute("SELECT post_id FROM prayers WHERE user_id=?", (u["id"],)):
-        my["prayed"].append(r["post_id"])
+    my = viewer_state(con, u, "")
     return jsonify(
         ok=True,
         data={
@@ -1221,9 +1375,7 @@ def api_sermon_delete():
 @app.post("/api/sermon/react")
 def api_react():
     con = get_db()
-    u, err = require_user(con)
-    if err:
-        return err
+    u = current_user(con)
     d_ = body_json()
     kind = d_.get("kind")
     if kind not in ("grace", "amen"):
@@ -1231,52 +1383,86 @@ def api_react():
     s = published_sermon_row(con)
     if not s:
         return jsonify(ok=False, code="no_sermon", message="오늘의 말씀이 아직 없습니다."), 404
+    if u:
+        row = con.execute(
+            "SELECT 1 FROM reactions WHERE sermon_id=? AND user_id=? AND kind=?", (s["id"], u["id"], kind)
+        ).fetchone()
+        if row:
+            con.execute("DELETE FROM reactions WHERE sermon_id=? AND user_id=? AND kind=?", (s["id"], u["id"], kind))
+            on = False
+            gained = 0
+        else:
+            con.execute(
+                "INSERT INTO reactions(sermon_id,user_id,kind,created_at) VALUES(?,?,?,?)", (s["id"], u["id"], kind, iso())
+            )
+            on = True
+            gained = award(con, u["id"], "medit", dedupe="medit:%d:%d" % (u["id"], s["id"]))
+        con.commit()
+        return jsonify(ok=True, data={"on": on, "award": gained})
+
+    # 비로그인 방문자: 브라우저마다 하나인 guest 키로 중복을 막습니다. 달란트는 없습니다.
+    gk = guest_key(create=True)
+    if not gk:
+        return jsonify(ok=False, code="no_guest_key", message="이 브라우저에서 반응을 남길 수 없습니다."), 400
     row = con.execute(
-        "SELECT 1 FROM reactions WHERE sermon_id=? AND user_id=? AND kind=?", (s["id"], u["id"], kind)
+        "SELECT 1 FROM guest_reactions WHERE sermon_id=? AND guest_key=? AND kind=?", (s["id"], gk, kind)
     ).fetchone()
     if row:
-        con.execute("DELETE FROM reactions WHERE sermon_id=? AND user_id=? AND kind=?", (s["id"], u["id"], kind))
+        con.execute(
+            "DELETE FROM guest_reactions WHERE sermon_id=? AND guest_key=? AND kind=?", (s["id"], gk, kind)
+        )
         on = False
-        gained = 0
     else:
         con.execute(
-            "INSERT INTO reactions(sermon_id,user_id,kind,created_at) VALUES(?,?,?,?)", (s["id"], u["id"], kind, iso())
+            "INSERT INTO guest_reactions(sermon_id,guest_key,kind,created_at) VALUES(?,?,?,?)",
+            (s["id"], gk, kind, iso()),
         )
         on = True
-        gained = award(con, u["id"], "medit", dedupe="medit:%d:%d" % (u["id"], s["id"]))
     con.commit()
-    return jsonify(ok=True, data={"on": on, "award": gained})
+    return jsonify(ok=True, data={"on": on, "award": 0})
 
 
 @app.post("/api/sermon/comment")
 def api_sermon_comment():
     con = get_db()
-    u, err = require_user(con)
-    if err:
-        return err
+    u = current_user(con)
     d_ = body_json()
     body = (d_.get("body") or "").strip()[:500]
+    name = (d_.get("name") or "").strip()[:20]
     if not body:
         return jsonify(ok=False, code="empty", message="묵상 나눔을 적어 주세요."), 400
     s = published_sermon_row(con)
     if not s:
         return jsonify(ok=False, code="no_sermon", message="오늘의 말씀이 아직 없습니다."), 404
-    is_pastor = 1 if u["role"] == "pastor" else 0
+    if u:
+        is_pastor = 1 if u["role"] == "pastor" else 0
+        con.execute(
+            "INSERT INTO comments(target,target_id,author_id,body,is_pastor,created_at) VALUES(?,?,?,?,?,?)",
+            ("sermon", s["id"], u["id"], body, is_pastor, iso()),
+        )
+        gained = award(con, u["id"], "comment", cap_per_day=5)
+        con.commit()
+        return jsonify(ok=True, data={"award": gained})
+
+    # 비로그인 방문자: 이름은 선택 사항이고 비우면 '익명'으로 보입니다.
+    gk = guest_key(create=True)
+    if gk and guest_recent(con, "comments", gk) >= 30:
+        return jsonify(ok=False, code="too_many", message="잠시 뒤에 다시 남겨 주세요."), 429
     con.execute(
-        "INSERT INTO comments(target,target_id,author_id,body,is_pastor,created_at) VALUES(?,?,?,?,?,?)",
-        ("sermon", s["id"], u["id"], body, is_pastor, iso()),
+        "INSERT INTO comments(target,target_id,author_id,guest_name,guest_key,body,is_pastor,created_at)"
+        " VALUES(?,?,?,?,?,?,?,?)",
+        ("sermon", s["id"], None, name, gk, body, 0, iso()),
     )
-    gained = award(con, u["id"], "comment", cap_per_day=5)
     con.commit()
-    return jsonify(ok=True, data={"award": gained})
+    return jsonify(ok=True, data={"award": 0})
 
 
 @app.post("/api/sermon/share")
 def api_sermon_share():
     con = get_db()
-    u, err = require_user(con)
-    if err:
-        return err
+    u = current_user(con)
+    if not u:
+        return jsonify(ok=True, data={"award": 0})
     gained = award(con, u["id"], "share", dedupe="share:%d:%s" % (u["id"], today_str()))
     con.commit()
     return jsonify(ok=True, data={"award": gained})
@@ -1285,9 +1471,9 @@ def api_sermon_share():
 @app.post("/api/invite")
 def api_invite():
     con = get_db()
-    u, err = require_user(con)
-    if err:
-        return err
+    u = current_user(con)
+    if not u:
+        return jsonify(ok=True, data={"award": 0})
     gained = award(con, u["id"], "invite", dedupe="invite:%d:%s" % (u["id"], today_str()))
     con.commit()
     return jsonify(ok=True, data={"award": gained})
@@ -1314,26 +1500,32 @@ def api_get_image(img_id):
 @app.post("/api/board/post")
 def api_board_post():
     con = get_db()
-    u, err = require_user(con)
-    if err:
-        return err
+    u = current_user(con)
     d_ = body_json()
     board = d_.get("board")
     if board not in ("community", "anon"):
         return jsonify(ok=False, code="bad_board", message="게시판을 선택해 주세요."), 400
+    # 교인 게시판은 로그인한 교인만 읽고 쓸 수 있습니다. (기도요청·질문있어요는 비로그인도 가능)
+    if board == "community" and not u:
+        return jsonify(ok=False, code="unauthorized", message="교인 게시판은 로그인 후 이용할 수 있습니다."), 401
     category = d_.get("category") if board == "anon" else ""
     if board == "anon" and category not in ("confession", "prayer"):
         category = "confession"
     title = (d_.get("title") or "").strip()[:80]
     body = (d_.get("body") or "").strip()[:2000]
+    name = (d_.get("name") or "").strip()[:20]
     if board == "community" and not title:
         return jsonify(ok=False, code="bad_title", message="글 제목을 적어 주세요."), 400
     if not body:
         return jsonify(ok=False, code="empty", message="내용을 적어 주세요."), 400
 
+    gk = "" if u else guest_key(create=True)
+    if not u and gk and guest_recent(con, "posts", gk) >= 10:
+        return jsonify(ok=False, code="too_many", message="잠시 뒤에 다시 올려 주세요."), 429
+
     image_id = ""
     img_data = (d_.get("image_data") or "").strip()
-    if img_data:
+    if img_data and u:
         m = re.match(r"^data:(image/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$", img_data)
         if not m:
             return jsonify(ok=False, code="bad_image", message="지원하지 않는 이미지 형식입니다."), 400
@@ -1351,12 +1543,13 @@ def api_board_post():
         )
 
     cur = con.execute(
-        "INSERT INTO posts(board,category,author_id,title,body,image_id,created_at) VALUES(?,?,?,?,?,?,?)",
-        (board, category, u["id"], title, body, image_id, iso()),
+        "INSERT INTO posts(board,category,author_id,guest_name,guest_key,title,body,image_id,created_at)"
+        " VALUES(?,?,?,?,?,?,?,?,?)",
+        (board, category, u["id"] if u else None, "" if u else name, gk, title, body, image_id, iso()),
     )
-    gained = award(con, u["id"], "post", cap_per_day=3)
+    gained = award(con, u["id"], "post", cap_per_day=3) if u else 0
     con.commit()
-    return jsonify(ok=True, data={"id": cur.lastrowid, "award": gained})
+    return jsonify(ok=True, data={"id": cur.lastrowid, "award": gained, "guest": not bool(u)})
 
 
 @app.post("/api/board/comment")
@@ -1386,27 +1579,50 @@ def api_board_comment():
 
 
 @app.post("/api/board/pray")
-def api_board_pray():
+@app.post("/api/board/react")
+def api_board_react():
+    """기도할게요(kind=pray) · 공감이 돼요(kind=sympathy) 반응. 로그인 없이도 누를 수 있습니다."""
     con = get_db()
-    u, err = require_user(con)
-    if err:
-        return err
+    u = current_user(con)
     d_ = body_json()
+    kind = (d_.get("kind") or "pray").strip()
+    if kind not in ("pray", "sympathy"):
+        return jsonify(ok=False, code="bad_kind", message="반응을 선택해 주세요."), 400
     try:
         post_id = int(d_.get("post_id"))
     except Exception:
         return jsonify(ok=False, code="bad_post", message="글을 찾지 못했습니다."), 400
     if not con.execute("SELECT 1 FROM posts WHERE id=?", (post_id,)).fetchone():
         return jsonify(ok=False, code="bad_post", message="글을 찾지 못했습니다."), 404
-    row = con.execute("SELECT 1 FROM prayers WHERE post_id=? AND user_id=?", (post_id, u["id"])).fetchone()
+
+    if kind == "pray" and u:
+        # 로그인한 교인의 '기도할게요'는 기존 prayers 표를 그대로 썩니다.
+        row = con.execute("SELECT 1 FROM prayers WHERE post_id=? AND user_id=?", (post_id, u["id"])).fetchone()
+        if row:
+            con.execute("DELETE FROM prayers WHERE post_id=? AND user_id=?", (post_id, u["id"]))
+            on = False
+        else:
+            con.execute("INSERT INTO prayers(post_id,user_id,created_at) VALUES(?,?,?)", (post_id, u["id"], iso()))
+            on = True
+        con.commit()
+        return jsonify(ok=True, data={"on": on, "kind": kind})
+
+    actor = actor_ref(u)
+    if not actor:
+        return jsonify(ok=False, code="no_guest_key", message="이 브라우저에서 반응을 남길 수 없습니다."), 400
+    row = con.execute(
+        "SELECT 1 FROM post_reacts WHERE post_id=? AND actor=? AND kind=?", (post_id, actor, kind)
+    ).fetchone()
     if row:
-        con.execute("DELETE FROM prayers WHERE post_id=? AND user_id=?", (post_id, u["id"]))
+        con.execute("DELETE FROM post_reacts WHERE post_id=? AND actor=? AND kind=?", (post_id, actor, kind))
         on = False
     else:
-        con.execute("INSERT INTO prayers(post_id,user_id,created_at) VALUES(?,?,?)", (post_id, u["id"], iso()))
+        con.execute(
+            "INSERT INTO post_reacts(post_id,actor,kind,created_at) VALUES(?,?,?,?)", (post_id, actor, kind, iso())
+        )
         on = True
     con.commit()
-    return jsonify(ok=True, data={"on": on})
+    return jsonify(ok=True, data={"on": on, "kind": kind})
 
 
 @app.get("/api/post")
@@ -1424,12 +1640,17 @@ def api_post_detail():
     if not r:
         return jsonify(ok=False, code="not_found", message="글을 찾지 못했습니다."), 404
     u = current_user(con)
+    # 교인 게시판 글은 로그인한 교인만 읽을 수 있습니다.
+    if r["board"] == "community" and not u:
+        return jsonify(ok=False, code="unauthorized", message="교인 게시판은 로그인 후 볼 수 있습니다."), 401
     reveal = None
     if u and u["role"] == "pastor":
         reveal = r["name"] or ""
     data = post_payload(con, r, with_comments=0, reveal=reveal)
     data["comments"] = comment_payload(con, "post", pid)
-    data["prayed"] = bool(u and con.execute("SELECT 1 FROM prayers WHERE post_id=? AND user_id=?", (pid, u["id"])).fetchone())
+    mine = viewer_state(con, u, guest_key())
+    data["prayed"] = pid in mine["prayed"]
+    data["sympathy"] = pid in mine["sympathy"]
     return jsonify(ok=True, data=data)
 
 

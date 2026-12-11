@@ -158,7 +158,9 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .pill-talent svg{color:var(--gold)}
 .pill-gear{display:inline-flex;align-items:center;gap:.3rem;background:var(--olive-soft);border:1px solid var(--olive-line);color:var(--olive-deep);
   font-weight:700;font-size:.82rem;padding:.45rem .6rem;border-radius:999px;white-space:nowrap}
-@media (max-width:430px){ .appbar .lbl{display:none} }
+.pill-login{display:inline-flex;align-items:center;gap:.3rem;background:var(--olive);border:1px solid var(--olive);color:#fff;
+  font-weight:800;font-size:.82rem;padding:.45rem .7rem;border-radius:999px;white-space:nowrap;box-shadow:0 6px 14px rgba(59,122,87,.22)}
+@media (max-width:430px){ .appbar .lbl{display:none} .appbar .pill-login .lbl{display:inline} }
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--paper);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabbar .inner{max-width:var(--shell);margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
 .tabbar button{border:0;background:none;padding:.6rem 0 .55rem;display:flex;flex-direction:column;align-items:center;gap:.24rem;
@@ -306,6 +308,25 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .composer .gain{font-size:.72rem;font-weight:800;color:var(--gold);white-space:nowrap}
 .composer .send{width:2.75rem;height:2.75rem;border-radius:.8rem;border:0;background:var(--olive);color:#fff;display:grid;place-items:center;flex:none}
 .with-composer{padding-bottom:calc(4.9rem + 4.2rem + env(safe-area-inset-bottom))!important}
+.composer .inner.guest{flex-wrap:wrap;gap:.3rem}
+.composer .cname{flex:0 0 100%;border:0;border-bottom:1px dashed var(--line);background:transparent;font-size:.82rem;
+  font-weight:700;padding:.1rem 0 .3rem;outline:none;color:var(--ink-soft)}
+.composer .cname::placeholder{color:var(--ink-faint);font-weight:600}
+.composer .guest-hint{flex:0 0 auto;font-size:.7rem;font-weight:700;color:var(--ink-faint);white-space:nowrap}
+
+/* 로그인 안내 카드 (비로그인 방문자가 교인 게시판·내 달란트를 누를 때) */
+.login-card{text-align:center;padding:1.5rem 1.15rem 1.35rem}
+.login-card .lock{width:3.4rem;height:3.4rem;border-radius:1.1rem;background:var(--olive-soft);border:1px solid var(--olive-line);
+  color:var(--olive-deep);display:grid;place-items:center;margin:0 auto .85rem}
+.login-card h2{font-size:1.12rem;font-weight:800;letter-spacing:-.01em}
+.login-card p{font-size:.92rem;line-height:1.66;color:var(--ink-soft);margin-top:.45rem;word-break:keep-all}
+.login-card .btn{margin-top:.9rem}
+.login-card .btn + .btn{margin-top:.5rem}
+.login-note{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;background:var(--paper);border:1px solid var(--line);
+  border-radius:1rem;padding:.85rem .95rem;margin-top:.8rem;color:var(--ink-soft);font-size:.88rem;font-weight:700}
+.login-note svg{flex:none;color:var(--olive)}
+.login-note .grow{flex:1;min-width:0}
+.login-note .btn{width:auto;min-height:2.6rem;padding:.4rem .85rem;font-size:.84rem;border-radius:.75rem}
 
 /* board */
 .post{display:block;width:100%;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:1.15rem;padding:1rem 1.05rem;box-shadow:var(--shadow-sm)}
@@ -321,6 +342,8 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .pray{display:inline-flex;align-items:center;gap:.35rem;border:1.5px solid var(--olive-line);background:var(--olive-soft);color:var(--olive-deep);
   border-radius:999px;padding:.45rem .8rem;font-size:.84rem;font-weight:800;min-height:2.7rem}
 .pray[aria-pressed="true"]{background:var(--olive);border-color:var(--olive);color:#fff}
+.pray.sympathy{border-color:var(--gold-line);background:var(--gold-soft);color:var(--gold)}
+.pray.sympathy[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#fff}
 .post-actions{display:flex;align-items:center;gap:.4rem;margin-top:.7rem;flex-wrap:wrap}
 .mini{display:inline-flex;align-items:center;gap:.3rem;border:0;background:transparent;color:var(--ink-soft);font-size:.8rem;font-weight:700;padding:.45rem .2rem;min-height:2.4rem}
 .mini svg{color:var(--ink-faint)}
@@ -426,12 +449,13 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
   <div class="wrap">
     <div class="brand-row">
       <div class="brand"><div class="mark" data-mark></div><div><span class="brand-name">성현벧엘교회</span></div></div>
+      <button class="icon-btn" type="button" id="auth-close" aria-label="닫기"><span data-icon="close"></span></button>
     </div>
 
     <!-- login -->
     <section id="view-login" class="auth-view">
       <h1 class="page-title">로그인</h1>
-      <p class="page-sub">본 서비스는 가입 후 이용해 주세요.</p>
+      <p class="page-sub">교인 로그인 · 회원가입</p>
       <form class="form" id="form-login" novalidate>
         <label class="field"><span>아이디</span>
           <div class="input-wrap"><span data-icon="person"></span><input id="login-id" type="text" placeholder="휴대폰 번호 또는 교인 아이디" autocomplete="username" autocapitalize="off" spellcheck="false"></div>
@@ -449,7 +473,7 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
         <button class="btn soft" id="go-find">아이디 찾기</button>
         <button class="btn soft" id="go-reset">비밀번호 찾기 · 재설정</button>
       </div>
-      <div class="notice"><span data-icon="shield"></span><div><strong>성현벧엘교회 새벽 말씀 묵상에 오신 분들을 환영합니다.</strong><p>처음이시면 회원가입 후 이용해 주세요.</p></div></div>
+      <div class="notice"><span data-icon="shield"></span><div><strong>로그인 없이도 새벽 말씀과 기도요청을 보실 수 있습니다.</strong><p>로그인하시면 교인 게시판과 달란트 적립을 이용하실 수 있습니다.</p></div></div>
       <p class="auth-foot">서울 관악구 구암5길 6 · 성현벧엘교회</p>
     </section>
 
@@ -515,6 +539,7 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
       <div class="brand"><div class="mark sm" data-mark></div></div>
       <div class="grow"><span class="brand-name" style="font-size:1.02rem">성현벧엘교회</span></div>
       <button class="pill-talent" id="pill-talent" aria-label="내 달란트"><span data-icon="coin"></span><span id="pill-talent-num">0</span><span class="lbl"> 달란트</span></button>
+      <button class="pill-login" id="pill-login" aria-label="로그인" hidden><span data-icon="person"></span><span class="lbl">로그인</span></button>
       <button class="pill-gear" id="open-settings" aria-label="글씨 크기 설정"><span data-icon="gear"></span><span class="lbl">글씨크기</span></button>
     </div>
   </header>
@@ -560,6 +585,7 @@ const ICON_PATHS = {
   coin: ['M12 3.5c4.4 0 7 1.9 7 4.3S16.4 12 12 12 5 10.2 5 7.8 7.6 3.5 12 3.5z', 'M5 7.8v8.4c0 2.4 3.1 4.3 7 4.3s7-1.9 7-4.3V7.8'],
   gear: ['M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z', 'M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z'],
   back: ['M15 4.5 7.5 12l7.5 7.5'],
+  close: ['M6 5.5 18.5 18', 'M18 5.5 5.5 18'],
   chevron: ['M9 5.5 15.5 12 9 18.5'],
   copy: ['M9 9h9.5v11.5H9z', 'M6.5 15H5a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1H14a1 1 0 0 1 1 1V6'],
   share: ['M12 15.5V4.2', 'M8 7.8 12 4l4 3.8', 'M5 13.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-5.5'],
@@ -632,7 +658,7 @@ function h(tag, props, ...kids){
 /* ---------- state ---------- */
 const S = {
   token:'', user:null, me:null, data:null, tab:'sermon',
-  anonFilter:'all', font:1, theme:'auto', device:'',
+  anonFilter:'all', font:1, theme:'auto', device:'', guest:'',
   booted:false, busy:false,
 };
 
@@ -642,6 +668,18 @@ const store = {
   del(k){ try{ localStorage.removeItem(k); }catch(e){} },
 };
 function dkey(name){ return 'shbtc.' + name + '.' + (S.device || 'local'); }
+
+/* 비로그인 방문자 익명 키 — 이 브라우저에서 누른 은혜·아멘·기도 반응을 기억하는 데 쓴다. */
+function ensureGuestKey(){
+  let k = store.get('shbtc.guest') || '';
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(k)){
+    k = '';
+    try{ if (window.crypto && crypto.randomUUID) k = crypto.randomUUID().replace(/-/g, ''); }catch(e){}
+    if (!k) k = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+    store.set('shbtc.guest', k);
+  }
+  return k;
+}
 
 /* ---------- time helpers (KST) ---------- */
 const TIME_FMT = new Intl.DateTimeFormat('ko-KR', { timeZone:'Asia/Seoul', hour:'numeric', minute:'2-digit', hour12:true });
@@ -684,6 +722,7 @@ async function api(path, opts){
     cache: 'no-store',
   };
   if (S.token) init.headers['X-Token'] = S.token;
+  if (S.guest) init.headers['X-Guest'] = S.guest;
   if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
   try{
     const res = await fetch('api/' + path, init);
@@ -848,22 +887,24 @@ async function boot(){
 
   // 저장된 로그인
   S.token = store.get(dkey('token')) || '';
+  S.guest = ensureGuestKey();
 
   const minDelay = 1500 - (Date.now() - started);
   setTimeout(async () => {
-    let ok = false;
+    // 로그인한 적이 있으면 토큰을 확인하고, 없거나 만료됐으면 비로그인 방문자로 엽니다.
     if (S.token){
       const me = await api('me');
-      if (me.ok){ S.me = me.data; S.user = me.data.user; ok = true; }
-      else { S.token = ''; store.del(dkey('token')); }
+      if (me.ok && me.data && me.data.user){
+        S.me = me.data; S.user = me.data.user;
+      } else {
+        S.token = ''; store.del(dkey('token'));
+      }
     }
-    if (!ok){
-      const remembered = store.get(dkey('uid'));
-      if (remembered){ document.getElementById('login-id').value = remembered; document.getElementById('login-remember').checked = true; }
-      showAuth();
-    } else {
-      await showApp();
+    if (!S.data){
+      const j = await api('refresh');
+      if (j.ok) S.data = j.data;
     }
+    await showApp();
     finishSplash();
   }, Math.max(0, minDelay));
 }
@@ -874,12 +915,29 @@ function finishSplash(){
   setTimeout(() => { sp.hidden = true; }, 480);
 }
 
-function showAuth(){
+function showAuth(view){
   document.getElementById('app').hidden = true;
   document.getElementById('auth').hidden = false;
   document.body.style.overflow = '';
-  authView('login');
+  const remembered = store.get(dkey('uid'));
+  if (remembered){
+    const el = document.getElementById('login-id');
+    if (el && !el.value) el.value = remembered;
+    document.getElementById('login-remember').checked = true;
+  }
+  window.scrollTo(0,0);
+  authView(view || 'login');
 }
+
+/* 앱 안에서 로그인·회원가입을 열 때 */
+function openAuth(view){
+  closeAllScreens(); closeSheet();
+  showAuth(view || 'login');
+}
+
+document.getElementById('auth-close').addEventListener('click', () => {
+  showApp();
+});
 
 function authView(name){
   ['login','signup','find','reset'].forEach(v => {
@@ -896,8 +954,19 @@ async function showApp(){
     const j = await api('refresh');
     if (j.ok) S.data = j.data;
   }
+  updateHeaderAuth();
   renderAll();
   switchTab(S.tab, true);
+}
+
+/* 상단 헤더: 로그인한 교인은 달란트+설정, 비로그인 방문자는 로그인+설정 */
+function updateHeaderAuth(){
+  const talent = document.getElementById('pill-talent');
+  const login = document.getElementById('pill-login');
+  const signedIn = !!(S.user && S.token);
+  talent.hidden = !signedIn;
+  login.hidden = signedIn;
+  if (signedIn) updateTalentPill();
 }
 
 /* =======================================================================
@@ -1028,6 +1097,7 @@ document.getElementById('tabbar').addEventListener('click', (e) => {
   if (b) switchTab(b.dataset.tab);
 });
 document.getElementById('pill-talent').addEventListener('click', () => switchTab('talents'));
+document.getElementById('pill-login').addEventListener('click', () => openAuth('login'));
 document.getElementById('open-settings').addEventListener('click', openSettings);
 
 function switchTab(name, silent){
@@ -1061,7 +1131,7 @@ async function refreshBoth(){
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && S.token && S.user && S.booted){
+  if (document.visibilityState === 'visible' && S.booted){
     refreshBoth();
   }
 });
@@ -1072,11 +1142,35 @@ function updateTalentPill(){
 }
 
 function renderAll(){
-  updateTalentPill();
+  updateHeaderAuth();
   renderSermon();
   renderCommunity();
   renderAnon();
   renderTalents();
+}
+
+/* 지금 보고 있는 사람이 이미 누른 반응 */
+function myState(){
+  const d = (S.data && S.data.my) || (S.me && S.me.my) || {};
+  return { grace:d.grace || [], amen:d.amen || [], prayed:d.prayed || [], sympathy:d.sympathy || [] };
+}
+
+/* 로그인 안내 카드 — 교인 게시판·내 달란트를 비로그인 상태로 누를 때 */
+function loginCard(title, sub, desc){
+  const wrap = h('div', { class:'page-head' });
+  wrap.append(h('h1', { text: title }), h('p', { class:'sub', text: sub }));
+  const card = h('div', { class:'card login-card', style:'margin-top:1.1rem' });
+  const lock = h('div', { class:'lock' }); lock.append(icon('lock', 28));
+  card.append(lock,
+    h('h2', { text:'로그인이 필요합니다' }),
+    h('p', { text: desc }),
+    h('button', { class:'btn primary', type:'button', on:{ click: () => openAuth('login') } }, '로그인'),
+    h('button', { class:'btn ghost', type:'button', on:{ click: () => openAuth('signup') } }, '회원가입'),
+  );
+  wrap.append(card);
+  wrap.append(h('p', { text:'로그인 없이도 새벽 말씀과 기도요청 · 질문있어요는 보실 수 있습니다.', style:'text-align:center;color:var(--ink-faint);font-size:.82rem;font-weight:600;margin-top:1rem;line-height:1.6' }));
+  wrap.append(h('div', { style:'height:1.4rem' }));
+  return wrap;
 }
 
 function initialOf(name){ return (name || '교').trim().slice(0,1); }
@@ -1634,7 +1728,7 @@ function sermonCard(s){
   acts.append(h('button', { class:'btn soft', type:'button', on:{ click: () => shareSermon(s) } }, icon('share', 18), '말씀 공유하기'));
   card.append(acts);
 
-  const my = (S.me && S.me.my) || { grace:[], amen:[] };
+  const my = myState();
   const reacts = h('div', { class:'reacts' });
   const graceOn = (my.grace || []).includes(s.id);
   const amenOn = (my.amen || []).includes(s.id);
@@ -1674,15 +1768,25 @@ function commentNode(c, compact){
 function renderComposer(){
   const box = document.getElementById('composer-inner');
   box.textContent = '';
+  const guest = !(S.user && S.token);
+  box.classList.toggle('guest', guest);
+  if (guest){
+    const name = h('input', {
+      class:'cname', type:'text', maxlength:20, id:'cname',
+      placeholder:'이름 (선택 · 비우면 익명)', 'aria-label':'이름 (선택)', autocomplete:'name',
+    });
+    box.append(name);
+  }
   const input = h('input', { type:'text', placeholder:'오늘 말씀에 대한 묵상을 나눠 주세요', 'aria-label':'묵상 나누기' });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submitSermonComment(input); });
-  const field = h('div', { class:'fieldbox' }, input, h('span', { class:'gain', text:'+10 달란트' }));
+  const field = h('div', { class:'fieldbox' }, input,
+    guest ? null : h('span', { class:'gain', text:'+10 달란트' }));
   const send = h('button', { class:'send', type:'button', 'aria-label':'묵상 남기기', on:{ click: () => submitSermonComment(input) } }, icon('send', 20));
   box.append(field, send);
 }
 function focusComposer(){
   switchTab('sermon');
-  const inp = document.querySelector('#composer-inner input');
+  const inp = document.querySelector('#composer-inner .fieldbox input');
   if (inp) inp.focus();
 }
 async function submitSermonComment(input){
@@ -1690,19 +1794,24 @@ async function submitSermonComment(input){
   if (!body){ toast('묵상을 적어 주세요'); input.focus(); return; }
   if (S.busy) return;
   S.busy = true;
-  const j = await api('sermon/comment', { method:'POST', body:{ body } });
+  const nameEl = document.getElementById('cname');
+  const payload = { body };
+  if (nameEl && nameEl.value.trim()) payload.name = nameEl.value.trim();
+  const j = await api('sermon/comment', { method:'POST', body: payload });
   S.busy = false;
   if (!j.ok){ toast(j.message || '남기지 못했습니다'); return; }
   input.value = '';
   input.blur();
   await refreshBoth();
-  toastAward(j.data.award);
+  if (j.data.award) toastAward(j.data.award);
+  else toast('묵상을 남겼습니다');
 }
 async function react(kind){
   const j = await api('sermon/react', { method:'POST', body:{ kind } });
   if (!j.ok){ toast(j.message || '반응을 남기지 못했습니다'); return; }
   await refreshBoth();
-  toastAward(j.data.award);
+  if (j.data.award) toastAward(j.data.award);
+  else toast(j.data.on ? '마음을 담아 표시했습니다' : '표시를 취소했습니다');
 }
 async function copyVerse(s){
   const text = sermonPlainText(s);
@@ -2032,6 +2141,11 @@ function openSermonEditor(prefill){
 function renderCommunity(){
   const pane = document.getElementById('tab-community');
   pane.textContent = '';
+  if (!(S.user && S.token)){
+    pane.append(loginCard('교인 게시판', '함께 나누고 서로를 세우는 공간입니다',
+      '교인 게시판은 로그인한 교인만 볼 수 있습니다. 로그인하시면 글을 읽고 쓰실 수 있습니다.'));
+    return;
+  }
   const data = S.data || {};
   pane.append(h('div', { class:'page-head' },
     h('h1', { text:'교인 게시판' }),
@@ -2087,10 +2201,14 @@ function renderAnon(){
   const pane = document.getElementById('tab-anon');
   pane.textContent = '';
   const data = S.data || {};
+  const guest = !(S.user && S.token);
   pane.append(h('div', { class:'page-head' },
     h('h1', { text:'기도요청 · 질문있어요' }),
     h('p', { class:'sub', text:'마음을 나누는 익명 기도 · 질문 소통 공간' }),
   ));
+
+  // 비로그인 방문자: 이름(비우면 익명) + 글쓰기 + 올리기를 바로
+  if (guest) pane.append(guestPrayerForm());
 
   const counts = data.anon_counts || { all:0, confession:0, prayer:0 };
   const chips = h('div', { class:'chips' });
@@ -2103,7 +2221,9 @@ function renderAnon(){
   pane.append(chips);
 
   const notice = h('div', { class:'static-note' });
-  notice.append(icon('lock', 16), h('span', { text:'글쓴이는 익명으로 표시됩니다. 담임목사님은 모든 글을 읽고 기도합니다.' }));
+  notice.append(icon('lock', 16), h('span', { text: guest
+    ? '이름을 비우면 익명으로 표시됩니다. 담임목사님은 모든 글을 읽고 기도합니다.'
+    : '글쓴이는 익명으로 표시됩니다. 담임목사님은 모든 글을 읽고 기도합니다.' }));
   pane.append(notice);
 
   const list = h('div', { class:'board-grid', style:'margin-top:.9rem' });
@@ -2112,11 +2232,47 @@ function renderAnon(){
   posts.forEach(p => list.append(anonCard(p)));
   pane.append(list);
 
-  pane.append(h('div', { class:'write-row' },
-    h('button', { class:'btn primary', type:'button', on:{ click: () => openCompose('anon') } },
-      icon('mask', 18), '익명으로 글쓰기', h('span', { class:'gain', text:'+20 달란트', style:'color:#fff;opacity:.85;font-size:.78rem' })),
-  ));
+  if (!guest){
+    pane.append(h('div', { class:'write-row' },
+      h('button', { class:'btn primary', type:'button', on:{ click: () => openCompose('anon') } },
+        icon('mask', 18), '익명으로 글쓰기', h('span', { class:'gain', text:'+20 달란트', style:'color:#fff;opacity:.85;font-size:.78rem' })),
+    ));
+  }
   pane.append(h('div', { style:'height:1.4rem' }));
+}
+
+/* 비로그인 방문자의 기도요청 글쓰기 카드 */
+function guestPrayerForm(){
+  const card = h('div', { class:'card', style:'margin-top:1.1rem' });
+  card.append(h('div', { class:'section-title', style:'margin:0 0 .5rem' }, h('h2', { text:'기도요청 · 질문 남기기' })));
+  const name = h('input', { type:'text', maxlength:20, placeholder:'이름 (선택 · 비우면 익명)', 'aria-label':'이름 (선택)', autocomplete:'name',
+    style:'width:100%;border:1.5px solid var(--line);border-radius:.8rem;background:var(--paper);padding:.75rem .85rem;font-size:.94rem;outline:none;margin-bottom:.5rem' });
+  let category = 'confession';
+  const seg = h('div', { class:'seg', style:'margin-bottom:.55rem' });
+  const b1 = h('button', { type:'button', text:'기도요청', 'aria-pressed':'true' });
+  const b2 = h('button', { type:'button', text:'질문있어요', 'aria-pressed':'false' });
+  b1.addEventListener('click', () => { category = 'confession'; b1.setAttribute('aria-pressed','true'); b2.setAttribute('aria-pressed','false'); });
+  b2.addEventListener('click', () => { category = 'prayer'; b2.setAttribute('aria-pressed','true'); b1.setAttribute('aria-pressed','false'); });
+  seg.append(b1, b2);
+  const body = h('textarea', { rows:3, placeholder:'마음에 있는 이야기를 적어 주세요', 'aria-label':'기도제목 내용', style:'min-height:5rem' });
+  const msg = h('div', { class:'form-msg' });
+  const submit = h('button', { class:'btn primary', type:'button', style:'margin-top:.75rem' }, icon('send', 18), '올리기');
+  submit.addEventListener('click', async () => {
+    msg.textContent = ''; msg.className = 'form-msg';
+    if (!body.value.trim()){ msg.textContent = '내용을 적어 주세요.'; return; }
+    submit.disabled = true;
+    const payload = { board:'anon', category, body: body.value };
+    if (name.value.trim()) payload.name = name.value.trim();
+    const j = await api('board/post', { method:'POST', body: payload });
+    submit.disabled = false;
+    if (!j.ok){ msg.textContent = j.message || '올리지 못했습니다.'; return; }
+    body.value = '';
+    await refreshBoth();
+    toast('기도요청을 올렸습니다');
+  });
+  card.append(name, seg, body, msg, submit,
+    h('p', { class:'field-hint', text:'로그인 없이도 올릴 수 있습니다. 이름을 비우면 익명으로 표시됩니다.' }));
+  return card;
 }
 
 function anonCard(p){
@@ -2135,22 +2291,34 @@ function anonCard(p){
   // 담임목사님 답변 · 교인 댓글
   (p.comments || []).forEach(c => card.append(commentNode(c, true)));
 
+  const my = myState();
   const acts = h('div', { class:'post-actions' });
   acts.append(h('button', { class:'mini', type:'button', on:{ click: (e) => { e.stopPropagation(); copyAnon(p); } } }, icon('copy', 16), '복사'));
   acts.append(h('button', { class:'mini', type:'button', on:{ click: (e) => { e.stopPropagation(); shareAnon(p); } } }, icon('share', 16), '공유'));
   acts.append(h('button', { class:'mini', type:'button', on:{ click: (e) => { e.stopPropagation(); openPost(p.id); } } }, icon('chat', 16), '댓글 ' + p.comment_count));
-  const prayed = ((S.me && S.me.my && S.me.my.prayed) || []).includes(p.id);
+  const prayed = (my.prayed || []).includes(p.id);
+  const sympathized = (my.sympathy || []).includes(p.id);
   acts.append(h('button', {
     class:'pray', type:'button', 'aria-pressed':String(prayed),
     on:{ click: (e) => { e.stopPropagation(); prayFor(p.id); } },
-  }, icon('hands', 17), '함께 기도 ' + p.pray_count));
+  }, icon('hands', 17), '기도할게요 ' + p.pray_count));
+  acts.append(h('button', {
+    class:'pray sympathy', type:'button', 'aria-pressed':String(sympathized),
+    on:{ click: (e) => { e.stopPropagation(); sympathize(p.id); } },
+  }, icon('heart', 17), '공감이 돼요 ' + (p.sympathy_count || 0)));
   card.append(acts);
   card.style.marginTop = '.7rem';
   return card;
 }
 
+async function sympathize(id){
+  const j = await api('board/react', { method:'POST', body:{ post_id:id, kind:'sympathy' } });
+  if (!j.ok){ toast(j.message || '다시 시도해 주세요'); return; }
+  await refreshBoth();
+  toast(j.data.on ? '공감을 표했습니다' : '공감을 취소했습니다');
+}
 async function prayFor(id){
-  const j = await api('board/pray', { method:'POST', body:{ post_id:id } });
+  const j = await api('board/react', { method:'POST', body:{ post_id:id, kind:'pray' } });
   if (!j.ok){ toast(j.message || '다시 시도해 주세요'); return; }
   await refreshBoth();
   toast(j.data.on ? '함께 기도로 동참했습니다' : '함께 기도를 취소했습니다');
@@ -2176,6 +2344,11 @@ async function shareAnon(p){
 function renderTalents(){
   const pane = document.getElementById('tab-talents');
   pane.textContent = '';
+  if (!(S.user && S.token)){
+    pane.append(loginCard('내 달란트', '말씀과 나눔으로 쌓이는 달란트',
+      '달란트는 로그인한 교인에게 쌓입니다. 로그인하시면 적립 내역과 상품 교환 안내를 보실 수 있습니다.'));
+    return;
+  }
   const t = (S.me && S.me.talents) || { total:0, week:0, history:[] };
   const rules = (S.data && S.data.talent_rules) || [];
 
@@ -2239,10 +2412,10 @@ function confirmLogout(){
 }
 async function doLogout(){
   await api('auth/logout', { method:'POST' });
-  S.token = ''; S.user = null; S.me = null;
+  S.token = ''; S.user = null; S.me = null; S.data = null;
   store.del(dkey('token'));
   closeAllScreens(); closeSheet();
-  showAuth();
+  showAuth('login');
   toast('로그아웃되었습니다');
 }
 
@@ -2415,6 +2588,9 @@ async function openPost(id){
   const body = h('div', { class:'screen-body wrap' });
   if (!j.ok){
     body.append(h('div', { class:'empty', text: j.message || '글을 불러오지 못했습니다.' }));
+    if (j.code === 'unauthorized'){
+      body.append(h('button', { class:'btn primary', style:'margin-top:.6rem', type:'button', on:{ click: () => { closeScreen(node); openAuth('login'); } } }, '로그인'));
+    }
     node.append(body); return;
   }
 
@@ -2447,7 +2623,9 @@ async function openPost(id){
   acts.append(h('button', { class:'mini', type:'button', on:{ click: () => sharePost(p) } }, icon('share', 16), '공유'));
   if (isAnon){
     acts.append(h('button', { class:'pray', type:'button', 'aria-pressed':String(!!p.prayed), on:{ click: () => prayAndReload(id) } },
-      icon('hands', 17), '함께 기도 ' + p.pray_count));
+      icon('hands', 17), '기도할게요 ' + p.pray_count));
+    acts.append(h('button', { class:'pray sympathy', type:'button', 'aria-pressed':String(!!p.sympathy), on:{ click: () => sympathizeAndReload(id) } },
+      icon('heart', 17), '공감이 돼요 ' + (p.sympathy_count || 0)));
   }
   card.append(acts);
   body.append(card);
@@ -2460,7 +2638,14 @@ async function openPost(id){
   (p.comments || []).forEach(c => cmtCard.append(commentNode(c, true)));
   body.append(cmtCard);
 
-  // 댓글 쓰기
+  // 댓글 쓰기 — 댓글은 로그인한 교인만 쓸 수 있습니다.
+  if (!(S.user && S.token)){
+    body.append(h('div', { class:'login-note' }, icon('lock', 16),
+      h('span', { class:'grow', text:'로그인 후 댓글을 남길 수 있습니다' }),
+      h('button', { class:'btn primary', type:'button', on:{ click: () => { closeScreen(node); openAuth('login'); } } }, '로그인')));
+    node.append(body);
+    return;
+  }
   const input = h('input', { type:'text', placeholder: S.user && S.user.is_pastor ? '담임목사님 답변을 남겨 주세요' : '댓글을 남겨 주세요', 'aria-label':'댓글' });
   const sendBtn = h('button', { class:'send', type:'button', 'aria-label':'댓글 남기기' }, icon('send', 20));
   const submitComment = async () => {
@@ -2471,7 +2656,8 @@ async function openPost(id){
     await refreshBoth();
     closeScreen(node);
     openPost(id);            // 새 댓글이 보이도록 다시 그림
-    toastAward(r.data.award);
+    if (r.data.award) toastAward(r.data.award);
+    else toast('댓글을 남겼습니다');
   };
   sendBtn.addEventListener('click', submitComment);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submitComment(); });
@@ -2481,7 +2667,14 @@ async function openPost(id){
 }
 
 async function prayAndReload(id){
-  const j = await api('board/pray', { method:'POST', body:{ post_id:id } });
+  const j = await api('board/react', { method:'POST', body:{ post_id:id, kind:'pray' } });
+  if (!j.ok){ toast(j.message || '다시 시도해 주세요'); return; }
+  await refreshBoth();
+  closeAllScreens();
+  openPost(id);
+}
+async function sympathizeAndReload(id){
+  const j = await api('board/react', { method:'POST', body:{ post_id:id, kind:'sympathy' } });
   if (!j.ok){ toast(j.message || '다시 시도해 주세요'); return; }
   await refreshBoth();
   closeAllScreens();
@@ -2553,6 +2746,23 @@ function openSettings(){
       seg.append(b);
     });
     body.append(seg);
+
+    // 비로그인 방문자: 교인 로그인 안내만 보여 주고 끝냅니다.
+    if (!(S.user && S.token)){
+      body.append(h('div', { class:'section-title' }, h('h2', { text:'교인 로그인' })));
+      const lc = h('div', { class:'card login-card' });
+      const lock = h('div', { class:'lock' }); lock.append(icon('lock', 26));
+      lc.append(lock,
+        h('h2', { text:'로그인 · 회원가입' }),
+        h('p', { text:'로그인하시면 교인 게시판 열람·글쓰기와 달란트 적립을 이용하실 수 있습니다.' }),
+        h('button', { class:'btn primary', type:'button', on:{ click: () => { closeScreen(node); openAuth('login'); } } }, '로그인'),
+        h('button', { class:'btn ghost', type:'button', on:{ click: () => { closeScreen(node); openAuth('signup'); } } }, '회원가입'),
+      );
+      body.append(lc);
+      body.append(h('p', { text:'성현벧엘교회 앱 v1.0.0 · 서울 관악구 구암5길 6', style:'text-align:center;color:var(--ink-faint);font-size:.76rem;margin:1.6rem 0 0' }));
+      node.append(body);
+      return;
+    }
 
     // 초대
     body.append(h('div', { class:'section-title' }, h('h2', { text:'앱 공유 · 초대' })));
