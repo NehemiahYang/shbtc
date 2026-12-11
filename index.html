@@ -1765,6 +1765,13 @@ function commentNode(c, compact){
   return row;
 }
 
+/* 비로그인 방문자가 적은 이름 — 다음 글·댓글에도 그대로 보여 줌 (이 기기에만 저장) */
+let guestName = store.get('shbtc.guest.name') || '';
+function rememberGuestName(v){
+  guestName = (v || '').trim().slice(0, 20);
+  if (guestName) store.set('shbtc.guest.name', guestName);
+}
+
 function renderComposer(){
   const box = document.getElementById('composer-inner');
   box.textContent = '';
@@ -1775,6 +1782,8 @@ function renderComposer(){
       class:'cname', type:'text', maxlength:20, id:'cname',
       placeholder:'이름 (선택 · 비우면 익명)', 'aria-label':'이름 (선택)', autocomplete:'name',
     });
+    name.value = guestName;
+    name.addEventListener('input', () => { guestName = name.value.slice(0,20); });
     box.append(name);
   }
   const input = h('input', { type:'text', placeholder:'오늘 말씀에 대한 묵상을 나눠 주세요', 'aria-label':'묵상 나누기' });
@@ -1796,7 +1805,10 @@ async function submitSermonComment(input){
   S.busy = true;
   const nameEl = document.getElementById('cname');
   const payload = { body };
-  if (nameEl && nameEl.value.trim()) payload.name = nameEl.value.trim();
+  if (nameEl){
+    rememberGuestName(nameEl.value);
+    if (guestName) payload.name = guestName;
+  }
   const j = await api('sermon/comment', { method:'POST', body: payload });
   S.busy = false;
   if (!j.ok){ toast(j.message || '남기지 못했습니다'); return; }
@@ -2247,6 +2259,8 @@ function guestPrayerForm(){
   card.append(h('div', { class:'section-title', style:'margin:0 0 .5rem' }, h('h2', { text:'기도요청 · 질문 남기기' })));
   const name = h('input', { type:'text', maxlength:20, placeholder:'이름 (선택 · 비우면 익명)', 'aria-label':'이름 (선택)', autocomplete:'name',
     style:'width:100%;border:1.5px solid var(--line);border-radius:.8rem;background:var(--paper);padding:.75rem .85rem;font-size:.94rem;outline:none;margin-bottom:.5rem' });
+  name.value = guestName;
+  name.addEventListener('input', () => { guestName = name.value.slice(0,20); });
   let category = 'confession';
   const seg = h('div', { class:'seg', style:'margin-bottom:.55rem' });
   const b1 = h('button', { type:'button', text:'기도요청', 'aria-pressed':'true' });
@@ -2262,7 +2276,8 @@ function guestPrayerForm(){
     if (!body.value.trim()){ msg.textContent = '내용을 적어 주세요.'; return; }
     submit.disabled = true;
     const payload = { board:'anon', category, body: body.value };
-    if (name.value.trim()) payload.name = name.value.trim();
+    rememberGuestName(name.value);
+    if (guestName) payload.name = guestName;
     const j = await api('board/post', { method:'POST', body: payload });
     submit.disabled = false;
     if (!j.ok){ msg.textContent = j.message || '올리지 못했습니다.'; return; }
