@@ -1085,7 +1085,8 @@ const I18N = {
   '{0} · 말씀과 나눔으로 쌓이는 달란트': '{0} · Talents earned through the Word and sharing',
   '달란트는 로그인한 교인에게 쌓입니다. 로그인하시면 적립 내역과 상품 교환 안내를 보실 수 있습니다.': 'Talents are collected by signed-in members. Sign in to see your history and gift exchange info.',
   '이번 주 +{0}': 'This week +{0}',
-  '달란트를 모으셔서 교회에서 상품으로 교환 하세요.\n문의: 070-4035-9158': 'Collect Talents and redeem them for gifts at church.\nInquiry: 070-4035-9158',
+  '달란트를 모으셔서 교회에서 상품으로 교환 하세요.\n문의: ': 'Collect Talents and redeem them for gifts at church.\nInquiries: ',
+  '성현벧엘교회 카카오채널': 'Sung Hyun Bethel Church Kakao Channel',
   '달란트 적립 내역': 'Talent history',
   '아직 적립 내역이 없습니다.': 'No Talents yet.',
   '달란트 적립 기준': 'How to earn Talents',
@@ -3488,7 +3489,13 @@ function renderTalents(){
   row.append(coin, h('div', {}, h('div', { class:'total-num' }, String(num(t.total)), h('small', { text:'달란트' }))));
   row.append(h('span', { class:'week-pill', text: T('이번 주 +{0}', [num(t.week)]) }));
   card.append(row);
-  card.append(h('p', { text:'달란트를 모으셔서 교회에서 상품으로 교환 하세요.\n문의: 070-4035-9158', style:'font-size:.8rem;color:var(--ink-soft);margin-top:.7rem;white-space:pre-line;line-height:1.5' }));
+  card.append(h('p', { style:'font-size:.8rem;color:var(--ink-soft);margin-top:.7rem;white-space:pre-line;line-height:1.5;overflow-wrap:anywhere' },
+    '달란트를 모으셔서 교회에서 상품으로 교환 하세요.\n문의: ',
+    h('a', { href:'https://pf.kakao.com/_xlhvvn/chat', target:'_blank', rel:'noopener noreferrer',
+      style:'color:var(--olive-deep);text-decoration:underline;text-underline-offset:2px;word-break:break-all;overflow-wrap:anywhere',
+      text:'https://pf.kakao.com/_xlhvvn/chat' }),
+    ' / ',
+    '성현벧엘교회 카카오채널'));
   pane.append(card);
 
   // 적립 내역
