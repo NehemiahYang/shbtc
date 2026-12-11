@@ -427,6 +427,8 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .toast.gold{background:#8A5A12}
 
+/* 아주 좁은 화면(320px)에서 큰 글씨를 골라도 '문구 복사하기' 버튼 글자가 어절 중간에서 잘리지 않도록 세로로 */
+@media (max-width:360px){ .sermon-actions{grid-template-columns:1fr} }
 @media (min-width:760px){
   html[data-wide] .sermon .verse{font-size:1.7rem}
   html[data-wide] .board-grid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
