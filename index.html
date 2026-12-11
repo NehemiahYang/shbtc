@@ -297,6 +297,9 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .react svg{flex:none}
 .static-note{display:flex;align-items:center;gap:.5rem;background:var(--olive-soft);border:1px solid var(--olive-line);color:var(--olive-deep);
   border-radius:.9rem;padding:.65rem .85rem;font-size:.84rem;font-weight:600;margin-top:.8rem}
+.static-note.multi{align-items:flex-start;line-height:1.55}
+.static-note.multi>svg{flex:none;margin-top:.12rem}
+.static-note .note-text{white-space:pre-line;min-width:0}
 
 /* ---------- 말씀 묵상 카드 (3:4) ---------- */
 .med-card{margin-top:.95rem}
@@ -1073,7 +1076,7 @@ const I18N = {
   '로그인 없이도 올릴 수 있습니다. 이름을 비우면 익명으로 표시됩니다.': 'You can post without signing in. Leave the name blank to stay anonymous.',
   '익명으로 올리기': 'Post anonymously',
   '나눔 종류': 'Type of sharing',
-  '이름 대신 익명으로 올라갑니다. 담임목사님과 교인들이 함께 읽고 기도합니다.': 'It is posted anonymously. The Senior Pastor and members read and pray together.',
+  '이 곳은 익명성이 보장되는 공간입니다.\n글 작성시 주의를 부탁드리고, 작성하신 글은 담임목사님께서 보시고\n위해서 기도해 주십니다. 그리고 답글이 필요한 경우 작성해 주십니다.': 'This is a space where anonymity is protected.\nPlease write with care; the Senior Pastor reads every post you write\nand prays over it, and he will reply when a reply is needed.',
   '불러오는 중…': 'Loading…',
   '글을 복사했습니다': 'Post copied',
 
@@ -3628,8 +3631,8 @@ function openCompose(board){
       b2.addEventListener('click', () => { category = 'prayer'; b2.setAttribute('aria-pressed','true'); b1.setAttribute('aria-pressed','false'); });
       seg.append(b1, b2);
       form.append(h('div', {}, h('span', { style:'display:block;font-size:.86rem;font-weight:700;color:var(--ink-soft);margin-bottom:.45rem', text:'나눔 종류' }), seg));
-      form.append(h('div', { class:'static-note', style:'margin-top:0' }, icon('lock', 16),
-        h('span', { text:'이름 대신 익명으로 올라갑니다. 담임목사님과 교인들이 함께 읽고 기도합니다.' })));
+      form.append(h('div', { class:'static-note multi', style:'margin-top:0' }, icon('lock', 16),
+        h('span', { class:'note-text', text:'이 곳은 익명성이 보장되는 공간입니다.\n글 작성시 주의를 부탁드리고, 작성하신 글은 담임목사님께서 보시고\n위해서 기도해 주십니다. 그리고 답글이 필요한 경우 작성해 주십니다.' })));
     }
 
     const title = h('input', { type:'text', placeholder:'제목' });
