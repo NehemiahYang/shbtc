@@ -2844,8 +2844,10 @@ function focusComposer(){
     const top = window.scrollY + list.getBoundingClientRect().top - gap;
     const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     const y = Math.max(0, Math.min(Math.round(top), max));
-    try { window.scrollTo({ top:y, behavior:'smooth' }); }
-    catch (e) { window.scrollTo(0, y); }
+    const smooth = ('scrollBehavior' in document.documentElement.style)
+      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (smooth) window.scrollTo({ top:y, behavior:'smooth' });
+    else window.scrollTo(0, y);
   }
   const inp = document.querySelector('#composer-inner .fieldbox input');
   if (inp) inp.focus({ preventScroll:true });
