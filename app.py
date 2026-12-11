@@ -1672,7 +1672,11 @@ def api_church():
 # 미니앱으로 띄울 때는 호스트가 index.html 을 직접 내려 주지만, 실제 서버(Render/Railway 등)에서는
 # Flask 가 화면과 이미지까지 함께 내려 주어야 합니다. api/* 라우트는 그대로 우선 적용됩니다.
 
-STATIC_FILES = {"index.html", "church.jpg", "logo.jpg", "favicon.ico", "manifest.json"}
+STATIC_FILES = {
+    "index.html", "church.jpg", "logo.jpg", "favicon.ico", "manifest.json",
+    # 큰 제목·말씀 본문용 웹폰트(마루 부리). 폰트 CDN이 막힌 환경에서도 같은 모양이 나오도록 직접 내려 줍니다.
+    "fonts/MaruBuri-Regular.woff2", "fonts/MaruBuri-SemiBold.woff2", "fonts/MaruBuri-Bold.woff2",
+}
 
 
 @app.get("/")

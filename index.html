@@ -18,7 +18,15 @@
 <meta property="og:image:height" content="1698">
 <meta property="og:image:alt" content="성현벧엘교회 로고">
 <meta name="twitter:card" content="summary">
+<!-- 웹폰트: 본문·버튼은 Pretendard, 큰 제목·말씀 본문·구절·기도문은 마루 부리 -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://hangeul.pstatic.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
+/* 마루 부리 (네이버 한글한글 아름답게) — fonts/ 폴더의 파일을 먼저 쓰고, 없으면 네이버 CDN에서 받습니다. */
+@font-face{font-family:'Maru Buri';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/MaruBuri-Regular.woff2) format('woff2'),url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Regular.woff2) format('woff2')}
+@font-face{font-family:'Maru Buri';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/MaruBuri-SemiBold.woff2) format('woff2'),url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-SemiBold.woff2) format('woff2')}
+@font-face{font-family:'Maru Buri';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/MaruBuri-Bold.woff2) format('woff2'),url(https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Bold.woff2) format('woff2')}
 :root{
   --cream:#FAF7F2; --paper:#FFFFFF; --paper2:#FFFDF8;
   --ink:#1F2421; --ink-soft:#67716B; --ink-faint:#98A29B;
@@ -27,9 +35,9 @@
   --gold:#D98A2B; --gold-soft:#FBEFD9; --gold-line:#EBCE9E;
   --shadow:0 10px 24px rgba(31,36,33,.07); --shadow-sm:0 2px 8px rgba(31,36,33,.05);
   --shell:480px;
-  --font-sans:Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;
-  --font-serif:Hahmlet,'Nanum Myeongjo',serif;
-  --font-display:'Black Han Sans',Pretendard,sans-serif;
+  --font-sans:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;
+  --font-serif:'Maru Buri','Nanum Myeongjo',serif;
+  --font-display:'Maru Buri','Pretendard Variable',Pretendard,sans-serif;
 }
 html[data-font="2"]{font-size:17.5px}
 html[data-font="3"]{font-size:19.5px}
@@ -74,7 +82,7 @@ svg{display:block}
 .mark.sm{width:1.9rem;height:1.9rem;border-radius:.6rem}
 .mark.logo{background:#fff;overflow:hidden;border:1px solid var(--line)}
 .mark.logo img{width:100%;height:100%;object-fit:contain;display:block}
-.brand-name{font-family:var(--font-display);font-size:1.12rem;letter-spacing:-.02em;font-weight:400;color:var(--ink)}
+.brand-name{font-family:var(--font-display);font-size:1.12rem;letter-spacing:-.02em;font-weight:700;color:var(--ink)}
 .brand-sub{display:block;font-size:.62rem;letter-spacing:.22em;color:var(--ink-faint);font-weight:600}
 
 /* ---------- splash ---------- */
@@ -86,7 +94,7 @@ svg{display:block}
 }
 .splash::before{content:"";position:absolute;inset:auto -20% 30% -20%;height:60%;background:radial-gradient(closest-side,rgba(59,122,87,.12),transparent 70%);filter:blur(6px)}
 .splash .mark{width:3.4rem;height:3.4rem;border-radius:1.1rem;z-index:1}
-.splash h1{font-family:var(--font-display);font-weight:400;font-size:2rem;letter-spacing:-.02em;margin-top:.5rem;z-index:1}
+.splash h1{font-family:var(--font-display);font-weight:700;font-size:2rem;letter-spacing:-.02em;margin-top:.5rem;z-index:1}
 .splash .en{font-size:.6rem;letter-spacing:.34em;color:var(--ink-faint);font-weight:600;z-index:1}
 .splash-photo{position:relative;width:min(15.5rem,58vw);aspect-ratio:4/4.7;margin-top:.9rem;border-radius:1.6rem;overflow:hidden;box-shadow:0 18px 40px rgba(31,36,33,.18);z-index:1;background:linear-gradient(160deg,#DCE6DE,#C9D8CD)}
 .splash-photo img{width:100%;height:100%;object-fit:cover;display:block}
@@ -105,7 +113,7 @@ svg{display:block}
 /* ---------- auth ---------- */
 #auth{padding:calc(env(safe-area-inset-top) + 1.4rem) 0 2.4rem;min-height:100dvh}
 .brand-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.6rem}
-.auth-view .page-title{font-family:var(--font-display);font-weight:400;font-size:1.9rem;letter-spacing:-.02em}
+.auth-view .page-title{font-family:var(--font-display);font-weight:700;font-size:1.9rem;letter-spacing:-.02em}
 .page-sub{color:var(--ink-soft);font-size:.95rem;margin-top:.3rem}
 .form{display:flex;flex-direction:column;gap:1.05rem;margin-top:1.5rem}
 .field{display:block}
@@ -175,7 +183,7 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .count-badge{display:inline-block;background:var(--line-soft);color:var(--ink-soft);font-size:.72rem;font-weight:800;padding:.1rem .45rem;border-radius:.4rem;margin-left:.35rem;vertical-align:middle}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:1.25rem;padding:1.15rem 1.15rem;box-shadow:var(--shadow-sm)}
 .page-head{padding-top:1.3rem}
-.page-head h1{font-family:var(--font-display);font-weight:400;font-size:1.72rem;letter-spacing:-.02em}
+.page-head h1{font-family:var(--font-display);font-weight:700;font-size:1.72rem;letter-spacing:-.02em}
 .page-head .sub{color:var(--ink-soft);font-size:.9rem;margin-top:.25rem}
 .meta-line{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;color:var(--olive-deep);font-size:.82rem;font-weight:700;padding-top:1.1rem}
 .meta-line .dot{width:3px;height:3px;border-radius:50%;background:var(--olive);opacity:.55}
@@ -352,7 +360,7 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .total-card{background:linear-gradient(160deg,var(--paper2),var(--paper));border:1px solid var(--gold-line);border-radius:1.35rem;padding:1.3rem}
 .total-row{display:flex;align-items:center;gap:.85rem}
 .coin{width:3rem;height:3rem;border-radius:50%;background:var(--gold-soft);border:1px solid var(--gold-line);display:grid;place-items:center;color:var(--gold);flex:none}
-.total-num{font-family:var(--font-display);font-weight:400;font-size:2.1rem;line-height:1.1;letter-spacing:-.02em;color:var(--ink)}
+.total-num{font-family:var(--font-display);font-weight:700;font-size:2.1rem;line-height:1.1;letter-spacing:-.02em;color:var(--ink)}
 .total-num small{font-family:var(--font-sans);font-size:.9rem;font-weight:800;margin-left:.35rem;color:var(--ink-soft)}
 .week-pill{margin-left:auto;background:var(--paper);border:1px solid var(--gold-line);color:var(--gold);font-size:.76rem;font-weight:800;padding:.3rem .6rem;border-radius:999px}
 .trow{display:flex;align-items:center;gap:.7rem;padding:.8rem 0;border-bottom:1px solid var(--line-soft)}
@@ -1209,7 +1217,7 @@ function renderSermon(){
   }
 
   const titleRow = h('div', { class:'section-title', style:'margin-bottom:.7rem' },
-    h('h2', { text: '오늘의 새벽 말씀 배달', style:'font-family:var(--font-display);font-weight:400;font-size:1.6rem' }),
+    h('h2', { text: '오늘의 새벽 말씀 배달', style:'font-family:var(--font-display);font-weight:700;font-size:1.6rem' }),
   );
   if (S.user && S.user.is_pastor){
     titleRow.append(h('button', {
