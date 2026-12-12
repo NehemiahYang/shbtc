@@ -2460,17 +2460,23 @@ function renderSundayBulletin(wrap, data, bull){
   const days = Array.isArray(bull.days) ? bull.days : [];
   if (days.length){
     const sec = h('section', { class:'bul-sec' });
+    let built = false;
+    const panel = h('div', { class:'bul-acc-panel' });
+    function ensurePanel(){
+      panel.hidden = !BUL.review;
+      if (!BUL.review || built) return;
+      built = true;
+      panel.append(bulletinWeekCarousel(days));
+    }
     const acc = h('button', {
       class:'bul-acc', type:'button', 'aria-expanded': String(!!BUL.review),
       on:{ click: () => {
         BUL.review = !BUL.review;
         acc.setAttribute('aria-expanded', String(!!BUL.review));
-        panel.hidden = !BUL.review;
+        ensurePanel();
       } },
     }, icon('book', 18), h('span', { class:'grow', text:'이번 주 새벽 말씀 다시보기' }), icon('chevron', 16));
-    const panel = h('div', { class:'bul-acc-panel' });
-    panel.hidden = !BUL.review;
-    if (BUL.review) panel.append(bulletinWeekCarousel(days));
+    ensurePanel();
     sec.append(acc, panel);
     wrap.append(sec);
   }
