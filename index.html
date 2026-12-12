@@ -349,8 +349,8 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .sat-chip.on .md{color:rgba(255,255,255,.86)}
 .sat-chip.empty{opacity:.55}
 .sat-carousel{position:relative;margin-top:.35rem}
-.sat-viewport{overflow:hidden;border-radius:1.3rem;touch-action:pan-y}
-.sat-track{display:flex;align-items:stretch;transition:transform .32s cubic-bezier(.22,.61,.36,1);will-change:transform}
+.sat-viewport{overflow:hidden;border-radius:1.3rem;touch-action:pan-y;transition:height .28s cubic-bezier(.22,.61,.36,1)}
+.sat-track{display:flex;align-items:flex-start;transition:transform .32s cubic-bezier(.22,.61,.36,1);will-change:transform}
 .sat-slide{flex:0 0 100%;min-width:0;display:flex}
 .sat-slide>.card{width:100%}
 .sat-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:2.25rem;height:2.25rem;border-radius:50%;
@@ -360,7 +360,7 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .sat-arrow.next{right:-.45rem}
 .sat-arrow[disabled]{opacity:.32}
 .sat-count{text-align:center;font-size:.72rem;font-weight:800;color:var(--ink-faint);margin-top:.4rem;letter-spacing:.04em}
-.sat-card{padding:1.05rem 1.05rem 1rem}
+.sat-card{padding:1.05rem 1.05rem 1rem;display:flex;flex-direction:column}
 .sat-card-head{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
 .sat-date{background:var(--cream);border:1px solid var(--line);color:var(--olive-deep);border-radius:.55rem;
   padding:.2rem .5rem;font-weight:800;font-size:.78rem;white-space:nowrap}
@@ -377,7 +377,7 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .sat-point strong{display:block;font-size:.92rem;color:var(--ink);line-height:1.4}
 .sat-point p{margin:.25rem 0 0;font-size:.86rem;color:var(--ink-soft);line-height:1.55;word-break:keep-all}
 .sat-more{margin-top:.6rem}
-.sat-empty{padding:2rem 1rem;text-align:center}
+.sat-empty{padding:2rem 1rem;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;min-height:9rem}
 .sat-empty .t{font-weight:800;color:var(--ink-soft);font-size:.95rem;line-height:1.6}
 .sat-empty .s{color:var(--ink-faint);font-size:.82rem;margin-top:.35rem}
 .sat-empty.small{padding:1.2rem .9rem}
@@ -2009,6 +2009,7 @@ function avatarColor(name){
      ③ 주일을 준비하는 기도문 남기기 (아멘 · 함께 기도해요)
    ======================================================================= */
 const SAT = { date:'', open:{} };
+let SAT_FIT = null;
 
 function satWeekday(day){
   return LANG === 'en' ? (day.weekday_en || '') : (day.weekday_ko || '');
@@ -2207,6 +2208,22 @@ function renderSaturday(wrap, data){
     weekBox.append(h('div', { class:'sat-carousel' }, prev, viewport, next));
     weekBox.append(h('div', { class:'sat-count', text: (idx + 1) + ' / ' + days.length }));
     attachSwipe(viewport, track, idx);
+
+    // 지금 고른 슬라이드 높이에 맞춰 칸 높이를 잡습니다 (빈 날·짧은 날에 흰 여백이 남지 않도록).
+    const fit = () => {
+      const slide = track.children[idx];
+      if (!slide) return;
+      const hgt = Math.ceil(slide.getBoundingClientRect().height);
+      if (hgt > 0) viewport.style.height = hgt + 'px';
+    };
+    requestAnimationFrame(fit);
+    [80, 300, 800, 1600].forEach(ms => setTimeout(fit, ms));
+    track.querySelectorAll('img').forEach(img => {
+      if (!img.complete) img.addEventListener('load', fit, { once:true });
+    });
+    if (SAT_FIT) window.removeEventListener('resize', SAT_FIT);
+    SAT_FIT = fit;
+    window.addEventListener('resize', SAT_FIT);
   }
 
   /* 터치 스와이프로도 넘깁니다 (좌우로 40px 이상). */
