@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF7F2">
+<meta name="format-detection" content="telephone=no">
+<title>__JUBO_HEAD_TITLE__</title>
+<style>
+  :root{
+    --cream:#FAF7F2;
+    --cream-2:#F4EDE3;
+    --paper:#FFFDF9;
+    --plum:#6B3F4C;
+    --plum-deep:#56303C;
+    --ink:#3B282C;
+    --muted:#7C6A66;
+    --gold:#B08D57;
+    --line:#E3D8C9;
+    --line-soft:#EDE4D7;
+    --shadow:0 12px 30px rgba(59,40,44,.16), 0 2px 6px rgba(59,40,44,.08);
+  }
+  *{box-sizing:border-box}
+  html{height:100%}
+  body{
+    margin:0;height:100%;height:100dvh;
+    display:flex;flex-direction:column;overflow:hidden;
+    background:var(--cream);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","맑은 고딕","Noto Sans KR","Noto Sans CJK KR",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    -webkit-text-size-adjust:100%;
+  }
+  button{font-family:inherit;color:inherit}
+  .visually-hidden{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+  /* ── 머리글 ───────────────────────────────────────────── */
+  .masthead{
+    position:relative;flex:none;
+    padding:12px 18px 12px;
+    text-align:center;
+    background:linear-gradient(#FCF9F4,#F7F1E8);
+    border-bottom:1px solid var(--line);
+  }
+  .kicker{
+    margin:0 0 8px;
+    font-size:10px;font-weight:700;letter-spacing:.30em;
+    color:var(--gold);text-transform:uppercase;
+  }
+  .masthead h1{
+    margin:0;
+    font-size:clamp(19px,3.1vw,28px);
+    font-weight:700;letter-spacing:-.02em;line-height:1.25;
+    color:var(--ink);
+  }
+  .masthead .sub{
+    margin:8px 0 0;
+    font-size:11.5px;letter-spacing:.01em;color:var(--muted);
+  }
+  .masthead .rule{
+    width:38px;height:2px;margin:11px auto 0;border-radius:2px;
+    background:var(--plum);opacity:.45;
+  }
+    position:absolute;top:12px;right:12px;
+    display:inline-flex;align-items:center;gap:5px;
+    padding:7px 11px;border-radius:999px;
+    border:1px solid #DCCDBB;background:rgba(255,253,249,.85);
+    font-size:11.5px;font-weight:700;color:var(--plum);
+    cursor:pointer;line-height:1;
+  }
+
+  /* ── 도구 막대 ─────────────────────────────────────────── */
+  .toolbar{
+    flex:none;display:flex;align-items:center;justify-content:center;
+    gap:10px 12px;flex-wrap:wrap;
+    padding:9px 14px;
+    background:rgba(250,247,242,.94);
+    border-bottom:1px solid var(--line-soft);
+    position:relative;z-index:6;
+  }
+  .seg{display:inline-flex;background:#EFE7DA;border-radius:999px;padding:3px;gap:2px}
+  .seg button{
+    border:0;background:transparent;color:var(--plum);
+    font-size:12.5px;font-weight:700;letter-spacing:-.01em;
+    padding:7px 15px;border-radius:999px;cursor:pointer;line-height:1;
+    transition:background .18s,color .18s;
+  }
+  .seg button[aria-pressed="true"]{background:var(--plum);color:var(--cream);box-shadow:0 1px 4px rgba(59,40,44,.22)}
+  .seg button:not([aria-pressed="true"]):hover{background:#E7DBC9}
+
+  .zoom{display:inline-flex;align-items:center;gap:2px;background:#F2EBE0;border-radius:999px;padding:3px}
+  .zoom button{
+    width:30px;height:30px;border-radius:50%;border:0;background:transparent;
+    color:var(--plum);font-size:17px;font-weight:700;line-height:1;cursor:pointer;
+    display:grid;place-items:center;
+  }
+  .zoom button:hover{background:#E7DBC9}
+  .zoom button:disabled{opacity:.32;cursor:default}
+  .zoom span{
+    min-width:46px;text-align:center;font-size:11.5px;font-weight:700;color:var(--muted);
+    font-variant-numeric:tabular-nums;
+  }
+  .reset-zoom{
+    border:1px solid #DCCDBB;background:transparent;color:var(--plum);
+    font-size:11.5px;font-weight:700;padding:7px 11px;border-radius:999px;cursor:pointer;line-height:1;
+  }
+  .reset-zoom:hover{background:#fff;border-color:var(--plum)}
+
+  .counter{
+    display:inline-flex;align-items:center;gap:4px;
+    font-size:12px;font-weight:700;color:var(--plum);
+    background:#F6EFE4;border:1px solid var(--line-soft);
+    padding:7px 12px;border-radius:999px;line-height:1;
+    font-variant-numeric:tabular-nums;letter-spacing:.02em;
+  }
+
+  /* ── 무대 ─────────────────────────────────────────────── */
+  .stage{position:relative;flex:1 1 auto;min-height:0;display:flex}
+  .stage::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(120% 85% at 50% -10%, #FBF8F2 0%, #F1E9DC 55%, #E9DECE 100%);
+  }
+  .viewport{
+    position:relative;flex:1 1 auto;min-width:0;
+    overflow:auto;overscroll-behavior:contain;
+    padding:clamp(10px,2vw,26px);
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-x pan-y;
+    scrollbar-width:thin;scrollbar-color:#CBB9A4 transparent;
+  }
+  .viewport::-webkit-scrollbar{width:9px;height:9px}
+  .viewport::-webkit-scrollbar-thumb{background:#D5C4B0;border-radius:6px;border:2px solid transparent;background-clip:content-box}
+  .canvas{display:flex;align-items:center;justify-content:center}
+  .spread{position:relative;display:flex;flex:none;align-items:stretch;justify-content:center}
+  .sheet{
+    position:relative;margin:0;flex:none;
+    background:#fff;overflow:hidden;
+    border:1px solid #E8DDCD;
+    box-shadow:var(--shadow);
+  }
+  .spread:not(.is-spread) .sheet{border-radius:3px}
+  .spread.is-spread .sheet:first-child{border-radius:3px 0 0 3px}
+  .spread.is-spread .sheet:last-child{border-radius:0 3px 3px 0;border-left:0}
+  .sheet img{display:block;width:100%;height:100%;object-fit:contain;background:#fff}
+  .spread.is-spread::after{
+    content:"";position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);
+    pointer-events:none;
+    background:linear-gradient(90deg,rgba(59,40,44,0),rgba(59,40,44,.09) 45%,rgba(59,40,44,.13) 50%,rgba(59,40,44,.09) 55%,rgba(59,40,44,0));
+  }
+  .spread.flip-next{animation:flipNext .26s ease-out}
+  .spread.flip-prev{animation:flipPrev .26s ease-out}
+  @keyframes flipNext{from{opacity:.3;transform:translateX(16px)}to{opacity:1;transform:none}}
+  @keyframes flipPrev{from{opacity:.3;transform:translateX(-16px)}to{opacity:1;transform:none}}
+
+  .nav{
+    position:absolute;top:50%;transform:translateY(-50%);z-index:7;
+    width:44px;height:44px;border-radius:50%;
+    border:1px solid #DCCDBB;background:rgba(255,253,249,.93);
+    color:var(--plum);font-size:21px;line-height:1;
+    display:grid;place-items:center;cursor:pointer;
+    box-shadow:0 4px 14px rgba(59,40,44,.14);
+    transition:opacity .2s,background .18s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .nav:hover{background:#fff;border-color:var(--plum)}
+  .nav.prev{left:12px}
+  .nav.next{right:12px}
+  .nav[disabled]{opacity:0;pointer-events:none}
+
+  /* ── 아래쪽 썸네일 ────────────────────────────────────── */
+  .dock{
+    flex:none;display:flex;flex-direction:column;align-items:center;gap:7px;
+    padding:9px 14px calc(9px + env(safe-area-inset-bottom));
+    background:linear-gradient(#FBF8F3,#F4EDE3);
+    border-top:1px solid var(--line);
+    position:relative;z-index:6;
+  }
+  .thumbs{display:flex;align-items:center;gap:12px}
+  .dock-row{display:flex;align-items:center;gap:10px}
+  .dock-nav{
+    display:none;width:36px;height:36px;border-radius:50%;
+    border:1px solid #DCCDBB;background:rgba(255,253,249,.9);
+    color:var(--plum);font-size:18px;line-height:1;cursor:pointer;
+    place-items:center;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .dock-nav[disabled]{opacity:.3;pointer-events:none}
+  .dock-nav:hover{background:#fff;border-color:var(--plum)}
+  .thumb{
+    position:relative;width:78px;height:54px;padding:0;
+    border:1px solid #D9CBB9;border-radius:7px;overflow:hidden;
+    background:#fff;cursor:pointer;opacity:.66;
+    transition:opacity .18s,border-color .18s,box-shadow .18s,transform .18s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb span{
+    position:absolute;left:0;bottom:0;
+    font-size:9.5px;font-weight:700;letter-spacing:.04em;
+    padding:2px 6px;border-top-right-radius:5px;
+    background:rgba(59,40,44,.74);color:#FAF7F2;line-height:1.3;
+  }
+  .thumb[aria-current="true"]{opacity:1;border-color:var(--plum);box-shadow:0 0 0 2px rgba(107,63,76,.18);transform:translateY(-1px)}
+  .thumb:hover{opacity:1}
+  .hint{margin:0;font-size:11px;color:var(--muted);letter-spacing:.01em;text-align:center}
+
+  /* ── 알림 ─────────────────────────────────────────────── */
+  .toast{
+    position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));
+    transform:translate(-50%,14px);
+    max-width:88vw;
+    background:rgba(59,40,44,.95);color:var(--cream);
+    font-size:12.5px;line-height:1.5;text-align:center;
+    padding:11px 18px;border-radius:999px;
+    box-shadow:0 8px 24px rgba(59,40,44,.3);
+    opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;
+    z-index:80;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  /* ── 좁은 화면 ────────────────────────────────────────── */
+  @media (max-width:820px){
+    .masthead{padding:10px 12px 9px}
+    .kicker{font-size:9px;letter-spacing:.26em;margin-bottom:6px}
+    .masthead .sub{font-size:11px;margin-top:6px}
+    .masthead .rule{margin-top:9px}
+    .seg[data-wide]{display:none}
+    .toolbar{gap:8px;padding:8px 10px}
+    .seg button{padding:6px 12px;font-size:12px}
+    .zoom span{min-width:42px}
+    .counter{padding:6px 10px;font-size:11.5px}
+    .nav{width:38px;height:38px;font-size:18px}
+    .nav.prev{left:6px}
+    .nav.next{right:6px}
+    .stage .nav{display:none}
+    .dock-nav{display:grid}
+    .thumb{width:70px;height:48px}
+    .hint{font-size:10.5px}
+  }
+  @media (max-width:400px){
+    .masthead h1{font-size:17.5px}
+    .kicker{letter-spacing:.2em}
+  }
+  @media (max-width:440px){
+    .kicker{display:none}
+    .masthead .rule{display:none}
+    .masthead{padding:9px 10px 8px}
+  }
+  /* 아주 낮은 화면(가로 모드 휴대폰) — 주보가 최대한 크게 보이도록 위아래를 줄입니다 */
+  @media (max-height:520px){
+    .masthead{display:none}
+    .toolbar{padding:5px 10px}
+    .viewport{padding:6px}
+    .dock{padding:4px 10px calc(4px + env(safe-area-inset-bottom));gap:0}
+    .thumbs{gap:8px}
+    .thumb{width:48px;height:33px}
+    .thumb span{font-size:8px;padding:1px 4px}
+    .dock-nav{width:28px;height:28px;font-size:14px}
+    .hint{display:none}
+  }
+
+  @media print{
+    body{display:block;height:auto;overflow:visible;background:#fff}
+    .masthead,.toolbar,.dock,.nav,.admin,.toast{display:none!important}
+    .stage{display:block}
+    .stage::before{display:none}
+    .viewport{padding:0;overflow:visible}
+    canvas,.canvas{display:block!important;width:auto!important;height:auto!important}
+    .spread{display:block!important;width:auto!important;height:auto!important}
+    .sheet{display:block!important;width:100%!important;height:auto!important;border:0;box-shadow:none;page-break-after:always;border-radius:0}
+    .sheet img{width:100%;height:auto}
+  }
+
+  /* ── 머리글 위 줄: 새벽 말씀으로 · 주보 날짜 고르기 ─────────── */
+  .jubo-top{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    margin:0 0 10px;min-height:30px;
+  }
+  .top-link{
+    display:inline-flex;align-items:center;gap:3px;flex:none;
+    padding:6px 11px;border-radius:999px;border:1px solid #DCCDBB;
+    background:rgba(255,253,249,.85);
+    font-size:11.5px;font-weight:700;color:var(--plum);
+    text-decoration:none;line-height:1;-webkit-tap-highlight-color:transparent;
+  }
+  .top-link:hover{background:#fff;border-color:var(--plum)}
+  .top-link svg{width:11px;height:11px;display:block}
+  .pick{position:relative;display:inline-flex;align-items:center;min-width:0}
+  .pick::after{
+    content:"";position:absolute;right:11px;width:6px;height:6px;
+    border-right:1.6px solid var(--plum);border-bottom:1.6px solid var(--plum);
+    transform:translateY(-2px) rotate(45deg);pointer-events:none;
+  }
+  .pick select{
+    appearance:none;-webkit-appearance:none;
+    font-family:inherit;font-size:11.5px;font-weight:700;color:var(--plum);
+    background:#FFFDF9;border:1px solid #DCCDBB;border-radius:999px;
+    padding:7px 26px 7px 12px;line-height:1.15;cursor:pointer;
+    max-width:56vw;text-overflow:ellipsis;
+  }
+  .pick select:hover{border-color:var(--plum)}
+  .pick select:focus{outline:none;border-color:var(--plum);box-shadow:0 0 0 3px rgba(107,63,76,.12)}
+
+  /* ── 주보가 아직 없을 때 ─────────────────────────────────────── */
+  .notice{
+    display:none;margin:0 auto;max-width:440px;
+    padding:26px 22px;background:#FFFDF9;
+    border:1px solid var(--line);border-radius:12px;
+    box-shadow:var(--shadow);
+    text-align:center;font-size:13px;line-height:1.8;color:var(--muted);
+  }
+  .notice.on{display:block}
+  .notice strong{display:block;margin-bottom:6px;font-size:14.5px;color:var(--plum)}
+  .notice a{color:var(--plum);font-weight:700}
+  @media (max-width:440px){
+    .jubo-top{margin-bottom:8px}
+    .top-link{padding:6px 10px;font-size:11px}
+    .pick select{font-size:11px;padding:6px 24px 6px 10px;max-width:52vw}
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="jubo-top">
+    <a class="top-link" href="/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+      새벽 말씀으로
+    </a>
+    __JUBO_PICKER__
+  </div>
+  <p class="kicker">Sunghyun Bethel Presbyterian Church</p>
+  <h1 id="docTitle">__JUBO_TITLE__</h1>
+  <p class="sub">대한예수교장로회(합동) 성현벧엘교회</p>
+  <div class="rule"></div>
+</header>
+
+<div class="toolbar" id="toolbar">
+  <div class="seg" role="group" aria-label="보기 방식" data-wide>
+    <button type="button" id="modeSingle" aria-pressed="true">1쪽 보기</button>
+    <button type="button" id="modeSpread" aria-pressed="false">2쪽 펼쳐보기</button>
+  </div>
+  <div class="zoom" role="group" aria-label="확대와 축소">
+    <button type="button" id="zoomOut" aria-label="축소">−</button>
+    <span id="zoomLabel">100%</span>
+    <button type="button" id="zoomIn" aria-label="확대">+</button>
+  </div>
+  <button type="button" class="reset-zoom" id="zoomReset">원래 크기</button>
+  <div class="counter" id="pageCounter" aria-live="polite">1 / 2</div>
+</div>
+
+<main class="stage">
+  <button type="button" class="nav prev" id="btnPrev" aria-label="이전 면 보기">‹</button>
+  <div class="viewport" id="viewport">
+    <div class="notice" id="notice">__JUBO_NOTICE__</div>
+    <div class="canvas" id="canvas">
+      <div class="spread" id="spread">
+        <figure class="sheet" id="sheet0"><img id="img0" alt="성현벧엘교회 주보 1면"></figure>
+        <figure class="sheet" id="sheet1"><img id="img1" alt="성현벧엘교회 주보 2면"></figure>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="nav next" id="btnNext" aria-label="다음 면 보기">›</button>
+</main>
+
+<footer class="dock" id="dock">
+  <div class="dock-row">
+    <button type="button" class="dock-nav" id="btnPrevSm" aria-label="이전 면 보기">‹</button>
+    <div class="thumbs">
+      <button type="button" class="thumb" data-thumb="0" aria-current="true" aria-label="1면 보기">
+        <img id="thumb0" alt=""><span>1면</span>
+      </button>
+      <button type="button" class="thumb" data-thumb="1" aria-current="false" aria-label="2면 보기">
+        <img id="thumb1" alt=""><span>2면</span>
+      </button>
+    </div>
+    <button type="button" class="dock-nav" id="btnNextSm" aria-label="다음 면 보기">›</button>
+  </div>
+  <p class="hint" id="hint">두 번 탭하면 확대됩니다 · 좌우로 밀어 넘기기</p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="application/json" id="bulletinData">__JUBO_DATA__</script>
+
+<script>
+(function(){
+  'use strict';
+
+  var $ = function(sel, root){ return (root || document).querySelector(sel); };
+  var $$ = function(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  var viewport = $('#viewport');
+  var canvas   = $('#canvas');
+  var spread   = $('#spread');
+  var sheets   = [$('#sheet0'), $('#sheet1')];
+  var imgs     = [$('#img0'), $('#img1')];
+  var thumbs   = $$('.thumb');
+  var thumbImgs= [$('#thumb0'), $('#thumb1')];
+  var counter  = $('#pageCounter');
+  var zoomLabel= $('#zoomLabel');
+  var zoomReset= $('#zoomReset');
+  var zoomIn   = $('#zoomIn');
+  var zoomOut  = $('#zoomOut');
+  var btnPrev  = $('#btnPrev');
+  var btnNext  = $('#btnNext');
+  var btnPrevSm= $('#btnPrevSm');
+  var btnNextSm= $('#btnNextSm');
+  var hintEl   = $('#hint');
+  var notice   = $('#notice');
+  var toolbar  = $('#toolbar');
+  var dock     = $('#dock');
+  var toastEl  = $('#toast');
+  var COARSE   = window.matchMedia('(pointer:coarse)').matches;
+
+  /* 스마트처치 주보 이미지는 가로:세로가 약 1.415 (1600×1131) 입니다.
+     실제 사진이 오면 그 크기로 다시 맞춥니다. */
+  var DEFAULT_RATIO = 1600 / 1131;
+  var STEPS = [1, 1.4, 1.8, 2.2, 2.8, 3.5, 4.5];
+  var ZOOM_MAX = 4.5;
+
+  /* ── 처음 자료 읽기 ─────────────────────────────────── */
+  var boot = { title: '주보', date: '', pages: [] };
+  try {
+    var parsed = JSON.parse($('#bulletinData').textContent);
+    if (parsed && typeof parsed === 'object') boot = parsed;
+  } catch (err) { /* 기본값으로 진행 */ }
+
+  function normPage(p){
+    if (!p) return null;
+    if (typeof p === 'string') p = { url: p };
+    if (!p.url) return null;
+    var ratio = (p.w && p.h) ? (p.w / p.h) : (p.ratio || DEFAULT_RATIO);
+    return { url: p.url, w: p.w || 0, h: p.h || 0, ratio: ratio };
+  }
+
+  var state = {
+    pages: [normPage(boot.pages && boot.pages[0]), normPage(boot.pages && boot.pages[1])],
+    title: boot.title || '',
+    date: boot.date || '',
+    page: 0,
+    zoom: 1,
+    mode: 'single'
+  };
+  var COUNT = state.pages.filter(function(p){ return !!p; }).length;
+  if (!state.title) state.title = state.date ? fmtDate(state.date) + ' 주보' : '주보';
+
+  function fmtDate(iso){
+    if (!iso) return '';
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+    if (!m) return iso;
+    return m[1] + '년 ' + Number(m[2]) + '월 ' + Number(m[3]) + '일';
+  }
+  function ratio(i){
+    var p = state.pages[i];
+    return (p && p.ratio) ? p.ratio : DEFAULT_RATIO;
+  }
+
+  /* ── 알림 ───────────────────────────────────────────── */
+  var toastTimer = null;
+  function toast(msg, ms){
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('on'); }, ms || 2600);
+  }
+
+  /* ── 화면 채우기 ────────────────────────────────────── */
+  function applyContent(){
+    for (var i = 0; i < 2; i++){
+      var p = state.pages[i];
+      if (!p) continue;
+      imgs[i].src = p.url;
+      thumbImgs[i].src = p.url;
+      imgs[i].alt = state.title + ' ' + (i + 1) + '면';
+    }
+    $('#docTitle').textContent = state.title;
+    /* 머리말(title)은 서버가 화면에 맞춰 넣어 둡니다 — 여기서는 건드리지 않습니다. */
+  }
+
+  function updateChrome(){
+    var inSpread = (state.mode === 'spread' && COUNT > 1);
+    counter.textContent = inSpread ? '1·2 / ' + COUNT : (state.page + 1) + ' / ' + COUNT;
+    btnPrev.disabled = inSpread || state.page === 0;
+    btnNext.disabled = inSpread || state.page >= COUNT - 1;
+    if (btnPrevSm) btnPrevSm.disabled = btnPrev.disabled;
+    if (btnNextSm) btnNextSm.disabled = btnNext.disabled;
+    thumbs.forEach(function(t, i){
+      t.setAttribute('aria-current', (!inSpread && i === state.page) ? 'true' : 'false');
+    });
+    $('#modeSingle').setAttribute('aria-pressed', inSpread ? 'false' : 'true');
+    $('#modeSpread').setAttribute('aria-pressed', inSpread ? 'true' : 'false');
+    zoomReset.hidden = state.zoom <= 1.001;
+    zoomOut.disabled = state.zoom <= 1.001;
+    zoomIn.disabled = state.zoom >= ZOOM_MAX - 0.001;
+    zoomLabel.textContent = Math.round(state.zoom * 100) + '%';
+    syncHint();
+  }
+
+  /* ── 크기 계산과 배치 ───────────────────────────────── */
+  function metrics(){
+    var cs = getComputedStyle(viewport);
+    var px = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    var py = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    return {
+      w: Math.max(60, viewport.clientWidth - px),
+      h: Math.max(60, viewport.clientHeight - py)
+    };
+  }
+
+  function layout(){
+    if (!COUNT) return;
+    var m = metrics();
+    var z = state.zoom;
+    var inSpread = (state.mode === 'spread' && COUNT > 1);
+    var H, widths = [0, 0];
+
+    if (inSpread){
+      var sum = 0;
+      for (var k = 0; k < 2; k++){ sum += ratio(k); }
+      H = m.h;
+      var W = H * sum;
+      if (W > m.w){ W = m.w; H = W / sum; }
+      widths = [H * ratio(0), H * ratio(1)];
+    } else {
+      var r = ratio(state.page);
+      H = m.h;
+      var W2 = H * r;
+      if (W2 > m.w){ W2 = m.w; H = W2 / r; }
+      widths = [W2, W2];
+    }
+
+    var totalW = inSpread ? (widths[0] + widths[1]) : widths[state.page];
+
+    for (var i = 0; i < 2; i++){
+      var show = inSpread ? (i < COUNT) : (i === state.page && !!state.pages[i]);
+      sheets[i].style.display = show ? 'flex' : 'none';
+      sheets[i].style.width = (widths[i] * z) + 'px';
+      sheets[i].style.height = (H * z) + 'px';
+    }
+    spread.style.width = (totalW * z) + 'px';
+    spread.style.height = (H * z) + 'px';
+    spread.classList.toggle('is-spread', inSpread);
+
+    canvas.style.width = Math.max(totalW * z, m.w) + 'px';
+    canvas.style.height = Math.max(H * z, m.h) + 'px';
+
+    /* 확대 전 1쪽 보기에서는 좌우 밀기를 페이지 넘김에 쓰고, 세로 스크롤은 브라우저에 맡깁니다. */
+    viewport.style.touchAction = (!inSpread && z <= 1.02) ? 'pan-y' : 'pan-x pan-y';
+  }
+
+  /* ── 면 넘기기 ──────────────────────────────────────── */
+  function setPage(i, dir){
+    if (state.mode === 'spread' && COUNT > 1) return;
+    i = Math.max(0, Math.min(COUNT - 1, i));
+    if (i === state.page) return;
+    state.page = i;
+    state.zoom = 1;
+    layout();
+    viewport.scrollLeft = 0;
+    viewport.scrollTop = 0;
+    updateChrome();
+    if (dir){
+      spread.classList.remove('flip-next', 'flip-prev');
+      void spread.offsetWidth;
+      spread.classList.add(dir === 'next' ? 'flip-next' : 'flip-prev');
+    }
+  }
+  spread.addEventListener('animationend', function(){
+    spread.classList.remove('flip-next', 'flip-prev');
+  });
+
+  function setMode(mode){
+    if (mode === state.mode) return;
+    if (mode === 'spread' && COUNT < 2) return;
+    state.mode = mode;
+    state.zoom = 1;
+    if (mode === 'spread') state.page = 0;
+    layout();
+    viewport.scrollLeft = 0;
+    viewport.scrollTop = 0;
+    updateChrome();
+  }
+
+  /* ── 확대와 이동 ────────────────────────────────────── */
+  function setZoom(z, pt){
+    z = Math.max(1, Math.min(ZOOM_MAX, z));
+    if (Math.abs(z - state.zoom) < 0.001) return;
+    var rect = viewport.getBoundingClientRect();
+    var cx = pt ? (pt.x - rect.left) : (viewport.clientWidth / 2);
+    var cy = pt ? (pt.y - rect.top) : (viewport.clientHeight / 2);
+    var k = z / state.zoom;
+    var beforeLeft = viewport.scrollLeft;
+    var beforeTop = viewport.scrollTop;
+
+    state.zoom = z;
+    layout();
+
+    viewport.scrollLeft = (beforeLeft + cx) * k - cx;
+    viewport.scrollTop = (beforeTop + cy) * k - cy;
+    updateChrome();
+  }
+
+  function zoomStep(dir){
+    var z = state.zoom;
+    var target = z;
+    if (dir > 0){
+      for (var i = 0; i < STEPS.length; i++){
+        if (STEPS[i] > z + 0.01){ target = STEPS[i]; break; }
+      }
+      if (target <= z + 0.01) target = ZOOM_MAX;
+    } else {
+      for (var j = STEPS.length - 1; j >= 0; j--){
+        if (STEPS[j] < z - 0.01){ target = STEPS[j]; break; }
+      }
+    }
+    setZoom(target);
+  }
+
+  zoomIn.addEventListener('click', function(){ zoomStep(1); });
+  zoomOut.addEventListener('click', function(){ zoomStep(-1); });
+  zoomReset.addEventListener('click', function(){ setZoom(1); });
+
+  btnPrev.addEventListener('click', function(){ setPage(state.page - 1, 'prev'); });
+  btnNext.addEventListener('click', function(){ setPage(state.page + 1, 'next'); });
+  if (btnPrevSm) btnPrevSm.addEventListener('click', function(){ setPage(state.page - 1, 'prev'); });
+  if (btnNextSm) btnNextSm.addEventListener('click', function(){ setPage(state.page + 1, 'next'); });
+  $('#modeSingle').addEventListener('click', function(){ setMode('single'); });
+  $('#modeSpread').addEventListener('click', function(){ setMode('spread'); });
+  thumbs.forEach(function(t){
+    t.addEventListener('click', function(){
+      var i = parseInt(t.getAttribute('data-thumb'), 10) || 0;
+      if (!state.pages[i]) return;
+      if (state.mode === 'spread' && COUNT > 1){ setMode('single'); }
+      setPage(i, i > state.page ? 'next' : 'prev');
+    });
+  });
+
+  /* ── 두 번 누르기 / 밀어 넘기기 ─────────────────────── */
+  var tap = null;
+  var lastTapAt = 0;
+
+  viewport.addEventListener('pointerdown', function(e){
+    tap = { x: e.clientX, y: e.clientY, t: Date.now(), moved: false, type: e.pointerType };
+  });
+  viewport.addEventListener('pointermove', function(e){
+    if (!tap) return;
+    if (Math.abs(e.clientX - tap.x) > 8 || Math.abs(e.clientY - tap.y) > 8) tap.moved = true;
+  });
+  viewport.addEventListener('pointercancel', function(){ tap = null; });
+  viewport.addEventListener('pointerup', function(e){
+    if (!tap) return;
+    var p = tap;
+    tap = null;
+    var dx = e.clientX - p.x;
+    var dy = e.clientY - p.y;
+    var dt = Date.now() - p.t;
+
+    if (!p.moved && dt < 450){
+      var now = Date.now();
+      if (now - lastTapAt < 330){
+        lastTapAt = 0;
+        if (state.zoom > 1.02) setZoom(1);
+        else setZoom(2.2, { x: e.clientX, y: e.clientY });
+      } else {
+        lastTapAt = now;
+      }
+      return;
+    }
+
+    if (p.type === 'touch' && state.mode === 'single' && state.zoom <= 1.02 &&
+        Math.abs(dx) > 55 && Math.abs(dy) < 70 && dt < 900){
+      setPage(state.page + (dx < 0 ? 1 : -1), dx < 0 ? 'next' : 'prev');
+    }
+  });
+  /* 마우스로 사진을 끌어 옮기기 (확대했을 때) */
+  var drag = null;
+  viewport.addEventListener('mousedown', function(e){
+    if (e.button !== 0 || state.zoom <= 1.02) return;
+    drag = { x: e.clientX, y: e.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
+    viewport.style.cursor = 'grabbing';
+  });
+  window.addEventListener('mousemove', function(e){
+    if (!drag) return;
+    viewport.scrollLeft = drag.left - (e.clientX - drag.x);
+    viewport.scrollTop = drag.top - (e.clientY - drag.y);
+  });
+  window.addEventListener('mouseup', function(){
+    if (!drag) return;
+    drag = null;
+    viewport.style.cursor = '';
+  });
+
+  /* ── 키보드 ─────────────────────────────────────────── */
+  window.addEventListener('keydown', function(e){
+    var t = e.target;
+    if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    if (e.key === 'ArrowLeft'){ setPage(state.page - 1, 'prev'); e.preventDefault(); }
+    else if (e.key === 'ArrowRight'){ setPage(state.page + 1, 'next'); e.preventDefault(); }
+    else if (e.key === '+' || e.key === '='){ zoomStep(1); e.preventDefault(); }
+    else if (e.key === '-' || e.key === '_'){ zoomStep(-1); e.preventDefault(); }
+    else if (e.key === '0'){ setZoom(1); }
+  });
+
+  /* ── 창 크기 변화 ───────────────────────────────────── */
+  function matchMediaSmall(){ return window.matchMedia('(max-width: 820px)').matches; }
+  window.addEventListener('resize', function(){
+    if (state.mode === 'spread' && matchMediaSmall()) setMode('single');
+    layout();
+  });
+  window.addEventListener('orientationchange', function(){ setTimeout(layout, 120); });
+
+  /* 사진이 다 열리면 실제 가로:세로로 다시 맞춥니다 (찌그러짐·흰 여백 방지) */
+  [0, 1].forEach(function(i){
+    imgs[i].addEventListener('load', function(){
+      var w = imgs[i].naturalWidth, h = imgs[i].naturalHeight;
+      if (!w || !h || !state.pages[i]) return;
+      var r = w / h;
+      if (Math.abs((state.pages[i].ratio || 0) - r) > 0.004){
+        state.pages[i].ratio = r;
+        state.pages[i].w = w;
+        state.pages[i].h = h;
+        layout();
+      }
+    });
+    imgs[i].addEventListener('error', function(){
+      if (state.pages[i]) toast('주보 사진을 불러오지 못했습니다. 잠시 뒤 새로 고쳐 주세요.', 4200);
+    });
+  });
+
+  /* ── 아래쪽 안내 문구 ───────────────────────────────── */
+  function syncHint(){
+    if (!hintEl) return;
+    var zoomed = state.zoom > 1.02;
+    if (COARSE){
+      hintEl.textContent = zoomed
+        ? '끌어서 이동 · 두 번 탭하면 원래 크기'
+        : '두 번 탭하면 확대 · 좌우로 밀어 넘기기';
+    } else {
+      hintEl.textContent = zoomed
+        ? '끌어서 이동 · 더블클릭하면 원래 크기'
+        : '← → 키로 넘기기 · 더블클릭하면 확대 · 2쪽 펼쳐보기';
+    }
+  }
+
+  /* ── 주보 날짜 고르기 ───────────────────────────────── */
+  var pick = $('#pickDate');
+  if (pick){
+    pick.addEventListener('change', function(){
+      if (pick.value) window.location.href = '/jubo/' + pick.value;
+    });
+  }
+
+  /* ── 시작 ───────────────────────────────────────────── */
+  if (!COUNT){
+    /* 아직 스마트처치 주보 이미지를 받아 오지 못한 때 */
+    notice.classList.add('on');
+    spread.style.display = 'none';
+    if (toolbar) toolbar.style.display = 'none';
+    if (dock) dock.style.display = 'none';
+    return;
+  }
+  if (COUNT < 2){
+    thumbs[1].style.display = 'none';
+    $('#modeSpread').disabled = true;
+  }
+  syncHint();
+  if (matchMediaSmall()) state.mode = 'single';
+
+  applyContent();
+  layout();
+  updateChrome();
+
+  window.addEventListener('load', function(){ layout(); });
+  if (window.ResizeObserver){
+    try { new ResizeObserver(function(){ layout(); }).observe(viewport); } catch (err) {}
+  }
+})();
+</script>
+</body>
+</html>

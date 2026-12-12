@@ -720,7 +720,9 @@ CREATE TABLE IF NOT EXISTS sunday_bulletins(
   source_url TEXT DEFAULT '',
   updated_at TEXT NOT NULL,
   worship_time TEXT DEFAULT '',
-  worship_place TEXT DEFAULT ''
+  worship_place TEXT DEFAULT '',
+  -- 주보 1면·2면 사진의 스마트처치 S3 주소만 (JSON 목록). 사진 파일 자체는 저장하지 않습니다.
+  image_urls_json TEXT NOT NULL DEFAULT '[]'
 );
 """
 
@@ -990,6 +992,10 @@ def ensure_db():
         con.execute("ALTER TABLE comments ADD COLUMN guest_name TEXT DEFAULT ''")
     if "guest_key" not in ccols:
         con.execute("ALTER TABLE comments ADD COLUMN guest_key TEXT DEFAULT ''")
+    # 주보 웹진(/jubo) — 주보 사진 주소만 담는 칸. 사진 파일은 서버 디스크에 두지 않습니다.
+    bcols = {r["name"] for r in con.execute("PRAGMA table_info(sunday_bulletins)").fetchall()}
+    if "image_urls_json" not in bcols:
+        con.execute("ALTER TABLE sunday_bulletins ADD COLUMN image_urls_json TEXT NOT NULL DEFAULT '[]'")
     con.commit()
     seed(con)
 
@@ -1889,6 +1895,13 @@ BULLETIN_NEWS_STOP_RE = re.compile(r"^(?:●|🕒|📍|🗺️)|온라인\s*헌�
 BULLETIN_DEFAULT_TIME = "오전 11:00"
 BULLETIN_DEFAULT_PLACE = "3층 벧엘홀"
 
+# 주보 사진 — 상세 페이지 본문(content-html) 안의 <img src="https://…/online_weekly/…"> 만 씁니다.
+# 교회 로고·네이버 지도·앱 아이콘 같은 그림은 온라인 주보 폴더에 있지 않아 자연스럽게 빠집니다.
+BULLETIN_IMG_TAG_RE = re.compile(r"(?is)<img\b[^>]*>")
+BULLETIN_IMG_SRC_RE = re.compile(r"(?is)\bsrc\s*=\s*[\"']([^\"']+)[\"']")
+BULLETIN_IMG_SKIP = ("smartchurch-en", "/church/logo/", "logo", "simg.pstatic.net", "staticmap", "favicon", "icon")
+BULLETIN_IMAGES_PER_ISSUE = 2
+
 
 def _bulletin_get(url, timeout=12.0):
     """스마트처치 주보 페이지 한 장을 읽어 옵니다."""
@@ -1942,6 +1955,73 @@ def smartchurch_bulletins(page):
         out.append({"sunday_date": day.strftime("%Y-%m-%d"), "title": title, "source_url": SMARTCHURCH_BASE + path})
     out.sort(key=lambda x: x["sunday_date"], reverse=True)
     return out
+
+
+def _bulletin_content_html(page):
+    """상세 페이지에서 주보 본문(content-html) 부분만 잘라 냅니다.
+
+    스마트처치는 Next.js 라서 같은 본문이 화면용 HTML 과 스크립트 안 문자열로 두 번 들어 있습니다.
+    스크립트 안의 사본(따옴표가 \\" 로 이스케이프된 것)은 <img src="…"> 모양이 아니어서
+    아래 추출에서 자연스럽게 걸러지지만, 본문 칸으로 범위를 좁혀 두 번 세지 않게 합니다.
+    """
+    text = page or ""
+    m = re.search(r"(?is)<div[^>]+class=\"[^\"]*content-html[^\"]*\"[^>]*>", text)
+    if not m:
+        return text
+    seg = text[m.end():]
+    stop = re.search(r"(?is)<script\b|</main>|<footer\b", seg)
+    if stop:
+        seg = seg[: stop.start()]
+    return seg
+
+
+def smartchurch_bulletin_image_urls(page, limit=BULLETIN_IMAGES_PER_ISSUE):
+    """주보 상세 HTML 에서 본문 사진(online_weekly/ …) 주소를 나온 차례대로 뽑습니다.
+
+    첫 두 장이 1면·2면 주보 사진입니다(스마트처치가 올릴 때 …-resized.webp 로 줄여 둔 것).
+    교회 로고·지도·아이콘은 주소에 online_weekly/ 가 없어 제외됩니다.
+    """
+    seg = _bulletin_content_html(page)
+    out, seen = [], set()
+    for tag in BULLETIN_IMG_TAG_RE.finditer(seg):
+        src = BULLETIN_IMG_SRC_RE.search(tag.group(0))
+        if not src:
+            continue
+        url = html_unescape(src.group(1)).strip()
+        if not url.lower().startswith("https://"):
+            continue
+        low = url.lower()
+        if "online_weekly/" not in low:
+            continue
+        if any(skip in low for skip in BULLETIN_IMG_SKIP):
+            continue
+        if url in seen:
+            continue
+        seen.add(url)
+        out.append(url)
+        if limit and len(out) >= limit:
+            break
+    return out
+
+
+def bulletin_image_urls(raw):
+    """sunday_bulletins.image_urls_json 값을 안전하게 목록으로 바꿉니다."""
+    if isinstance(raw, list):
+        items = raw
+    else:
+        try:
+            items = json.loads(raw or "[]")
+        except (ValueError, TypeError):
+            items = []
+    if not isinstance(items, list):
+        return []
+    out = []
+    for item in items:
+        url = item.get("url") if isinstance(item, dict) else item
+        url = str(url or "").strip()
+        if url.lower().startswith("https://") and url not in out:
+            out.append(url[:600])
+    return out[:BULLETIN_IMAGES_PER_ISSUE]
 
 
 def _bulletin_field(lines, labels):
@@ -2042,6 +2122,8 @@ def smartchurch_bulletin_detail(page, source_url, listed_title=""):
         "source_url": source_url,
         "worship_time": worship_time,
         "worship_place": worship_place,
+        # 주보 1면·2면 사진 주소 (첫 두 장). 사진 파일은 내려받지 않고 주소만 담습니다.
+        "image_urls": smartchurch_bulletin_image_urls(page),
     }
 
 
@@ -2074,13 +2156,17 @@ def save_sunday_bulletin(con, data):
         for x in news
         if isinstance(x, dict)
     ]
+    images = bulletin_image_urls(data.get("image_urls"))
     con.execute(
         "INSERT INTO sunday_bulletins(sunday_date,title,passage,sermon_title,preacher,key_message,news_json,"
-        "source_url,updated_at,worship_time,worship_place) VALUES(?,?,?,?,?,?,?,?,?,?,?)"
+        "source_url,updated_at,worship_time,worship_place,image_urls_json) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)"
         " ON CONFLICT(sunday_date) DO UPDATE SET title=excluded.title, passage=excluded.passage,"
         " sermon_title=excluded.sermon_title, preacher=excluded.preacher, key_message=excluded.key_message,"
         " news_json=excluded.news_json, source_url=excluded.source_url, updated_at=excluded.updated_at,"
-        " worship_time=excluded.worship_time, worship_place=excluded.worship_place",
+        " worship_time=excluded.worship_time, worship_place=excluded.worship_place,"
+        # 이번에 사진 주소를 못 얻었더라도 이미 담아 둔 주소는 지우지 않습니다.
+        " image_urls_json=CASE WHEN excluded.image_urls_json <> '[]' THEN excluded.image_urls_json"
+        " ELSE sunday_bulletins.image_urls_json END",
         (
             data["sunday_date"],
             str(data.get("title") or "")[:200],
@@ -2093,6 +2179,7 @@ def save_sunday_bulletin(con, data):
             iso(),
             str(data.get("worship_time") or "")[:60],
             str(data.get("worship_place") or "")[:80],
+            json.dumps(images, ensure_ascii=False),
         ),
     )
     con.commit()
@@ -2137,6 +2224,7 @@ def sunday_bulletin_row_payload(con, row, lang="ko", u=None, gk="", include_days
         "worship_time": (row["worship_time"] or BULLETIN_DEFAULT_TIME),
         "worship_place": (row["worship_place"] or BULLETIN_DEFAULT_PLACE),
         "updated_at": row["updated_at"] or "",
+        "image_urls": bulletin_image_urls(row["image_urls_json"] if "image_urls_json" in row.keys() else "[]"),
         "days": [],
     }
     if include_days:
@@ -2182,6 +2270,207 @@ def sunday_bulletin_payload(con, u=None, gk="", lang="ko", include_days=True):
     if not row:
         return None
     return sunday_bulletin_row_payload(con, row, lang=lang, u=u, gk=gk, include_days=include_days)
+
+
+# ---------------------------------------------------------------- 주보 웹진 뷰어 (/jubo)
+#
+# 인쇄 주보 2쪽을 교인이 휴대폰·컴퓨터에서 넘겨 보는 웹진입니다.
+# 사진은 스마트처치 S3 주소를 <img src> 로 그대로 불러오고, 서버 디스크에는 아무것도 두지 않습니다.
+
+JUBO_MAX_ISSUES = 12
+JUBO_TEMPLATE_FILE = "jubo.html"
+_JUBO_CACHE = {"mtime": None, "text": ""}
+
+
+def jubo_title_for(day_str):
+    """2026-12-13 → 2026년 12월 13일 주보"""
+    day = _seo_date(day_str)
+    if not day:
+        return "주보"
+    return "%d년 %d월 %d일 주보" % (day.year, day.month, day.day)
+
+
+def jubo_short_label(day_str):
+    """날짜 고르기 목록에 쓰는 짧은 이름 — 2026년 12월 13일 (주일)"""
+    day = _seo_date(day_str)
+    if not day:
+        return str(day_str or "")
+    return "%d년 %d월 %d일 (%s)" % (day.year, day.month, day.day, WEEKDAY_KO[day.weekday()])
+
+
+def jubo_bulletins(con, limit=JUBO_MAX_ISSUES):
+    """웹진으로 보여 줄 수 있는 주보 목록 — 사진 주소가 있는 것만, 최신 주일부터."""
+    rows = con.execute(
+        "SELECT * FROM sunday_bulletins ORDER BY sunday_date DESC LIMIT ?", (max(1, limit) * 2,)
+    ).fetchall()
+    out = []
+    for row in rows:
+        urls = bulletin_image_urls(row["image_urls_json"])
+        if not urls:
+            continue
+        out.append({
+            "date": row["sunday_date"],
+            "title": jubo_title_for(row["sunday_date"]),
+            "label": jubo_short_label(row["sunday_date"]),
+            "sermon_title": row["sermon_title"] or "",
+            "passage": row["passage"] or "",
+            "source_url": row["source_url"] or "",
+            "updated_at": row["updated_at"] or "",
+            "image_urls": urls,
+        })
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _jubo_template():
+    """jubo.html 원본 — 파일이 바뀌면 다시 읽습니다."""
+    path = os.path.join(BASE_DIR, JUBO_TEMPLATE_FILE)
+    try:
+        mtime = os.path.getmtime(path)
+    except OSError:
+        mtime = None
+    if _JUBO_CACHE["mtime"] != mtime or not _JUBO_CACHE["text"]:
+        with open(path, "r", encoding="utf-8") as fh:
+            _JUBO_CACHE["text"] = fh.read()
+        _JUBO_CACHE["mtime"] = mtime
+    return _JUBO_CACHE["text"]
+
+
+def _jubo_picker_html(issues, current):
+    """저장된 주보가 여럿이면 머리글에 날짜 고르기 드롭다운을 답니다."""
+    if len(issues) < 2:
+        return ""
+    opts = []
+    for it in issues:
+        sel = " selected" if it["date"] == current else ""
+        opts.append('<option value="%s"%s>%s 주보</option>' % (_seo_escape(it["date"]), sel, _seo_escape(it["label"])))
+    return (
+        '<div class="pick">'
+        '<label class="visually-hidden" for="pickDate">주보 날짜 고르기</label>'
+        '<select id="pickDate" aria-label="주보 날짜 고르기">%s</select>'
+        "</div>" % "".join(opts)
+    )
+
+
+def _jubo_notice_html():
+    return (
+        "<strong>주보 사진이 아직 올라오지 않았습니다</strong>"
+        "이번 주 주보가 스마트처치에 올라오면 여기에서 1면·2면으로 바로 보실 수 있습니다."
+        '<br><a href="/">새벽 말씀 보러 가기</a>'
+    )
+
+
+def _jubo_seo_meta(issue, is_latest, requested):
+    """웹진 화면의 <title>·설명·대표 주소."""
+    day = (issue or {}).get("date") or ""
+    title_txt = jubo_title_for(day) if day else "주일 주보"
+    sermon = _seo_clean_title((issue or {}).get("sermon_title"))
+    passage = (issue or {}).get("passage") or ""
+    title = "%s · 성현벧엘교회" % title_txt
+    desc = "%s 성현벧엘교회 %s를 1면·2면 두 쪽으로 넘겨 보는 인쇄 주보 웹진입니다." % (SEO_PLACE, title_txt)
+    if passage or sermon:
+        desc += " 이번 주 말씀은 %s%s입니다." % (
+            "「%s」" % sermon if sermon else "",
+            (" · 본문 " + passage) if passage else "",
+        )
+    desc += " 주일 낮 예배 %s, %s." % (BULLETIN_DEFAULT_TIME, BULLETIN_DEFAULT_PLACE)
+    canonical = "%s/jubo" % SITE_URL
+    if day and not is_latest:
+        canonical = "%s/jubo/%s" % (SITE_URL, day)
+    return {
+        "title": title,
+        "description": desc,
+        "h1": "성현벧엘교회 %s" % ("%s 주일 주보" % _seo_long_date(day) if day else "주일 주보"),
+        "canonical": canonical,
+        "noindex": bool(requested and not day),
+        "date": day,
+        "keywords": ", ".join(SEO_KEYWORDS),
+    }
+
+
+def _jubo_render(issue, issues, requested=""):
+    page = _jubo_template()
+    day = (issue or {}).get("date") or ""
+    title_txt = jubo_title_for(day) if day else "주일 주보"
+    urls = (issue or {}).get("image_urls") or []
+    data = {
+        "title": title_txt,
+        "date": day,
+        "pages": [{"url": u} for u in urls],
+    }
+    is_latest = bool(issues) and day == issues[0]["date"]
+    meta = _jubo_seo_meta(issue, is_latest, requested)
+    # 검색 로봇이 읽을 본문 — 화면 위 설명과 같은 내용을 머리말 옆에 조용히 둡니다.
+    ctx = {
+        "sermon": None,
+        "bulletin": {
+            "date": day,
+            "passage": (issue or {}).get("passage") or "",
+            "sermon_title": (issue or {}).get("sermon_title") or "",
+            "preacher": "양희원 담임목사",
+        },
+        "pinned": False,
+        "requested": "" if is_latest else day,
+        "recent": [],
+    }
+    js = json.dumps(data, ensure_ascii=False)
+    js = js.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    page = page.replace("__JUBO_HEAD_TITLE__", _seo_escape(meta["title"]), 1)
+    page = page.replace("__JUBO_TITLE__", _seo_escape(title_txt), 1)
+    page = page.replace("__JUBO_PICKER__", _jubo_picker_html(issues, day), 1)
+    page = page.replace("__JUBO_NOTICE__", _jubo_notice_html(), 1)
+    if not urls:
+        # 사진이 없을 때는 스크립트가 돌기 전에도 안내가 보이도록 서버가 미리 켜 둡니다.
+        page = page.replace('<div class="notice" id="notice">', '<div class="notice on" id="notice">', 1)
+    page = page.replace("__JUBO_DATA__", js, 1)
+    page = page.replace("</head>", _seo_head_html(meta, ctx) + "\n</head>", 1)
+    resp = Response(page, mimetype="text/html")
+    resp.headers["Content-Type"] = "text/html; charset=utf-8"
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@app.get("/api/jubo")
+def api_jubo():
+    """저장된 주보 목록 + 최신 주보의 사진 주소 (공개)."""
+    con = get_db()
+    issues = jubo_bulletins(con)
+    return jsonify(ok=True, data={
+        "latest": issues[0] if issues else None,
+        "bulletins": issues,
+        "count": len(issues),
+        "viewer": "%s/jubo" % SITE_URL,
+    })
+
+
+@app.get("/jubo", strict_slashes=False)
+@app.get("/jubo/<sunday_date>", strict_slashes=False)
+def jubo_page(sunday_date=None):
+    """인쇄 주보 2쪽 웹진 — 날짜를 비우면 가장 최근 주보."""
+    con = get_db()
+    record_visit(con, current_user(con))
+    issues = jubo_bulletins(con)
+    requested = (sunday_date or "").strip()
+    if requested and not re.match(r"^\d{4}-\d{2}-\d{2}$", requested):
+        return redirect("/jubo", code=301)
+    if requested:
+        for it in issues:
+            if it["date"] == requested:
+                return _jubo_render(it, issues, requested)
+        # 그 날짜 주보가 사진과 함께 저장되어 있지 않으면 최신 주보로 보냅니다.
+        return redirect("/jubo", code=302)
+    if issues:
+        return _jubo_render(issues[0], issues)
+    # 아직 사진이 담긴 주보가 없음 — 빈 화면 대신 안내를 보여 줍니다.
+    row = con.execute("SELECT * FROM sunday_bulletins ORDER BY sunday_date DESC LIMIT 1").fetchone()
+    empty = {
+        "date": row["sunday_date"] if row else "",
+        "passage": row["passage"] if row else "",
+        "sermon_title": row["sermon_title"] if row else "",
+        "image_urls": [],
+    }
+    return _jubo_render(empty, issues)
 
 
 def post_payload(con, r, with_comments=2, reveal=None, lang="ko"):
@@ -3881,6 +4170,12 @@ def sitemap_xml():
         "  <url><loc>%s/</loc><lastmod>%s</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>"
         % (SITE_URL, today)
     )
+    # 주보 웹진(/jubo) — 사진이 담긴 주보의 날짜별 주소도 함께 알립니다.
+    for it in jubo_bulletins(con):
+        xml.append(
+            "  <url><loc>%s/jubo/%s</loc><lastmod>%s</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>"
+            % (SITE_URL, it["date"], it["date"])
+        )
     for r in rows:
         xml.append(
             "  <url><loc>%s/sermon/%s</loc><lastmod>%s</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>"
@@ -3933,6 +4228,71 @@ def static_asset(filename):
     if filename not in STATIC_FILES:
         return jsonify(ok=False, code="not_found", message="파일을 찾지 못했습니다."), 404
     return send_from_directory(BASE_DIR, filename)
+
+
+# ---------------------------------------------------------------- 주보 사진 주소 자동 보강
+#
+# 이 기능이 생기기 전에 저장된 주보는 사진 주소(image_urls_json)가 비어 있습니다.
+# 서버가 켜질 때 한 번, 비어 있는 최근 주보 몇 편의 상세 페이지를 다시 읽어 주소만 채워 둡니다.
+# (사진 파일은 내려받지 않습니다 — 주소 문자열만 담습니다.)
+
+_BULLETIN_BACKFILL_STARTED = {"done": False}
+
+
+def _bulletin_images_need_backfill(con, limit=4):
+    rows = con.execute(
+        "SELECT sunday_date, source_url, image_urls_json FROM sunday_bulletins"
+        " ORDER BY sunday_date DESC LIMIT ?", (max(1, limit),)
+    ).fetchall()
+    return [r for r in rows if not bulletin_image_urls(r["image_urls_json"]) and (r["source_url"] or "").startswith("http")]
+
+
+def backfill_bulletin_images(limit=4):
+    """사진 주소가 비어 있는 최근 주보를 스마트처치에서 다시 읽어 채웁니다. 채운 편 수를 돌려줍니다."""
+    filled = 0
+    with app.app_context():
+        ensure_db()   # 서버가 막 떴을 때도 표가 먼저 있도록
+        con = get_db()
+        for row in _bulletin_images_need_backfill(con, limit):
+            try:
+                page = _bulletin_get(row["source_url"])
+            except Exception as exc:
+                app.logger.info("bulletin image backfill skipped %s: %s", row["sunday_date"], exc)
+                continue
+            urls = smartchurch_bulletin_image_urls(page)
+            if not urls:
+                continue
+            con.execute(
+                "UPDATE sunday_bulletins SET image_urls_json=? WHERE sunday_date=?",
+                (json.dumps(urls, ensure_ascii=False), row["sunday_date"]),
+            )
+            con.commit()
+            filled += 1
+    return filled
+
+
+def _start_bulletin_image_backfill():
+    """서버가 켜진 뒤 한 번만 — 화면 요청을 막지 않도록 뒤에서 돌립니다."""
+    if _BULLETIN_BACKFILL_STARTED["done"]:
+        return
+    _BULLETIN_BACKFILL_STARTED["done"] = True
+
+    def work():
+        time.sleep(5)
+        try:
+            filled = backfill_bulletin_images()
+            if filled:
+                app.logger.info("bulletin image backfill: %d issue(s) updated", filled)
+        except Exception as exc:  # DB 가 아직 없거나 스마트처치가 응답하지 않아도 서버는 그대로 뜹니다.
+            app.logger.warning("bulletin image backfill failed: %s", exc)
+
+    try:
+        threading.Thread(target=work, name="bulletin-image-backfill", daemon=True).start()
+    except Exception as exc:
+        app.logger.warning("bulletin image backfill thread failed: %s", exc)
+
+
+_start_bulletin_image_backfill()
 
 
 if __name__ == "__main__":
