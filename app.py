@@ -2282,6 +2282,11 @@ JUBO_TEMPLATE_FILE = "jubo.html"
 _JUBO_CACHE = {"mtime": None, "text": ""}
 
 
+def jubo_weekday_ko(day):
+    """주보 날짜의 요일 — 주일(일요일)은 「일」이 아니라 「주일」로 적습니다."""
+    return "주일" if day.weekday() == 6 else WEEKDAY_KO[day.weekday()]
+
+
 def jubo_title_for(day_str):
     """2026-12-13 → 2026년 12월 13일 주보"""
     day = _seo_date(day_str)
@@ -2295,7 +2300,15 @@ def jubo_short_label(day_str):
     day = _seo_date(day_str)
     if not day:
         return str(day_str or "")
-    return "%d년 %d월 %d일 (%s)" % (day.year, day.month, day.day, WEEKDAY_KO[day.weekday()])
+    return "%d년 %d월 %d일 (%s)" % (day.year, day.month, day.day, jubo_weekday_ko(day))
+
+
+def jubo_long_date(day_str):
+    """2026-12-13 → 2026년 12월 13일 (주일)"""
+    day = _seo_date(day_str)
+    if not day:
+        return str(day_str or "")
+    return "%d년 %d월 %d일 (%s)" % (day.year, day.month, day.day, jubo_weekday_ko(day))
 
 
 def jubo_bulletins(con, limit=JUBO_MAX_ISSUES):
@@ -2381,7 +2394,7 @@ def _jubo_seo_meta(issue, is_latest, requested):
     return {
         "title": title,
         "description": desc,
-        "h1": "성현벧엘교회 %s" % ("%s 주일 주보" % _seo_long_date(day) if day else "주일 주보"),
+        "h1": "성현벧엘교회 %s" % ("%s 주보" % jubo_long_date(day) if day else "주일 주보"),
         "canonical": canonical,
         "noindex": bool(requested and not day),
         "date": day,
