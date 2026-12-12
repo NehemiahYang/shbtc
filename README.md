@@ -188,6 +188,8 @@ tools/make_icons.py        logo.jpg 로 아이콘·스플래시를 다시 만드
 | `GET /sitemap.xml` | 첫 화면(매일 갱신) + 발행된 새벽 말씀 `/sermon/<날짜>` 목록 |
 | `GET /` | 오늘 화면(평일: 최신 새벽 말씀 · 토·일: 이번 주 주일 주보)에 맞춘 `<title>` · description · keywords · og · canonical + 본문 요약 |
 | `GET /sermon/<날짜>` | 그 날의 말씀 화면(같은 앱). 발행된 말씀이 없는 날짜면 최신 말씀으로 폴백 |
+| `GET /jubo` · `GET /jubo/<날짜>` | 인쇄 주보 2쪽 웹진 뷰어(공개). 스마트처치 주보 사진 2장을 그대로 불러와 1쪽/2쪽으로 넘겨 봅니다 |
+| `GET /api/jubo` | 저장된 주보 목록 + 최신 주보의 사진 주소(JSON) |
 
 - **본문 요약(`#seo-ssr-summary`)** : 자바스크립트를 실행하지 않는 크롤러(네이버 Yeti 등)도 말씀 본문·찬송·핵심 구절·묵상·기도와 주일 예배 안내를 읽을 수 있도록, 서버가 실제 글자로 함께 내려 줍니다. 브라우저는 앱이 뜨는 순간 이 덩어리를 지우므로 화면에 중복되거나 깜빡이지 않습니다.
 - **소유권 확인** : 서치어드바이저·서치 콘솔에서 받은 값을 환경변수에 넣으면 `<head>` 에 자동으로 나갑니다. 환경변수를 넣지 않아도 `app.py` 의 기본값(`NAVER_SITE_VERIFICATION_DEFAULT`, `GOOGLE_SITE_VERIFICATION_DEFAULT`)으로 두 태그가 그대로 나갑니다.
@@ -196,6 +198,14 @@ tools/make_icons.py        logo.jpg 로 아이콘·스플래시를 다시 만드
   - `PUBLIC_SITE_URL` (선택) : 주소가 `https://shbtc-app.onrender.com` 이 아닐 때 canonical·sitemap 에 쓸 주소.
 - **검색 키워드** : `app.py` 의 `SEO_KEYWORDS` 목록이 `<meta name="keywords">` 로 나갑니다. 낱말을 더하거나 빼려면 그 목록만 고치면 됩니다.
 - **방문 통계** : 검색 로봇(`Yeti`, `Googlebot`, `Bingbot` 등)과 점검 도구의 요청은 `Today N명`(순 방문자)에 세지 않습니다(`NO_VISIT_UA_RE`). 직접 확인할 때는 `X-No-Visit: 1` 헤더나 `?nolog=1` 을 붙이세요.
+
+## 6-1. 주보 웹진 (`/jubo`)
+
+- 주보 사진은 서버 디스크에 저장하지 않습니다. `sunday_bulletins.image_urls_json` 에는 스마트처치 S3 주소 문자열만 담고, 뷰어의 `<img src>` 가 그 주소를 직접 불러옵니다.
+- 주소를 뽑는 곳은 `smartchurch_bulletin_image_urls()` — 상세 페이지 본문(`content-html`) 안의 `online_weekly/` 이미지 가운데 앞의 두 장(1면·2면)입니다. 교회 로고·네이버 지도는 주소에 `online_weekly/` 가 없어 자연스럽게 빠집니다.
+- 저장된 주보가 여럿이면 뷰어 위쪽에 날짜 고르기 드롭다운이 생깁니다(`/jubo/<날짜>`). 없는 날짜로 들어오면 최신 주보로 보냅니다.
+- 화면 파일은 저장소 루트의 `jubo.html` 입니다. 디자인·동작은 `work/jubo_viewer/template.html` 에서 왔고, 교인용이라 관리(파일 올리기) 화면은 뺐습니다.
+- 서버가 켜진 뒤 한 번, 사진 주소가 비어 있는 최근 주보 몇 편을 스마트처치에서 다시 읽어 주소만 채우는 보강 작업을 뒤에서 돌립니다(`backfill_bulletin_images`). 담임목사님이 `주보 새로 가져오기` 를 누를 때도 함께 채워집니다.
 - 검색 등록 순서: ① 네이버 서치어드바이저 / 구글 서치 콘솔에 사이트 추가 → ② 소유권 확인(환경변수) → ③ `sitemap.xml` 제출 → ④ `robots.txt` 확인.
 
 ## 7. 한/영 (KO / EN) 화면
