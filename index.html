@@ -1040,6 +1040,12 @@ const I18N = {
   '기도문을 남겼습니다': 'Your prayer has been posted.',
   '아직 남겨진 기도문이 없습니다. 첫 기도문을 남겨 주세요.': 'No prayers yet. Please leave the first one.',
   '아멘 · 함께 기도해요': 'Amen · Praying with you',
+  '기도문을 지울까요?': 'Delete this prayer?',
+  '{0} 님이 남긴 기도문입니다. 한 번 지우면 되돌릴 수 없습니다.':
+    'This deletes the prayer left by {0}. It cannot be undone.',
+  '지우기': 'Delete',
+  '지우지 못했습니다': 'Could not delete it',
+  '기도문을 지웠습니다': 'The prayer was deleted',
 
   /* ---- 찬송가 플레이어 ---- */
   '찬송 준비 중…': 'Preparing the hymn…',
@@ -2372,8 +2378,29 @@ function prayerNode(p){
   row.append(h('div', { class:'sp-acts' },
     h('button', { class:'react', type:'button', 'aria-pressed': String(!!p.mine), on:{ click: () => toggleSundayAmen(p.id) } },
       icon('heart', 16), h('span', { text: T('아멘 · 함께 기도해요') + (p.amen ? ' ' + num(p.amen) : '') })),
+    (S.user && S.user.is_pastor)
+      ? h('button', { class:'mini', type:'button', on:{ click: () => askDeleteSundayPrayer(p) } }, icon('close', 13), '삭제')
+      : null,
   ));
   return row;
+}
+
+/* 담임목사만 — 기도문 지우기 (한 번 더 물어 봅니다) */
+function askDeleteSundayPrayer(p){
+  openSheet({
+    title: '기도문을 지울까요?',
+    body: T('{0} 님이 남긴 기도문입니다. 한 번 지우면 되돌릴 수 없습니다.', [p.name || T('익명')]),
+    actions: [
+      { label:'취소' },
+      { label:'지우기', primary:true, onClick: () => deleteSundayPrayer(p.id) },
+    ],
+  });
+}
+async function deleteSundayPrayer(id){
+  const j = await api('sunday-prayer/delete', { method:'POST', body:{ id } });
+  if (!j.ok){ toast(j.message || '지우지 못했습니다'); return; }
+  await refreshBoth();
+  toast('기도문을 지웠습니다');
 }
 
 async function submitSundayPrayer(ta, nameInput){

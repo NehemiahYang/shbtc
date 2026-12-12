@@ -2662,6 +2662,28 @@ def api_sunday_prayer_amen():
     return jsonify(ok=True, data={"on": on, "amen": count})
 
 
+@app.post("/api/sunday-prayer/delete")
+def api_sunday_prayer_delete():
+    """주일 준비 기도문 지우기 — 담임목사만 (기도문 · 아멘 반응 함께 지웁니다)."""
+    con = get_db()
+    u = current_user(con)
+    if not u:
+        return jsonify(ok=False, code="unauthorized", message="로그인이 필요합니다."), 401
+    if u["role"] != "pastor":
+        return jsonify(ok=False, code="forbidden", message="담임목사님만 기도문을 지울 수 있습니다."), 403
+    d_ = body_json()
+    try:
+        pid = int(d_.get("id") or 0)
+    except (TypeError, ValueError):
+        pid = 0
+    if not pid:
+        return jsonify(ok=False, code="bad_id", message="지울 기도문을 선택해 주세요."), 400
+    con.execute("DELETE FROM sunday_prayer_amens WHERE prayer_id=?", (pid,))
+    con.execute("DELETE FROM sunday_prayers WHERE id=?", (pid,))
+    con.commit()
+    return jsonify(ok=True, data={"deleted": True})
+
+
 @app.post("/api/sermon/share")
 def api_sermon_share():
     con = get_db()
