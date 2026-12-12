@@ -190,7 +190,7 @@ tools/make_icons.py        logo.jpg 로 아이콘·스플래시를 다시 만드
 | `GET /sermon/<날짜>` | 그 날의 말씀 화면(같은 앱). 발행된 말씀이 없는 날짜면 최신 말씀으로 폴백 |
 
 - **본문 요약(`#seo-ssr-summary`)** : 자바스크립트를 실행하지 않는 크롤러(네이버 Yeti 등)도 말씀 본문·찬송·핵심 구절·묵상·기도와 주일 예배 안내를 읽을 수 있도록, 서버가 실제 글자로 함께 내려 줍니다. 브라우저는 앱이 뜨는 순간 이 덩어리를 지우므로 화면에 중복되거나 깜빡이지 않습니다.
-- **소유권 확인** : 서치어드바이저·서치 콘솔에서 받은 값을 환경변수에 넣으면 `<head>` 에 자동으로 나갑니다.
+- **소유권 확인** : 서치어드바이저·서치 콘솔에서 받은 값을 환경변수에 넣으면 `<head>` 에 자동으로 나갑니다. 환경변수를 넣지 않아도 `app.py` 의 기본값(`NAVER_SITE_VERIFICATION_DEFAULT`, `GOOGLE_SITE_VERIFICATION_DEFAULT`)으로 두 태그가 그대로 나갑니다.
   - `NAVER_SITE_VERIFICATION` → `<meta name="naver-site-verification" content="...">`
   - `GOOGLE_SITE_VERIFICATION` → `<meta name="google-site-verification" content="...">`
   - `PUBLIC_SITE_URL` (선택) : 주소가 `https://shbtc-app.onrender.com` 이 아닐 때 canonical·sitemap 에 쓸 주소.

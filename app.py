@@ -3404,6 +3404,9 @@ SITE_URL = (os.environ.get("PUBLIC_SITE_URL") or "https://shbtc-app.onrender.com
 # 네이버 서치어드바이저 소유권 확인 코드 — 환경변수 NAVER_SITE_VERIFICATION 로 바꿀 수 있고,
 # 따로 넣지 않아도 이 기본값이 그대로 나갑니다.
 NAVER_SITE_VERIFICATION_DEFAULT = "c85969cd2aa92495901e8b39874a555c01e5b372"
+# 구글 서치 콘솔 소유권 확인 코드 — 위 네이버와 같은 방식으로 환경변수 GOOGLE_SITE_VERIFICATION 으로
+# 바꿀 수 있고, 따로 넣지 않아도 이 기본값이 그대로 나갑니다.
+GOOGLE_SITE_VERIFICATION_DEFAULT = "TQUw6fMrFAANuWZ8nqKCYrqIq6NrF5Qe-I5c0v2maYc"
 SEO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 SEO_PLACE = "서울 관악구 성현동·봉천동"
 # 검색에 쓰이는 낱말 — 교회·말씀 이름과 함께 동네·특징 낱말을 모두 담습니다.
@@ -3643,7 +3646,7 @@ def _seo_head_html(meta, ctx):
     naver = (os.environ.get("NAVER_SITE_VERIFICATION", NAVER_SITE_VERIFICATION_DEFAULT) or "").strip()
     if naver:
         lines.append('<meta name="naver-site-verification" content="%s">' % _seo_escape(naver))
-    google = (os.environ.get("GOOGLE_SITE_VERIFICATION") or "").strip()
+    google = (os.environ.get("GOOGLE_SITE_VERIFICATION", GOOGLE_SITE_VERIFICATION_DEFAULT) or "").strip()
     if google:
         lines.append('<meta name="google-site-verification" content="%s">' % _seo_escape(google))
     payload = {
