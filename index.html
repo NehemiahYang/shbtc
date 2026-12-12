@@ -422,8 +422,11 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
   padding:.3rem .62rem;font-weight:800;font-size:.8rem;letter-spacing:-.01em;line-height:1.3}
 .bul-hero .row1 .visit-today{margin-left:auto}
 .bul-hero h2{font-family:var(--font-display);font-weight:700;font-size:1.32rem;margin:.6rem 0 0;line-height:1.4;
-  color:var(--ink);letter-spacing:-.015em;word-break:keep-all;overflow-wrap:anywhere}
-.bul-hero .sub{font-size:.8rem;color:var(--ink-soft);font-weight:800;margin:.3rem 0 0}
+  color:var(--ink);letter-spacing:-.015em;word-break:keep-all;overflow-wrap:anywhere;text-align:center}
+.bul-hero .title-sub{font-family:var(--font-sans);font-weight:700;font-size:.92rem;line-height:1.5;color:var(--ink-soft);
+  margin:.3rem 0 0;text-align:center;letter-spacing:0;word-break:normal;overflow-wrap:anywhere}
+.bul-hero .sub{font-size:.8rem;color:var(--ink-soft);font-weight:800;margin:.55rem 0 0;text-align:center}
+.bul-field .v.title-sub-sm{font-family:var(--font-sans);font-weight:700;font-size:.86rem;color:var(--ink-soft);margin-top:.1rem}
 .bul-hero .bul-sync{margin-top:.7rem}
 .bul-card{margin-top:1.05rem;padding:1rem 1.05rem}
 .bul-head{display:flex;align-items:center;gap:.45rem}
@@ -2393,6 +2396,25 @@ function bulBadgeLabel(dateStr){
   return Number(p[1]) + '월 ' + Number(p[2]) + '일 주일 예배 준비';
 }
 
+/* 설교 제목을 두 줄로 — 한국어 제목(따옴표 그대로)과 괄호 안 영문 부제를 나눕니다.
+   "소망의 하나님이 주시는 평강(Peace from God of Hope)"
+   → { main: "소망의 하나님이 주시는 평강", sub: (Peace from God of Hope) } */
+function splitSermonTitle(raw){
+  const s = String(raw || '').trim();
+  if (!s) return { main:'', sub:'' };
+  const m = s.match(/^(.*?)[\s]*\(([^()]*[A-Za-z][^()]*)\)[\s]*(["'”’』」]?)[\s]*$/);
+  if (!m) return { main: s, sub:'' };
+  let main = m[1].trim();
+  const closeQ = m[3] || '';
+  const pairs = { '"':'"', '“':'”', '「':'」', '『':'』', "'":"'", '‘':'’' };
+  if (closeQ){
+    main = main + closeQ;   // 제목 전체를 감싸던 닫는 따옴표는 한국어 제목 줄에 붙입니다.
+  } else if (pairs[main.charAt(0)] && !/["'”’』」]$/.test(main)){
+    main = main + pairs[main.charAt(0)];
+  }
+  return { main: main.trim(), sub: '(' + m[2].trim() + ')' };
+}
+
 function renderSundayBulletin(wrap, data, bull){
   // 이 화면에서는 화면 아래 고정 입력줄을 숨깁니다.
   const comp = document.getElementById('composer');
@@ -2408,7 +2430,9 @@ function renderSundayBulletin(wrap, data, bull){
   row1.append(h('span', { class:'bul-badge' }, icon('cross', 14), h('span', { text: bulBadgeLabel(bull.date) })));
   if (visits > 0) row1.append(h('span', { class:'visit-today', text: T('Today {0}명', [num(visits)]) }));
   hero.append(row1);
-  if (bull.sermon_title) hero.append(h('h2', { text: bull.sermon_title }));
+  const st = splitSermonTitle(bull.sermon_title);
+  if (st.main) hero.append(h('h2', { text: st.main }));
+  if (st.sub) hero.append(h('p', { class:'title-sub', text: st.sub }));
   if (bull.preacher) hero.append(h('p', { class:'sub', text: T('설교 · {0}', [bull.preacher]) }));
   if (S.user && S.user.is_pastor){
     hero.append(h('button', { class:'mini bul-sync', type:'button', on:{ click: () => syncSundayBulletin() } },
@@ -2428,7 +2452,9 @@ function renderSundayBulletin(wrap, data, bull){
   }
   if (bull.sermon_title){
     const sf = h('div', { class:'bul-field' }, h('div', { class:'k', text:'설교 제목' }),
-      h('div', { class:'v', text: bull.sermon_title }));
+      h('div', { class:'v', text: splitSermonTitle(bull.sermon_title).main }));
+    const sub = splitSermonTitle(bull.sermon_title).sub;
+    if (sub) sf.append(h('div', { class:'v title-sub-sm', text: sub }));
     if (bull.preacher) sf.append(h('div', { class:'sat-author', text: bull.preacher }));
     worship.append(sf);
   }
