@@ -3886,7 +3886,7 @@ def sitemap_xml():
     return resp
 
 
-@app.get("/sermon/<date_str>")
+@app.get("/sermon/<date_str>", strict_slashes=False)
 def sermon_page(date_str):
     """날짜별 새벽 말씀 주소 — 화면은 그대로 앱, 머리말·본문 요약은 그 날짜에 맞게."""
     if not SEO_DATE_RE.match(date_str or ""):
