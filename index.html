@@ -1040,6 +1040,7 @@ const I18N = {
   '기도문을 남겼습니다': 'Your prayer has been posted.',
   '아직 남겨진 기도문이 없습니다. 첫 기도문을 남겨 주세요.': 'No prayers yet. Please leave the first one.',
   '아멘 · 함께 기도해요': 'Amen · Praying with you',
+  '기도문': 'Prayer',
   '기도문을 지울까요?': 'Delete this prayer?',
   '{0} 님이 남긴 기도문입니다. 한 번 지우면 되돌릴 수 없습니다.':
     'This deletes the prayer left by {0}. It cannot be undone.',
@@ -2387,7 +2388,6 @@ function prayerNode(p){
   const who = h('div', { class:'sp-who' },
     h('strong', { text: name }),
     p.position ? h('span', { class:'pos', text: p.position }) : null,
-    p.is_pastor ? h('span', { class:'pos', text:'담임목사' }) : null,
     h('span', { class:'time', text: relTime(p.time) }),
   );
   row.append(h('div', { class:'sp-top' }, av, who));
