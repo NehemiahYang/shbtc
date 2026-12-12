@@ -1089,6 +1089,13 @@ const I18N = {
   '스마트처치에서 주일 주보를 가져오는 중…': 'Fetching this Sunday\u2019s bulletin\u2026',
   '{0} 주일 주보를 가져왔습니다': 'This Sunday\u2019s bulletin for {0} is now live',
   '주보를 가져오지 못했습니다': 'Could not fetch the bulletin',
+  '주일 주보 내리기': 'Take down this Sunday\u2019s bulletin',
+  '주일 주보를 내릴까요?': 'Take down this Sunday\u2019s bulletin?',
+  '{0} 주일 주보를 지우고, 주보가 오기 전의 토요일 말씀 슬라이드 화면으로 돌아갑니다. 다시 가져오면 바로 되살릴 수 있습니다.':
+    'This removes the bulletin for {0} and returns to the Saturday Word slides from before it arrived. Fetching it again brings it right back.',
+  '내리기': 'Take down',
+  '주보를 내리지 못했습니다': 'Could not take down the bulletin',
+  '주일 주보를 내렸습니다 — 토요일 말씀 화면으로 돌아왔습니다': 'Bulletin taken down \u2014 back to the Saturday Word screen',
   '주일 주보를 가져왔습니다': 'This Sunday’s bulletin is now live',
   '오늘 나를 위한 기도': 'Prayer for today',
   '주일을 준비하는 기도문 남기기': 'Leave a prayer to prepare for Sunday',
@@ -2662,6 +2669,26 @@ async function syncSundayBulletin(){
   await refreshBoth();
   BUL.review = false;
   toast(b.date ? T('{0} 주일 주보를 가져왔습니다', [dateLong(b.date)]) : '주일 주보를 가져왔습니다');
+}
+
+/* 담임목사님 — 이번 주 주보를 내리고 기존 토요일 말씀 화면으로 돌아가기 */
+function askClearSundayBulletin(dateStr){
+  if (!dateStr) return;
+  openSheet({
+    title: '주일 주보를 내릴까요?',
+    body: T('{0} 주일 주보를 지우고, 주보가 오기 전의 토요일 말씀 슬라이드 화면으로 돌아갑니다. 다시 가져오면 바로 되살릴 수 있습니다.', [dateLong(dateStr)]),
+    actions: [
+      { label:'취소' },
+      { label:'내리기', primary:true, onClick: () => clearSundayBulletin(dateStr) },
+    ],
+  });
+}
+async function clearSundayBulletin(dateStr){
+  const j = await api('admin/sunday-bulletin/' + encodeURIComponent(dateStr), { method:'DELETE' });
+  if (!j.ok){ toast(j.message || '주보를 내리지 못했습니다'); return; }
+  BUL.review = false;
+  await refreshBoth();
+  toast('주일 주보를 내렸습니다 — 토요일 말씀 화면으로 돌아왔습니다');
 }
 
 function focusSatComments(){
@@ -5136,6 +5163,12 @@ function openSettings(){
       body.append(h('button', { class:'list-row', type:'button', style:'margin-top:.5rem',
         on:{ click: () => { closeScreen(node); syncSundayBulletin(); } } },
         icon('book', 20), h('span', { class:'grow', text:'주일 주보 지금 가져오기' }), icon('chevron', 16)));
+      const loaded = (S.data && S.data.sunday_bulletin) || null;
+      if (loaded && loaded.date){
+        body.append(h('button', { class:'list-row danger', type:'button', style:'margin-top:.5rem',
+          on:{ click: () => { closeScreen(node); askClearSundayBulletin(loaded.date); } } },
+          icon('close', 20), h('span', { class:'grow', text:'주일 주보 내리기' }), icon('chevron', 16)));
+      }
     }
 
     // 계정
