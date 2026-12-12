@@ -691,6 +691,22 @@ CREATE INDEX IF NOT EXISTS idx_comments_target ON comments(target, target_id, cr
 CREATE INDEX IF NOT EXISTS idx_post_reacts_post ON post_reacts(post_id, kind);
 CREATE INDEX IF NOT EXISTS idx_posts_board ON posts(board, created_at);
 CREATE INDEX IF NOT EXISTS idx_talents_user ON talents(user_id, created_at);
+-- 주일을 준비하는 기도문 (토요일 화면) · 서로 "아멘 / 함께 기도해요" 반응
+CREATE TABLE IF NOT EXISTS sunday_prayers(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  author_id INTEGER,
+  guest_name TEXT DEFAULT '',
+  guest_key TEXT DEFAULT '',
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sunday_prayer_amens(
+  prayer_id INTEGER NOT NULL,
+  actor TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY(prayer_id, actor)
+);
+CREATE INDEX IF NOT EXISTS idx_sunday_prayers_time ON sunday_prayers(created_at);
 """
 
 
@@ -1040,6 +1056,35 @@ def guest_key(create=False):
 VISIT_SESSION_GAP = 120      # 같은 방문자가 2분 안에 다시 열면 조회수(views)는 한 번만 셉니다.
 VISIT_SOURCE_DAYS = 30       # 접속 나라·기기·유입 경로는 최근 30일 기준으로 묶습니다.
 
+# 점검 도구 · 봇 · 모니터가 연 요청은 순 방문자(Today N명)·조회수에 세지 않습니다.
+# 교인들이 쓰는 실제 휴대폰 브라우저와 인앱 브라우저(KAKAOTALK · NAVER · FBAN/FBAV · Instagram · Threads ·
+# iPhone · Android · 일반 브라우저)는 그대로 셉니다 — 아래 목록에 그런 이름은 넣지 않습니다.
+NO_VISIT_UA_RE = re.compile(
+    r"curl|python-requests|python-urllib|python-httpx|httpx|urllib|wget|libwww|"
+    r"go-http-client|node-fetch|axios|okhttp/|java/|apache-httpclient|guzzle|werkzeug|"
+    r"bot|crawler|spider|scrapy|headless|playwright|puppeteer|selenium|phantomjs|"
+    r"uptime|health|monitor|pingdom|kube-probe|render|"
+    r"kakaotalk-scrap|facebookexternalhit|slackbot|telegrambot|discordbot|whatsapp|"
+    r"lighthouse|gtmetrix|pagespeed|ahrefs|semrush|screaming",
+    re.I,
+)
+NO_VISIT_TRUE = ("1", "true", "yes", "on", "y")
+
+
+def no_visit_request():
+    """점검용 요청인지 — True 면 방문자·조회수에 남기지 않습니다.
+
+    · X-No-Visit: 1 헤더  · ?nolog=1 주소  · User-Agent 가 봇/점검 도구/빈 값
+    """
+    if (request.headers.get("X-No-Visit") or "").strip().lower() in NO_VISIT_TRUE:
+        return True
+    if (request.args.get("nolog") or "").strip().lower() in NO_VISIT_TRUE:
+        return True
+    ua = (request.headers.get("User-Agent") or "").strip()
+    if not ua:
+        return True
+    return bool(NO_VISIT_UA_RE.search(ua))
+
 # 나라 코드 → (한글명, 영문명). 없으면 "기타 / 미확인".
 COUNTRY_OTHER = ("기타 / 미확인", "Other / Unknown")
 COUNTRY_NAMES = {
@@ -1228,6 +1273,9 @@ def _seconds_since(stamp):
 def record_visit(con, u=None):
     """지금 들어온 방문을 순 방문자 표에 남깁니다. 실패해도 화면에는 영향이 없습니다."""
     try:
+        # 점검 스크립트·봇·모니터는 사람 방문이 아니므로 세지 않습니다.
+        if no_visit_request():
+            return
         vid = _visit_visitor_id(con, u)
         day = today_str()
         stamp = iso()
@@ -1572,6 +1620,11 @@ def sermon_payload(con, viewer=None, lang="ko"):
     s = published_sermon_row(con)
     if not s:
         return None
+    return sermon_payload_row(con, s, lang=lang)
+
+
+def sermon_payload_row(con, s, lang="ko"):
+    """말씀 한 편(sermons 한 줄)을 화면에 그릴 수 있는 모양으로 바꿉니다."""
     grace = con.execute(
         "SELECT COUNT(*) c FROM reactions WHERE sermon_id=? AND kind='grace'", (s["id"],)
     ).fetchone()["c"]
@@ -1635,6 +1688,164 @@ def sermon_payload(con, viewer=None, lang="ko"):
         out["author_initial"] = (out["author"] or "Y")[:1]
         out["lang"] = "en"
     return out
+
+
+# ---------------------------------------------------------------- 이번 주 말씀 · 토요일 · 주일 준비
+#
+# 토요일(Asia/Seoul)에는 첫 화면이 "주일 예배 준비 화면"으로 바뀝니다.
+#  · 이번 주 월~금 새벽 말씀을 슬라이드로 넘겨 보며 묵상을 나누고,
+#  · 다가오는 주일을 준비하는 기도문을 남깁니다.
+
+WEEKDAY_KO = ("월", "화", "수", "목", "금", "토", "일")
+WEEKDAY_EN = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
+def week_dates(day=None):
+    """이번 주 월요일~금요일 (Asia/Seoul 기준)."""
+    day = day or now().date()
+    monday = day - datetime.timedelta(days=day.weekday())
+    return [monday + datetime.timedelta(days=i) for i in range(5)]
+
+
+def coming_sunday(day=None):
+    """가장 가까운 주일(일요일). 토요일이면 내일입니다."""
+    day = day or now().date()
+    return day + datetime.timedelta(days=(6 - day.weekday()) % 7 or 7)
+
+
+def saturday_active():
+    """토요일이면 True. 화면 확인용으로 ?preview_day=sat · ?preview_day=off 를 받습니다."""
+    pv = (request.args.get("preview_day") or "").strip().lower()
+    if pv:
+        return pv in ("sat", "saturday", "토", "5")
+    return now().weekday() == 5
+
+
+def published_sermon_on(con, date_str):
+    """그 날짜에 발행된(발행 시각이 지난) 말씀 한 편."""
+    return con.execute(
+        "SELECT s.*, u.name AS author_name, u.position AS author_position"
+        " FROM sermons s LEFT JOIN users u ON u.id = s.author_id"
+        " WHERE s.date=? AND (s.publish_at = '' OR s.publish_at IS NULL OR s.publish_at <= ?)"
+        " ORDER BY s.id DESC LIMIT 1",
+        (date_str, now_kst_str()),
+    ).fetchone()
+
+
+def sermon_for_action(con, sid=None):
+    """은혜·아멘·묵상 댓글이 붙을 말씀 — 번호가 있으면 그 말씀, 없으면 오늘의 말씀."""
+    if sid in (None, "", 0, "0"):
+        return published_sermon_row(con)
+    try:
+        sid = int(sid)
+    except (TypeError, ValueError):
+        return None
+    return con.execute(
+        "SELECT s.*, u.name AS author_name, u.position AS author_position"
+        " FROM sermons s LEFT JOIN users u ON u.id = s.author_id"
+        " WHERE s.id=? AND (s.publish_at = '' OR s.publish_at IS NULL OR s.publish_at <= ?)",
+        (sid, now_kst_str()),
+    ).fetchone()
+
+
+def my_sermon_marks(con, u, gk, ids):
+    """이번 주 말씀 슬라이드에서 내가 이미 누른 은혜·아멘 {말씀번호: {kind: True}}."""
+    marks = {}
+    ids = [i for i in (ids or []) if i]
+    if not ids:
+        return marks
+    holder = ",".join("?" * len(ids))
+    if u:
+        rows = con.execute(
+            "SELECT sermon_id, kind FROM reactions WHERE user_id=? AND sermon_id IN (%s)" % holder,
+            tuple([u["id"]] + ids),
+        ).fetchall()
+    elif gk:
+        rows = con.execute(
+            "SELECT sermon_id, kind FROM guest_reactions WHERE guest_key=? AND sermon_id IN (%s)" % holder,
+            tuple([gk] + ids),
+        ).fetchall()
+    else:
+        rows = []
+    for r in rows:
+        marks.setdefault(r["sermon_id"], {})[r["kind"]] = True
+    return marks
+
+
+def weekly_sermons(con, u=None, gk="", lang="ko"):
+    """이번 주 월~금 말씀 (날짜 오름차순). 발행되지 않은 날은 sermon=None."""
+    days = week_dates()
+    rows = [published_sermon_on(con, d_.strftime("%Y-%m-%d")) for d_ in days]
+    marks = my_sermon_marks(con, u, gk, [r["id"] for r in rows if r is not None])
+    out = []
+    for d_, row in zip(days, rows):
+        ser = sermon_payload_row(con, row, lang=lang) if row is not None else None
+        if ser is not None:
+            mk = marks.get(row["id"], {})
+            ser["mine"] = {"grace": bool(mk.get("grace")), "amen": bool(mk.get("amen"))}
+        out.append(
+            {
+                "date": d_.strftime("%Y-%m-%d"),
+                "weekday": d_.weekday(),
+                "weekday_ko": WEEKDAY_KO[d_.weekday()],
+                "weekday_en": WEEKDAY_EN[d_.weekday()],
+                "sermon": ser,
+            }
+        )
+    return out
+
+
+def sunday_prep_payload(con, u=None, gk="", lang="ko", limit=60):
+    """주일을 준비하는 기도문 목록 — 비로그인 방문자도 이름(또는 익명)으로 남길 수 있습니다."""
+    rows = con.execute(
+        "SELECT p.*, u.name AS name, u.position AS position, u.role AS role"
+        " FROM sunday_prayers p LEFT JOIN users u ON u.id = p.author_id"
+        " ORDER BY p.created_at DESC, p.id DESC LIMIT ?",
+        (limit,),
+    ).fetchall()
+    ids = [r["id"] for r in rows]
+    amens = {}
+    mine = set()
+    if ids:
+        holder = ",".join("?" * len(ids))
+        for r in con.execute(
+            "SELECT prayer_id, COUNT(*) c FROM sunday_prayer_amens WHERE prayer_id IN (%s) GROUP BY prayer_id" % holder,
+            tuple(ids),
+        ):
+            amens[r["prayer_id"]] = r["c"]
+        actor = ("u:%d" % u["id"]) if u else (("g:" + gk) if gk else "")
+        if actor:
+            for r in con.execute(
+                "SELECT prayer_id FROM sunday_prayer_amens WHERE actor=? AND prayer_id IN (%s)" % holder,
+                tuple([actor] + ids),
+            ):
+                mine.add(r["prayer_id"])
+    bodies = cached_translate(con, [r["body"] for r in rows]) if (lang == "en" and rows) else None
+    out = []
+    for idx, r in enumerate(rows):
+        name = r["name"] or r["guest_name"] or ""
+        is_pastor = bool(r["role"] == "pastor") if r["author_id"] else False
+        out.append(
+            {
+                "id": r["id"],
+                "name": name,
+                "position": (POSITION_EN.get(r["position"] or "", r["position"] or "") if lang == "en" else (r["position"] or "")),
+                "is_pastor": is_pastor,
+                "guest": not bool(r["author_id"]),
+                "body": (bodies[idx] if bodies else r["body"]),
+                "time": r["created_at"],
+                "amen": amens.get(r["id"], 0),
+                "mine": r["id"] in mine,
+            }
+        )
+    total = con.execute("SELECT COUNT(*) c FROM sunday_prayers").fetchone()["c"]
+    amen_total = con.execute("SELECT COUNT(*) c FROM sunday_prayer_amens").fetchone()["c"]
+    return {
+        "sunday": coming_sunday().strftime("%Y-%m-%d"),
+        "prayers": out,
+        "count": total,
+        "amen_total": amen_total,
+    }
 
 
 def post_payload(con, r, with_comments=2, reveal=None, lang="ko"):
@@ -1714,6 +1925,23 @@ def build_public(lang="ko"):
         "talent_rules": TALENT_RULES,
         # 오늘 순 방문자 — 화면 위쪽 'Today N명' 에 함께 보이는 공개 값입니다.
         "visits": {"today": today_visitors(con)},
+        # 토요일에는 첫 화면이 주일 예배 준비 화면으로 바뀝니다 (이번 주 월~금 말씀 + 주일 준비 기도문).
+        "saturday": saturday_payload(con, u, gk, lang),
+        "sunday_prep": sunday_prep_payload(con, u, gk, lang),
+    }
+
+
+def saturday_payload(con, u, gk, lang="ko", with_week=None):
+    """토요일 화면에 필요한 값 — 토요일이 아니면 active=False 만 내리고 말씀은 싣지 않습니다."""
+    active = saturday_active()
+    days = weekly_sermons(con, u, gk, lang) if (active or with_week) else []
+    return {
+        "active": active,
+        "today": now().strftime("%Y-%m-%d"),
+        "sunday": coming_sunday().strftime("%Y-%m-%d"),
+        "week_start": (days[0]["date"] if days else ""),
+        "week_end": (days[-1]["date"] if days else ""),
+        "days": days,
     }
 
 
@@ -2300,9 +2528,10 @@ def api_react():
     kind = d_.get("kind")
     if kind not in ("grace", "amen"):
         return jsonify(ok=False, code="bad_kind", message="반응을 선택해 주세요."), 400
-    s = published_sermon_row(con)
+    # 토요일 슬라이드처럼 오늘 말씀이 아닌 말씀에도 반응할 수 있도록 sermon_id 를 받습니다.
+    s = sermon_for_action(con, d_.get("sermon_id"))
     if not s:
-        return jsonify(ok=False, code="no_sermon", message="오늘의 말씀이 아직 없습니다."), 404
+        return jsonify(ok=False, code="no_sermon", message="말씀을 찾지 못했습니다."), 404
     if u:
         row = con.execute(
             "SELECT 1 FROM reactions WHERE sermon_id=? AND user_id=? AND kind=?", (s["id"], u["id"], kind)
@@ -2351,9 +2580,9 @@ def api_sermon_comment():
     name = (d_.get("name") or "").strip()[:20]
     if not body:
         return jsonify(ok=False, code="empty", message="묵상 나눔을 적어 주세요."), 400
-    s = published_sermon_row(con)
+    s = sermon_for_action(con, d_.get("sermon_id"))
     if not s:
-        return jsonify(ok=False, code="no_sermon", message="오늘의 말씀이 아직 없습니다."), 404
+        return jsonify(ok=False, code="no_sermon", message="말씀을 찾지 못했습니다."), 404
     if u:
         is_pastor = 1 if u["role"] == "pastor" else 0
         con.execute(
@@ -2375,6 +2604,62 @@ def api_sermon_comment():
     )
     con.commit()
     return jsonify(ok=True, data={"award": 0})
+
+
+@app.post("/api/sunday-prayer")
+def api_sunday_prayer():
+    """주일을 준비하는 기도문 남기기 — 비로그인 방문자도 이름(선택)·익명으로 남길 수 있습니다."""
+    con = get_db()
+    u = current_user(con)
+    d_ = body_json()
+    body = (d_.get("body") or "").strip()[:500]
+    name = (d_.get("name") or "").strip()[:20]
+    if not body:
+        return jsonify(ok=False, code="empty", message="기도문을 적어 주세요."), 400
+    gk = "" if u else guest_key(create=True)
+    if not u and gk and guest_recent(con, "sunday_prayers", gk) >= 10:
+        return jsonify(ok=False, code="too_many", message="잠시 뒤에 다시 남겨 주세요."), 429
+    con.execute(
+        "INSERT INTO sunday_prayers(author_id,guest_name,guest_key,body,created_at) VALUES(?,?,?,?,?)",
+        (u["id"] if u else None, name, gk, body, iso()),
+    )
+    gained = 0
+    if u:
+        gained = award(con, u["id"], "comment", cap_per_day=5)
+    con.commit()
+    return jsonify(ok=True, data={"award": gained})
+
+
+@app.post("/api/sunday-prayer/amen")
+def api_sunday_prayer_amen():
+    """기도문에 "아멘 / 함께 기도해요" 를 누르거나 취소합니다 (사람마다 한 번)."""
+    con = get_db()
+    u = current_user(con)
+    d_ = body_json()
+    try:
+        pid = int(d_.get("id") or 0)
+    except (TypeError, ValueError):
+        pid = 0
+    if not pid:
+        return jsonify(ok=False, code="bad_id", message="기도문을 선택해 주세요."), 400
+    if not con.execute("SELECT 1 FROM sunday_prayers WHERE id=?", (pid,)).fetchone():
+        return jsonify(ok=False, code="not_found", message="기도문을 찾지 못했습니다."), 404
+    actor = actor_ref(u)
+    if not actor:
+        return jsonify(ok=False, code="no_actor", message="이 브라우저에서 반응을 남길 수 없습니다."), 400
+    row = con.execute("SELECT 1 FROM sunday_prayer_amens WHERE prayer_id=? AND actor=?", (pid, actor)).fetchone()
+    if row:
+        con.execute("DELETE FROM sunday_prayer_amens WHERE prayer_id=? AND actor=?", (pid, actor))
+        on = False
+    else:
+        con.execute(
+            "INSERT INTO sunday_prayer_amens(prayer_id,actor,created_at) VALUES(?,?,?)",
+            (pid, actor, iso()),
+        )
+        on = True
+    con.commit()
+    count = con.execute("SELECT COUNT(*) c FROM sunday_prayer_amens WHERE prayer_id=?", (pid,)).fetchone()["c"]
+    return jsonify(ok=True, data={"on": on, "amen": count})
 
 
 @app.post("/api/sermon/share")

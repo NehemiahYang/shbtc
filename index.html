@@ -329,6 +329,91 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .med-card .card-acts{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.65rem}
 .med-card .card-acts .btn{min-height:2.9rem;border-radius:.8rem;font-size:.88rem;gap:.4rem}
 @media (max-width:360px){ .med-card .card-acts{grid-template-columns:1fr} }
+/* ===== 토요일 · 주일 예배 준비 화면 ===== */
+.sat-banner{margin-top:.2rem;background:var(--gold-soft);border:1px solid var(--gold-line);border-radius:1.15rem;
+  padding:1rem 1.1rem;box-shadow:var(--shadow-sm)}
+.sat-banner p{margin:0;font-family:var(--font-display);font-weight:600;color:var(--ink);line-height:1.62;letter-spacing:-.01em;font-size:.94rem;word-break:keep-all}
+.sat-banner .l2{margin-top:.3rem;color:var(--ink-soft)}
+.sat-meta{margin-top:.85rem}
+.sat-head{display:flex;align-items:flex-end;justify-content:space-between;gap:.6rem;margin:1.25rem 0 .5rem}
+.sat-titles{min-width:0}
+.sat-titles h2{font-family:var(--font-display);font-weight:700;font-size:1.4rem;margin:0;line-height:1.25}
+.sat-range{font-size:.8rem;color:var(--ink-faint);font-weight:800;margin:.25rem 0 0}
+.sat-chips{display:flex;gap:.4rem;overflow-x:auto;padding:.15rem 2px .4rem;scrollbar-width:none;-ms-overflow-style:none}
+.sat-chips::-webkit-scrollbar{display:none}
+.sat-chip{flex:0 0 auto;min-width:3.5rem;display:flex;flex-direction:column;align-items:center;gap:.05rem;
+  padding:.45rem .55rem;border-radius:.85rem;border:1.5px solid var(--line);background:var(--paper);
+  color:var(--ink-soft);font-weight:800;font-size:.8rem;line-height:1.2}
+.sat-chip .md{font-size:.72rem;color:var(--ink-faint);font-weight:700}
+.sat-chip.on{background:var(--olive);border-color:var(--olive);color:#fff;box-shadow:var(--shadow-sm)}
+.sat-chip.on .md{color:rgba(255,255,255,.86)}
+.sat-chip.empty{opacity:.55}
+.sat-carousel{position:relative;margin-top:.35rem}
+.sat-viewport{overflow:hidden;border-radius:1.3rem;touch-action:pan-y}
+.sat-track{display:flex;align-items:stretch;transition:transform .32s cubic-bezier(.22,.61,.36,1);will-change:transform}
+.sat-slide{flex:0 0 100%;min-width:0;display:flex}
+.sat-slide>.card{width:100%}
+.sat-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:2.25rem;height:2.25rem;border-radius:50%;
+  border:1px solid var(--line);background:var(--paper);color:var(--olive);display:grid;place-items:center;
+  box-shadow:0 4px 12px rgba(40,34,14,.16);padding:0}
+.sat-arrow.prev{left:-.45rem}
+.sat-arrow.next{right:-.45rem}
+.sat-arrow[disabled]{opacity:.32}
+.sat-count{text-align:center;font-size:.72rem;font-weight:800;color:var(--ink-faint);margin-top:.4rem;letter-spacing:.04em}
+.sat-card{padding:1.05rem 1.05rem 1rem}
+.sat-card-head{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.sat-date{background:var(--cream);border:1px solid var(--line);color:var(--olive-deep);border-radius:.55rem;
+  padding:.2rem .5rem;font-weight:800;font-size:.78rem;white-space:nowrap}
+.sat-ref{font-weight:800;font-size:.98rem;color:var(--ink);font-family:var(--font-display)}
+.sat-author{font-size:.76rem;color:var(--ink-faint);font-weight:700;margin-top:.3rem}
+.sat-card .sm-chips{margin-top:.65rem}
+.sat-card .verse-quote{margin-top:.7rem}
+.sat-card .med-card{margin-top:.8rem}
+.sat-body{margin-top:.85rem}
+.sat-point{display:flex;gap:.6rem;align-items:flex-start;background:var(--cream);border:1px solid var(--line);
+  border-radius:.85rem;padding:.7rem .8rem}
+.sat-point .n{flex:none;width:1.5rem;height:1.5rem;border-radius:50%;background:var(--olive);color:#fff;
+  display:grid;place-items:center;font-weight:800;font-size:.76rem}
+.sat-point strong{display:block;font-size:.92rem;color:var(--ink);line-height:1.4}
+.sat-point p{margin:.25rem 0 0;font-size:.86rem;color:var(--ink-soft);line-height:1.55;word-break:keep-all}
+.sat-more{margin-top:.6rem}
+.sat-empty{padding:2rem 1rem;text-align:center}
+.sat-empty .t{font-weight:800;color:var(--ink-soft);font-size:.95rem;line-height:1.6}
+.sat-empty .s{color:var(--ink-faint);font-size:.82rem;margin-top:.35rem}
+.sat-empty.small{padding:1.2rem .9rem}
+.sat-med{margin-top:1.9rem}
+.sat-note{font-size:.84rem;color:var(--ink-soft);font-weight:600;line-height:1.6;margin:.15rem 0 .7rem;word-break:keep-all}
+.sat-target{font-size:.78rem;font-weight:800;color:var(--olive-deep);margin:0 0 .5rem}
+.sat-comments{padding:.9rem 1rem}
+.sat-c-head{display:flex;align-items:center;gap:.45rem;margin-bottom:.35rem}
+.sat-c-head strong{font-size:.92rem}
+.sat-form{margin:.35rem 0 .7rem;display:flex;flex-wrap:wrap;gap:.4rem}
+.sat-form .sat-input{flex:1 1 100%;display:flex;gap:.4rem;min-width:0}
+.sat-name{flex:0 0 100%;border:1.5px solid var(--line);background:var(--paper);border-radius:.7rem;
+  padding:.55rem .7rem;font-size:.86rem;color:var(--ink);outline:none}
+.sat-input input{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--paper);border-radius:.7rem;
+  padding:.65rem .75rem;font-size:.9rem;color:var(--ink);outline:none}
+.sat-input input:focus,.sat-name:focus,.sat-prep-form textarea:focus{border-color:var(--olive-line);box-shadow:0 0 0 3px var(--olive-soft)}
+.sat-send{flex:none;min-height:2.9rem;padding:0 .9rem;font-size:.86rem;border-radius:.7rem}
+.sat-prep{margin-top:1.9rem}
+.sat-sunday{display:inline-flex;align-items:center;gap:.35rem;background:var(--olive-soft);color:var(--olive-deep);
+  border-radius:.6rem;padding:.3rem .6rem;font-size:.76rem;font-weight:800;margin-bottom:.6rem}
+.sat-prep-card{padding:.9rem .95rem}
+.sat-prep-form{display:flex;flex-direction:column;gap:.45rem}
+.sat-prep-form textarea{width:100%;border:1.5px solid var(--line);background:var(--paper);border-radius:.75rem;
+  padding:.65rem .75rem;font-size:.9rem;color:var(--ink);font-family:var(--font-sans);line-height:1.55;
+  resize:vertical;min-height:4.4rem;outline:none}
+.sat-prep-form .btn{min-height:2.9rem;border-radius:.7rem;font-size:.88rem}
+.sat-prayers{margin-top:.65rem;display:flex;flex-direction:column;gap:.55rem}
+.sat-prayer{padding:.85rem .95rem}
+.sp-top{display:flex;align-items:center;gap:.5rem}
+.sp-who{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;min-width:0}
+.sp-who strong{font-size:.86rem;color:var(--ink)}
+.sp-who .pos{font-size:.7rem;font-weight:800;color:var(--olive-deep);background:var(--olive-soft);border-radius:.4rem;padding:.1rem .35rem}
+.sp-who .time{font-size:.7rem;color:var(--ink-faint);font-weight:700}
+.sp-body{margin:.5rem 0 0;font-size:.92rem;line-height:1.65;color:var(--ink);white-space:pre-line;word-break:keep-all}
+.sp-acts{display:flex;gap:.4rem;margin-top:.6rem}
+.sp-acts .react{padding:.35rem .6rem;font-size:.74rem;border-radius:.6rem;min-height:2.1rem}
 /* 말씀 등록 화면의 카드 이미지 미리보기 */
 .cardimg-preview{width:56%;max-width:210px;aspect-ratio:3/4;border-radius:.9rem;overflow:hidden;border:1px solid var(--line);
   background:var(--line-soft);margin:.1rem 0 .7rem}
@@ -928,6 +1013,34 @@ const I18N = {
   '아래 말씀을 길게 눌러 복사한 뒤 카카오톡이나 문자에 붙여넣어 보내 주세요.': 'Press and hold to copy the text, then paste it into KakaoTalk or a text message.',
   '한 번 더 복사': 'Copy again',
 
+  /* ---- 토요일 · 주일 예배 준비 화면 ---- */
+  '주일 주보가 준비되면, 본 화면은 주일 예배 준비 화면으로 바뀝니다.':
+    'Once the Sunday bulletin is ready, this screen changes into the Sunday worship preparation screen.',
+  '거룩한 주일 되시고, 주일 성수 하셔서 하나님께 영광 돌리시기 바랍니다.':
+    'Have a holy Sunday, keep the Lord\u2019s Day holy, and give glory to God.',
+  '이번 주 새벽 말씀': 'This week\u2019s Daily Word',
+  '말씀 등록 · 예약': 'Add message · Schedule',
+  '이 날은 새벽 말씀이 등록되지 않았습니다.': 'No Daily Word was posted for this day.',
+  '다른 요일의 말씀을 넘겨 보세요.': 'Swipe to another day.',
+  '이전 날 말씀': 'Previous day',
+  '다음 날 말씀': 'Next day',
+  '전문 보기': 'Read in full',
+  '요약 보기': 'Show summary',
+  '이번 주 말씀 묵상 나누기': 'Share a reflection on this week\u2019s Word',
+  '이번 주 월~금 말씀을 한 편씩 돌아보며, 마음에 남은 은혜를 나눠 주세요.':
+    'Look back on this week\u2019s messages one day at a time, and share the grace that stayed with you.',
+  '이번 주 말씀에 대한 묵상을 나눠 주세요': 'Share your reflection on this week\u2019s Word',
+  '지금 보는 말씀 · {0}': 'Now reading · {0}',
+  '주일을 준비하는 기도문 남기기': 'Leave a prayer to prepare for Sunday',
+  '다가오는 주일 예배를 준비하며, 기도제목과 기도문을 함께 나눠 주세요.':
+    'As we prepare for the coming Sunday worship, share your prayer requests and prayers.',
+  '주일을 준비하는 기도문을 적어 주세요': 'Write a prayer to prepare for Sunday',
+  '기도문 남기기': 'Post prayer',
+  '기도문을 적어 주세요': 'Please write a prayer.',
+  '기도문을 남겼습니다': 'Your prayer has been posted.',
+  '아직 남겨진 기도문이 없습니다. 첫 기도문을 남겨 주세요.': 'No prayers yet. Please leave the first one.',
+  '아멘 · 함께 기도해요': 'Amen · Praying with you',
+
   /* ---- 찬송가 플레이어 ---- */
   '찬송 준비 중…': 'Preparing the hymn…',
   '재생 중': 'Playing',
@@ -1406,6 +1519,9 @@ async function api(path, opts){
       const sp = new URLSearchParams(location.search || '');
       const from = (sp.get('from') || sp.get('utm_source') || '').trim();
       if (from) extra.push('from=' + encodeURIComponent(from.slice(0, 60)));
+      // ?preview_day=sat 처럼 화면을 미리 확인할 때 서버도 같은 날 기준으로 답하게 합니다.
+      const pv = (sp.get('preview_day') || '').trim();
+      if (pv) extra.push('preview_day=' + encodeURIComponent(pv.slice(0, 12)));
     }catch(e){}
     try{ if (document.referrer) extra.push('ref=' + encodeURIComponent(document.referrer.slice(0, 300))); }catch(e){}
     if (extra.length) path += (path.indexOf('?') >= 0 ? '&' : '?') + extra.join('&');
@@ -1880,6 +1996,414 @@ function avatarColor(name){
 }
 
 /* =======================================================================
+   tab 1 · 토요일 · 주일 예배 준비 화면
+   – 토요일(Asia/Seoul)에는 이 화면이 첫 화면이 됩니다.
+     ① 이번 주 월~금 새벽 말씀 슬라이드 (요일 칩 · 화살표 · 터치 스와이프)
+     ② 이번 주 말씀 묵상 나누기 (고른 슬라이드 말씀에 바로 묵상 댓글)
+     ③ 주일을 준비하는 기도문 남기기 (아멘 · 함께 기도해요)
+   ======================================================================= */
+const SAT = { date:'', open:{} };
+
+function satWeekday(day){
+  return LANG === 'en' ? (day.weekday_en || '') : (day.weekday_ko || '');
+}
+function satChipText(day){
+  return satWeekday(day) + ' ' + dateBadge(day.date);
+}
+function satRangeLabel(days){
+  if (!days || !days.length) return '';
+  return satChipText(days[0]) + ' ~ ' + satChipText(days[days.length - 1]);
+}
+function satSundayLabel(dateStr){
+  const p = String(dateStr || '').split('-');
+  if (p.length !== 3) return '';
+  if (LANG === 'en'){
+    const d = new Date(dateStr + 'T00:00:00+09:00');
+    if (isNaN(d)) return '';
+    return new Intl.DateTimeFormat('en-US', { timeZone:'Asia/Seoul', month:'long', day:'numeric' }).format(d) + ' · Sunday worship';
+  }
+  return Number(p[1]) + '월 ' + Number(p[2]) + '일 주일 예배';
+}
+
+function renderSaturday(wrap, data){
+  const sat = data.saturday || {};
+  const days = Array.isArray(sat.days) ? sat.days : [];
+  // 이 화면에서는 슬라이드마다 그 자리에서 묵상을 씁니다 — 화면 아래 고정 입력줄은 숨깁니다.
+  const comp = document.getElementById('composer');
+  if (comp) comp.hidden = true;
+  const app = document.getElementById('app');
+  if (app) app.classList.remove('with-composer');
+
+  const withSermon = days.filter(d => d.sermon);
+  if (!SAT.date || !withSermon.some(d => d.date === SAT.date)){
+    SAT.date = withSermon.length ? withSermon[withSermon.length - 1].date : (days[0] ? days[0].date : '');
+  }
+
+  /* ---------- 1) 맨 위 안내 배너 (두 줄 그대로) ---------- */
+  wrap.append(h('div', { class:'sat-banner' },
+    h('p', { class:'l1', text:'주일 주보가 준비되면, 본 화면은 주일 예배 준비 화면으로 바뀝니다.' }),
+    h('p', { class:'l2', text:'거룩한 주일 되시고, 주일 성수 하셔서 하나님께 영광 돌리시기 바랍니다.' }),
+  ));
+
+  /* ---------- 오늘 날짜 · 순 방문자 ---------- */
+  const visits = (data.visits && data.visits.today) || 0;
+  const meta = h('div', { class:'meta-line sat-meta' });
+  meta.append(h('span', { text: dateLong(sat.today || '') }));
+  if (visits > 0){
+    meta.append(h('span', { class:'dot' }));
+    meta.append(h('span', { class:'visit-today', text: T('Today {0}명', [num(visits)]) }));
+  }
+  wrap.append(meta);
+
+  /* ---------- 2) 이번 주 말씀 제목 · 담임목사 등록 버튼 ---------- */
+  const titleRow = h('div', { class:'section-title sat-head' },
+    h('div', { class:'sat-titles' },
+      h('h2', { text:'이번 주 새벽 말씀' }),
+      h('p', { class:'sat-range', text: satRangeLabel(days) }),
+    ),
+  );
+  if (S.user && S.user.is_pastor){
+    titleRow.append(h('button', { class:'mini', type:'button', on:{ click: () => openSermonEditor() } },
+      icon('edit', 16), '말씀 등록 · 예약'));
+  }
+  wrap.append(titleRow);
+
+  const weekBox = h('div', { class:'sat-week' });
+  const medBox = h('div', { class:'sat-med' });
+  const prepBox = h('div', { class:'sat-prep' });
+  wrap.append(weekBox, medBox, prepBox);
+
+  function selectedDay(){
+    return days.find(x => x.date === SAT.date) || days[0] || null;
+  }
+
+  /* ---------- 슬라이드 카드 안 내용 ---------- */
+  function slideCard(day){
+    const s = day.sermon;
+    const card = h('article', { class:'card sat-card' });
+    if (!s){
+      card.append(h('div', { class:'sat-empty' },
+        h('div', { class:'sat-date', text: satChipText(day) }),
+        h('p', { class:'t', text:'이 날은 새벽 말씀이 등록되지 않았습니다.', style:'margin-top:.7rem' }),
+        h('p', { class:'s', text:'다른 요일의 말씀을 넘겨 보세요.' }),
+      ));
+      return card;
+    }
+    card.append(h('div', { class:'sat-card-head' },
+      h('span', { class:'sat-date', text: satChipText(day) }),
+      h('span', { class:'sat-ref', text: (s.passage || s.reference || '') }),
+    ));
+    card.append(h('div', { class:'sat-author', text: (s.author || '') + ' · ' + (s.author_position || '담임목사') }));
+
+    const chips = h('div', { class:'sm-chips' });
+    if (s.passage) chips.append(h('span', { class:'sm-chip passage' }, h('span', { class:'k', text:'본문' }), h('span', { class:'v', text: s.passage })));
+    if (s.hymn) chips.append(h('span', { class:'sm-chip hymn' }, h('span', { class:'k', text:'찬송' }), h('span', { class:'v', text: s.hymn })));
+    if (chips.childNodes.length) card.append(chips);
+
+    if ((s.hymn_url || '').trim()){
+      const bar = hymnPlayerNode(s.hymn_url);
+      if (bar) card.append(bar);
+    }
+
+    const verse = (s.verse || '').trim();
+    if (verse) card.append(h('blockquote', { class:'verse-quote', text: '“' + verse + '”' }));
+
+    // 3:4 말씀 카드 (있으면) — 저장·공유 버튼 없이 그림만
+    if ((s.card_image_url || '').trim()) card.append(medCardNode(s, { compact:true }));
+
+    const open = !!SAT.open[day.date];
+    const intro = (s.intro_text || '').trim();
+    const pts = sermonPoints(s.message);
+    const body = h('div', { class:'sat-body' });
+    if (intro) body.append(h('p', { class:'sermon-intro', text: intro }));
+    if (open){
+      if (pts.length){
+        const box = h('div', { class:'points' });
+        pts.forEach(p => box.append(h('div', { class:'point-card' },
+          h('div', { class:'point-no', text: p.no }),
+          h('div', { class:'pc' }, h('h3', { text: p.head }), p.body ? h('p', { text: p.body }) : null),
+        )));
+        body.append(box);
+      } else if ((s.message || '').trim()){
+        body.append(h('p', { class:'sermon-msg', text: s.message.replace(/^\s*1\s*[.)]\s*/m, '1. ') }));
+      }
+      const prayer = (s.prayer_text || '').trim();
+      if (prayer) body.append(h('div', { class:'prayer-box' }, h('h3', { text: '🙏 오늘 나를 위한 기도' }), h('p', { text: prayer })));
+      const closing = (s.closing_text || '').trim();
+      if (closing) body.append(h('p', { class:'sermon-closing', text: closing }));
+    } else {
+      if (pts.length){
+        const p0 = pts[0];
+        const first = (p0.body || '').split('\n').map(x => x.trim()).filter(Boolean)[0] || '';
+        body.append(h('div', { class:'sat-point' },
+          h('span', { class:'n', text: p0.no }),
+          h('div', {}, h('strong', { text: p0.head }), first ? h('p', { text: first }) : null),
+        ));
+      } else if ((s.message || '').trim()){
+        body.append(h('p', { class:'sermon-msg', text: s.message.trim().split('\n').filter(x => x.trim())[0] || '' }));
+      }
+    }
+    if (body.childNodes.length) card.append(body);
+
+    card.append(h('button', { class:'mini sat-more', type:'button', on:{ click: () => { SAT.open[day.date] = !open; drawWeek(); } } },
+      open ? T('요약 보기') : T('전문 보기'), icon('chevron', 14)));
+
+    // 은혜 · 아멘 · 댓글 — 이 슬라이드의 말씀에 바로 붙습니다.
+    const mine = s.mine || {};
+    const reacts = h('div', { class:'reacts' });
+    reacts.append(
+      h('button', { class:'react', type:'button', 'aria-pressed': String(!!mine.grace), on:{ click: () => react('grace', s.id) } },
+        icon('hands', 17), h('span', { text: T('은혜 {0}', [num(s.grace)]) })),
+      h('button', { class:'react', type:'button', 'aria-pressed': String(!!mine.amen), on:{ click: () => react('amen', s.id) } },
+        icon('heart', 17), h('span', { text: T('아멘 {0}', [num(s.amen)]) })),
+      h('button', { class:'react', type:'button', on:{ click: () => focusSatComments() } },
+        icon('chat', 17), h('span', { text: T('댓글 {0}', [num(s.comment_count)]) })),
+    );
+    card.append(reacts);
+    card.append(h('div', { class:'sermon-actions', style:'grid-template-columns:1fr 1fr' },
+      h('button', { class:'btn soft', type:'button', on:{ click: () => copyVerse(s) } }, icon('copy', 18), '문구 복사하기'),
+      h('button', { class:'btn soft', type:'button', on:{ click: () => shareSermon(s) } }, icon('share', 18), '말씀 공유하기'),
+    ));
+    return card;
+  }
+
+  /* ---------- 요일 칩 + 슬라이드 ---------- */
+  function drawWeek(){
+    weekBox.textContent = '';
+    const idx = Math.max(0, days.findIndex(x => x.date === SAT.date));
+
+    const chips = h('div', { class:'sat-chips', role:'tablist', 'aria-label':'이번 주 새벽 말씀' });
+    days.forEach((day, i) => {
+      const b = h('button', {
+        class:'sat-chip' + (i === idx ? ' on' : '') + (day.sermon ? '' : ' empty'),
+        type:'button', role:'tab', 'aria-selected': String(i === idx),
+        'aria-label': satChipText(day) + (day.sermon ? '' : ' · ' + T('이 날은 새벽 말씀이 등록되지 않았습니다.')),
+        on:{ click: () => { if (i !== idx) selectDay(day.date); } },
+      }, h('span', { class:'wd', text: satWeekday(day) }), h('span', { class:'md', text: dateBadge(day.date) }));
+      if (day.sermon) b.append(h('span', { class:'mark', style:'width:.32rem;height:.32rem;border-radius:50%;background:currentColor;margin-top:.15rem;opacity:.7' }));
+      chips.append(b);
+    });
+    weekBox.append(chips);
+
+    const viewport = h('div', { class:'sat-viewport' });
+    const track = h('div', { class:'sat-track' });
+    track.style.transform = 'translateX(' + (-idx * 100) + '%)';
+    days.forEach((day, i) => {
+      track.append(h('div', { class:'sat-slide', 'aria-hidden': String(i !== idx) }, slideCard(day)));
+    });
+    viewport.append(track);
+
+    const prev = h('button', { class:'sat-arrow prev', type:'button', 'aria-label':'이전 날 말씀', disabled: idx === 0,
+      on:{ click: () => { if (idx > 0) selectDay(days[idx - 1].date); } } }, icon('back', 18));
+    const next = h('button', { class:'sat-arrow next', type:'button', 'aria-label':'다음 날 말씀', disabled: idx === days.length - 1,
+      on:{ click: () => { if (idx < days.length - 1) selectDay(days[idx + 1].date); } } }, icon('chevron', 18));
+
+    weekBox.append(h('div', { class:'sat-carousel' }, prev, viewport, next));
+    weekBox.append(h('div', { class:'sat-count', text: (idx + 1) + ' / ' + days.length }));
+    attachSwipe(viewport, track, idx);
+  }
+
+  /* 터치 스와이프로도 넘깁니다 (좌우로 40px 이상). */
+  function attachSwipe(viewport, track, idx){
+    let sx = 0, dx = 0, dragging = false;
+    viewport.addEventListener('touchstart', (e) => {
+      if (!e.touches || e.touches.length !== 1) return;
+      dragging = true; sx = e.touches[0].clientX; dx = 0;
+      track.style.transition = 'none';
+    }, { passive:true });
+    viewport.addEventListener('touchmove', (e) => {
+      if (!dragging || !e.touches || e.touches.length !== 1) return;
+      dx = e.touches[0].clientX - sx;
+      const edge = (idx === 0 && dx > 0) || (idx === days.length - 1 && dx < 0);
+      const move = edge ? dx / 3 : dx;
+      track.style.transform = 'translateX(calc(' + (-idx * 100) + '% + ' + move + 'px))';
+    }, { passive:true });
+    const end = () => {
+      if (!dragging) return;
+      dragging = false;
+      track.style.transition = '';
+      if (dx <= -40 && idx < days.length - 1){ selectDay(days[idx + 1].date); return; }
+      if (dx >= 40 && idx > 0){ selectDay(days[idx - 1].date); return; }
+      track.style.transform = 'translateX(' + (-idx * 100) + '%)';
+    };
+    viewport.addEventListener('touchend', end);
+    viewport.addEventListener('touchcancel', end);
+  }
+
+  /* ---------- ① 이번 주 말씀 묵상 나누기 ---------- */
+  function drawMed(){
+    medBox.textContent = '';
+    const day = selectedDay();
+    const s = day && day.sermon;
+
+    medBox.append(h('div', { class:'section-title' }, h('h2', { text: '이번 주 말씀 묵상 나누기', style:'font-family:var(--font-display);font-weight:700;font-size:1.3rem' })));
+    medBox.append(h('p', { class:'sat-note', text:'이번 주 월~금 말씀을 한 편씩 돌아보며, 마음에 남은 은혜를 나눠 주세요.' }));
+
+    if (!s){
+      medBox.append(h('div', { class:'card sat-empty small' }, h('p', { class:'t', text:'이 날은 새벽 말씀이 등록되지 않았습니다.' })));
+      return;
+    }
+
+    medBox.append(h('p', { class:'sat-target', text: T('지금 보는 말씀 · {0}', [satChipText(day) + ' ' + (s.passage || s.reference || '')]) }));
+
+    const card = h('div', { class:'card sat-comments', id:'sat-comments' });
+
+    // 쓰기 — 로그인한 교인은 이름 없이, 비로그인 방문자는 이름(선택)·익명으로
+    const form = h('div', { class:'sat-form' });
+    let nameInput = null;
+    if (!(S.user && S.token)){
+      nameInput = h('input', { class:'sat-name', type:'text', maxlength:20, placeholder:'이름 (선택 · 비우면 익명)', 'aria-label':'이름 (선택)', autocomplete:'name' });
+      nameInput.value = guestName;
+      nameInput.addEventListener('input', () => { guestName = nameInput.value.slice(0, 20); });
+      form.append(nameInput);
+    }
+    const input = h('input', { type:'text', placeholder:'이번 주 말씀에 대한 묵상을 나눠 주세요', 'aria-label':'묵상 나누기' });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submitSatComment(input, nameInput, s.id); });
+    form.append(h('div', { class:'sat-input' }, input,
+      h('button', { class:'btn primary sat-send', type:'button', on:{ click: () => submitSatComment(input, nameInput, s.id) } }, '묵상 남기기')));
+    card.append(form);
+
+    card.append(h('div', { class:'sat-c-head' }, h('strong', { text:'교인들의 묵상' }),
+      h('span', { class:'count-badge', text:String(s.comment_count) })));
+    if (!s.comments || !s.comments.length){
+      card.append(h('div', { class:'empty', text:'첫 번째 묵상을 나눠 주세요.' }));
+    } else {
+      s.comments.forEach(c => card.append(commentNode(c, false)));
+    }
+    medBox.append(card);
+  }
+
+  function selectDay(date){
+    SAT.date = date;
+    drawWeek();
+    drawMed();
+  }
+
+  drawWeek();
+  drawMed();
+  drawPrepSection(prepBox, data);
+}
+
+function focusSatComments(){
+  const list = document.getElementById('sat-comments');
+  if (!list) return;
+  const bar = document.querySelector('#app .appbar');
+  const gap = (bar ? bar.getBoundingClientRect().height : 0) + 10;
+  const top = window.scrollY + list.getBoundingClientRect().top - gap;
+  const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  const y = Math.max(0, Math.min(Math.round(top), max));
+  const smooth = ('scrollBehavior' in document.documentElement.style)
+    && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (smooth) window.scrollTo({ top:y, behavior:'smooth' }); else window.scrollTo(0, y);
+  const inp = list.querySelector('.sat-input input');
+  if (inp) inp.focus({ preventScroll:true });
+}
+
+async function submitSatComment(input, nameInput, sermonId){
+  const body = input.value.trim();
+  if (!body){ toast('묵상을 적어 주세요'); input.focus(); return; }
+  if (S.busy) return;
+  S.busy = true;
+  const payload = { body, sermon_id: sermonId };
+  if (nameInput){
+    rememberGuestName(nameInput.value);
+    if (guestName) payload.name = guestName;
+  }
+  const j = await api('sermon/comment', { method:'POST', body: payload });
+  S.busy = false;
+  if (!j.ok){ toast(j.message || '남기지 못했습니다'); return; }
+  input.value = '';
+  input.blur();
+  await refreshBoth();
+  if (j.data && j.data.award) toastAward(j.data.award);
+  else toast('묵상을 남겼습니다');
+}
+
+/* ---------- ② 주일을 준비하는 기도문 남기기 ---------- */
+function drawPrepSection(box, data){
+  box.textContent = '';
+  const prep = data.sunday_prep || { prayers: [] };
+  const sunday = prep.sunday || (data.saturday && data.saturday.sunday) || '';
+
+  box.append(h('div', { class:'section-title' }, h('h2', { text:'주일을 준비하는 기도문 남기기', style:'font-family:var(--font-display);font-weight:700;font-size:1.3rem' })));
+  box.append(h('p', { class:'sat-note', text:'다가오는 주일 예배를 준비하며, 기도제목과 기도문을 함께 나눠 주세요.' }));
+  if (sunday) box.append(h('div', { class:'sat-sunday' }, icon('calendar', 15), h('span', { text: satSundayLabel(sunday) })));
+
+  const card = h('div', { class:'card sat-prep-card' });
+  const form = h('form', { class:'sat-prep-form' });
+  if (!(S.user && S.token)){
+    const nameInput = h('input', { class:'sat-name', type:'text', maxlength:20, placeholder:'이름 (선택 · 비우면 익명)', 'aria-label':'이름 (선택)', autocomplete:'name' });
+    nameInput.value = guestName;
+    form.append(nameInput);
+    form.dataset.guest = '1';
+  }
+  const ta = h('textarea', { rows:3, maxlength:500, placeholder:'주일을 준비하는 기도문을 적어 주세요', 'aria-label':'기도문' });
+  form.append(ta, h('button', { class:'btn primary', type:'submit' }, '기도문 남기기'));
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const nameInput = form.querySelector('.sat-name');
+    submitSundayPrayer(ta, nameInput);
+  });
+  card.append(form);
+  box.append(card);
+
+  const list = h('div', { class:'sat-prayers' });
+  if (!prep.prayers || !prep.prayers.length){
+    list.append(h('div', { class:'card sat-empty small' }, h('p', { class:'t', text:'아직 남겨진 기도문이 없습니다. 첫 기도문을 남겨 주세요.' })));
+  } else {
+    prep.prayers.forEach(p => list.append(prayerNode(p)));
+  }
+  box.append(list);
+}
+
+function prayerNode(p){
+  const row = h('article', { class:'card sat-prayer' });
+  const name = p.name || T('익명');
+  const av = h('div', { class:'avatar sm', style:'background:' + avatarColor(name) });
+  av.textContent = initialOf(name);
+  const who = h('div', { class:'sp-who' },
+    h('strong', { text: name }),
+    p.position ? h('span', { class:'pos', text: p.position }) : null,
+    p.is_pastor ? h('span', { class:'pos', text:'담임목사' }) : null,
+    h('span', { class:'time', text: relTime(p.time) }),
+  );
+  row.append(h('div', { class:'sp-top' }, av, who));
+  row.append(h('p', { class:'sp-body', text: p.body }));
+  row.append(h('div', { class:'sp-acts' },
+    h('button', { class:'react', type:'button', 'aria-pressed': String(!!p.mine), on:{ click: () => toggleSundayAmen(p.id) } },
+      icon('heart', 16), h('span', { text: T('아멘 · 함께 기도해요') + (p.amen ? ' ' + num(p.amen) : '') })),
+  ));
+  return row;
+}
+
+async function submitSundayPrayer(ta, nameInput){
+  const body = ta.value.trim();
+  if (!body){ toast('기도문을 적어 주세요'); ta.focus(); return; }
+  if (S.busy) return;
+  S.busy = true;
+  const payload = { body };
+  if (nameInput){
+    rememberGuestName(nameInput.value);
+    if (guestName) payload.name = guestName;
+  }
+  const j = await api('sunday-prayer', { method:'POST', body: payload });
+  S.busy = false;
+  if (!j.ok){ toast(j.message || '남기지 못했습니다'); return; }
+  ta.value = '';
+  ta.blur();
+  await refreshBoth();
+  if (j.data && j.data.award) toastAward(j.data.award);
+  else toast('기도문을 남겼습니다');
+}
+
+async function toggleSundayAmen(id){
+  const j = await api('sunday-prayer/amen', { method:'POST', body:{ id } });
+  if (!j.ok){ toast(j.message || '반응을 남기지 못했습니다'); return; }
+  await refreshBoth();
+  toast(j.data && j.data.on ? '함께 기도로 동참했습니다' : '함께 기도를 취소했습니다');
+}
+
+/* =======================================================================
    tab 1 · 오늘의 새벽 말씀
    ======================================================================= */
 function renderSermon(){
@@ -1890,6 +2414,14 @@ function renderSermon(){
   const church = data.church || {};
 
   const wrap = h('div', { class:'wrap page-head' });
+
+  // 토요일에는 첫 화면이 주일 예배 준비 화면으로 바뀝니다.
+  const sat = data.saturday || {};
+  if (sat.active && Array.isArray(sat.days) && sat.days.length){
+    renderSaturday(wrap, data);
+    pane.append(wrap);
+    return;
+  }
 
   // 오늘 순 방문자 — 같은 사람이 여러 번 들어와도 하루에 한 번만 셉니다.
   const todayVisits = (data.visits && data.visits.today) || 0;
@@ -2593,7 +3125,8 @@ function medQuoteFit(text){
   }
   return { size: 32, lines };
 }
-function medCardNode(s){
+function medCardNode(s, opts){
+  opts = opts || {};
   const d = medCardData(s);
   const fig = h('div', { class:'med-card' });
   const frame = h('div', { class:'frame' });
@@ -2619,11 +3152,13 @@ function medCardNode(s){
   }
   frame.append(txt);
   fig.append(frame);
-  fig.append(h('div', { class:'card-acts' },
-    h('button', { class:'btn soft', type:'button', on:{ click: () => saveMedCard(s, 'save') } }, icon('download', 18), '이미지 저장'),
-    h('button', { class:'btn soft', type:'button', on:{ click: () => saveMedCard(s, 'share') } }, icon('share', 18), '카드 공유'),
-  ));
-  warmMedCard(s);
+  if (!opts.compact){
+    fig.append(h('div', { class:'card-acts' },
+      h('button', { class:'btn soft', type:'button', on:{ click: () => saveMedCard(s, 'save') } }, icon('download', 18), '이미지 저장'),
+      h('button', { class:'btn soft', type:'button', on:{ click: () => saveMedCard(s, 'share') } }, icon('share', 18), '카드 공유'),
+    ));
+    warmMedCard(s);
+  }
   return fig;
 }
 
@@ -2969,8 +3504,10 @@ async function submitSermonComment(input){
   if (j.data.award) toastAward(j.data.award);
   else toast('묵상을 남겼습니다');
 }
-async function react(kind){
-  const j = await api('sermon/react', { method:'POST', body:{ kind } });
+async function react(kind, sermonId){
+  const payload = { kind };
+  if (sermonId) payload.sermon_id = sermonId;
+  const j = await api('sermon/react', { method:'POST', body: payload });
   if (!j.ok){ toast(j.message || '반응을 남기지 못했습니다'); return; }
   await refreshBoth();
   if (j.data.award) toastAward(j.data.award);
