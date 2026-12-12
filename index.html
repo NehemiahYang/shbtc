@@ -2662,7 +2662,14 @@ async function syncSundayBulletin(){
   if (S.bulletinBusy) return;
   S.bulletinBusy = true;
   toast('스마트처치에서 주일 주보를 가져오는 중…');
-  const j = await api('admin/sunday-bulletin/sync', { method:'POST', body:{} });
+  // 토요일·주일에는 이번 주 일요일 주보를 콕 집어 가져옵니다 (먼 미래 주보가 먼저 올라와도 흐들리지 않게).
+  const payload = {};
+  const sunday = (S.data && S.data.sunday_prep && S.data.sunday_prep.sunday) || '';
+  try {
+    const wd = new Date(kstDay(new Date()) + 'T00:00:00+09:00').getDay();
+    if (sunday && (wd === 0 || wd === 6)) payload.sunday_date = sunday;
+  } catch (e) {}
+  const j = await api('admin/sunday-bulletin/sync', { method:'POST', body: payload });
   S.bulletinBusy = false;
   if (!j.ok){ toast(j.message || '주보를 가져오지 못했습니다'); return; }
   const b = (j.data && j.data.bulletin) || {};
