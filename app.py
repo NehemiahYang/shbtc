@@ -24,7 +24,7 @@ import urllib.request
 import threading
 from html import unescape as html_unescape
 
-from flask import Flask, g, jsonify, request, send_from_directory
+from flask import Flask, g, jsonify, request, send_from_directory, Response, redirect
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -1080,6 +1080,8 @@ NO_VISIT_UA_RE = re.compile(
     r"bot|crawler|spider|scrapy|headless|playwright|puppeteer|selenium|phantomjs|"
     r"uptime|health|monitor|pingdom|kube-probe|render|"
     r"kakaotalk-scrap|facebookexternalhit|slackbot|telegrambot|discordbot|whatsapp|"
+    # 네이버 검색 로봇(Yeti) · 다음 검색 로봇(Daumoa) … "bot" 에 걸리지 않는 이름을 따로 적어 둡니다.
+    r"yeti|daumoa|"
     r"lighthouse|gtmetrix|pagespeed|ahrefs|semrush|screaming",
     re.I,
 )
@@ -2219,11 +2221,22 @@ def post_payload(con, r, with_comments=2, reveal=None, lang="ko"):
     return out
 
 
-def build_public(lang="ko"):
+def sermon_payload_for_date(con, date_str, lang="ko"):
+    """그 날짜의 말씀 — 발행된 말씀이 없으면(유효하지 않은 날짜 포함) 최신 말씀으로 폴백."""
+    row = published_sermon_on(con, date_str) if date_str else None
+    if not row:
+        row = published_sermon_row(con)
+    if not row:
+        return None
+    return sermon_payload_row(con, row, lang=lang)
+
+
+def build_public(lang="ko", date_str=""):
     con = get_db()
     u = current_user(con)
     gk = guest_key()
-    sermon = sermon_payload(con, lang=lang)
+    # ?date=YYYY-MM-DD 로 들어오면 그 날의 말씀을 첫 화면에 보여 줍니다 (/sermon/<날짜> 주소).
+    sermon = sermon_payload_for_date(con, date_str, lang=lang) if date_str else sermon_payload(con, lang=lang)
     # 토요일·주일에 이번 주 주보가 있으면 첫 화면이 「주일 예배 준비 화면」으로 바뀝니다.
     bulletin = sunday_bulletin_payload(con, u, gk, lang)
 
@@ -2287,14 +2300,20 @@ def saturday_payload(con, u, gk, lang="ko", with_week=None, include_days=True):
 def api_load():
     con = get_db()
     record_visit(con, current_user(con))
-    return jsonify(ok=True, data=build_public(request_lang()))
+    return jsonify(ok=True, data=build_public(request_lang(), _request_sermon_date()))
 
 
 @app.get("/api/refresh")
 def api_refresh():
     con = get_db()
     record_visit(con, current_user(con))
-    return jsonify(ok=True, data=build_public(request_lang()))
+    return jsonify(ok=True, data=build_public(request_lang(), _request_sermon_date()))
+
+
+def _request_sermon_date():
+    """?date=YYYY-MM-DD — 날짜별 말씀 주소에서 온 요청이면 그 날짜만 받아들입니다."""
+    raw = (request.args.get("date") or "").strip()
+    return raw if re.match(r"^\d{4}-\d{2}-\d{2}$", raw) else ""
 
 
 @app.get("/api/device")
@@ -3371,6 +3390,506 @@ def api_sunday_bulletin_delete(sunday_date):
     return jsonify(ok=True, data={"deleted": bool(row), "sunday_date": sunday_date})
 
 
+# ---------------------------------------------------------------- 검색 노출 (네이버 · 구글 SEO)
+#
+# 교회와 매일의 새벽 말씀이 네이버·구글 검색에 보이도록:
+#  · GET /robots.txt    — 크롤러 안내 + sitemap 주소
+#  · GET /sitemap.xml   — 첫 화면(매일 갱신)과 발행된 새벽 말씀(/sermon/<날짜>) 목록
+#  · GET /             — index.html 의 <title> · description · keywords · og · canonical 을 오늘 화면에 맞게
+#  · GET /sermon/<날짜> — 그 날의 말씀 화면(없으면 최신 말씀으로 폴백)
+#  자바스크립트를 실행하지 않는 크롤러도 본문을 읽도록, 말씀·주일 예배 안내를 실제 글자로 담은
+#  #seo-ssr-summary 를 함께 내려 주고, 브라우저는 앱이 뜨는 순간 그것을 지웁니다(중복·깜박임 없음).
+
+SITE_URL = (os.environ.get("PUBLIC_SITE_URL") or "https://shbtc-app.onrender.com").rstrip("/")
+SEO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+SEO_PLACE = "서울 관악구 성현동·봉천동"
+# 검색에 쓰이는 낱말 — 교회·말씀 이름과 함께 동네·특징 낱말을 모두 담습니다.
+SEO_KEYWORDS = [
+    "성현벧엘교회", "오늘의 새벽 말씀", "새벽 말씀", "생명의 삶",
+    "관악구", "성현동", "봉천동", "큐티", "신앙생활", "온라인성도",
+    "은혜로운아침", "관악드림타운근처교회", "센트씨엘근처교회",
+    "말씀중심", "장로교", "익명기도", "은혜나눔",
+]
+
+SEO_SUMMARY_STYLE = """<style>
+#seo-ssr-summary{max-width:38rem;margin:0 auto;padding:1.6rem 1.15rem 3rem;color:var(--ink);background:var(--cream);line-height:1.75;font-family:var(--font-sans)}
+#seo-ssr-summary .seo-eyebrow{margin:0 0 .35rem;font-size:.78rem;font-weight:700;color:var(--olive)}
+#seo-ssr-summary h1{margin:0 0 .5rem;font-family:var(--font-display);font-size:1.4rem;font-weight:700;line-height:1.45;letter-spacing:-.01em}
+#seo-ssr-summary .seo-lede{margin:0 0 1.2rem;color:var(--ink-soft);font-size:.95rem}
+#seo-ssr-summary section{margin:0 0 1.3rem;padding:1rem 1.05rem;background:var(--paper);border:1px solid var(--line);border-radius:.9rem}
+#seo-ssr-summary h2{margin:.1rem 0 .6rem;font-size:1.05rem;font-family:var(--font-display);line-height:1.45}
+#seo-ssr-summary h3{margin:.9rem 0 .25rem;font-size:.9rem;color:var(--olive-deep)}
+#seo-ssr-summary dl{margin:0;display:grid;grid-template-columns:4.6rem 1fr;gap:.25rem .6rem;font-size:.92rem}
+#seo-ssr-summary dt{color:var(--ink-faint);font-weight:600}
+#seo-ssr-summary dd{margin:0}
+#seo-ssr-summary p{margin:.2rem 0 0;font-size:.94rem}
+#seo-ssr-summary blockquote{margin:.2rem 0 0;padding:.1rem 0 .1rem .8rem;border-left:3px solid var(--olive-line);font-family:var(--font-serif);color:var(--ink)}
+#seo-ssr-summary ul{margin:.3rem 0 0;padding-left:1.1rem;font-size:.9rem}
+#seo-ssr-summary a{color:var(--olive-deep)}
+#seo-ssr-summary .seo-foot{margin:0;color:var(--ink-soft);font-size:.85rem}
+</style>"""
+
+
+def _seo_escape(text):
+    """속성·본문에 그대로 넣을 수 있게 & < > 만 바꿉니다(따옴표는 살려 둔 다 — 검색에 보이는 설명·제목)."""
+    return (
+        str(text or "")
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
+def _seo_para(text):
+    return "<br>".join(_seo_escape(line) for line in str(text or "").split("\n"))
+
+
+def _seo_date(day_str):
+    try:
+        return datetime.datetime.strptime(day_str or "", "%Y-%m-%d").date()
+    except (ValueError, TypeError):
+        return None
+
+
+def _seo_short_date(day_str):
+    """2026-12-13 → 12월 13일 (일)"""
+    d = _seo_date(day_str)
+    if not d:
+        return day_str or ""
+    return "%d월 %d일 (%s)" % (d.month, d.day, WEEKDAY_KO[d.weekday()])
+
+
+def _seo_long_date(day_str):
+    """2026-12-13 → 2026년 12월 13일 일요일"""
+    d = _seo_date(day_str)
+    if not d:
+        return day_str or ""
+    return "%d년 %d월 %d일 %s요일" % (d.year, d.month, d.day, WEEKDAY_KO[d.weekday()])
+
+
+def _seo_clip(text, limit):
+    s = re.sub(r"\s+", " ", str(text or "")).strip()
+    if len(s) <= limit:
+        return s
+    return s[: max(0, limit - 1)].rstrip(" ,.;:·-") + "…"
+
+
+def _seo_clean_title(text):
+    return _seo_clip(text, 70).strip(' "\'“”‘’')
+
+
+def _seo_context(date_str=""):
+    """지금 화면(날짜별 말씀 / 주일 주보)에 맞춘 검색 정보를 모읍니다."""
+    con = get_db()
+    pinned_row = None
+    if date_str and SEO_DATE_RE.match(date_str):
+        pinned_row = published_sermon_on(con, date_str)
+    row = pinned_row or published_sermon_row(con)
+    sermon = sermon_payload_row(con, row, lang="ko") if row else None
+    bulletin = None
+    # 토요일·주일에 이번 주 주보가 있으면 그 주보가 화면의 중심입니다.
+    if now().weekday() in (5, 6):
+        sunday = this_sunday().strftime("%Y-%m-%d")
+        brow = con.execute("SELECT * FROM sunday_bulletins WHERE sunday_date=?", (sunday,)).fetchone()
+        if brow:
+            try:
+                bulletin = sunday_bulletin_row_payload(con, brow, lang="ko", include_days=False)
+            except Exception:
+                bulletin = None
+    recent = [
+        r["date"]
+        for r in con.execute(
+            "SELECT date FROM sermons"
+            " WHERE (publish_at = '' OR publish_at IS NULL OR publish_at <= ?) AND date <= ?"
+            " ORDER BY date DESC LIMIT 10",
+            (now_kst_str(), today_str()),
+        )
+    ]
+    return {
+        "sermon": sermon,
+        "bulletin": bulletin,
+        "pinned": bool(pinned_row and sermon and sermon.get("date") == date_str),
+        "requested": date_str or "",
+        "recent": recent,
+    }
+
+
+def _seo_meta(ctx):
+    """화면에 맞춘 <title> · description · canonical."""
+    sermon = ctx.get("sermon") or {}
+    bulletin = ctx.get("bulletin") or {}
+    pinned = bool(ctx.get("pinned"))
+    show_bulletin = bool(bulletin.get("date")) and not pinned
+
+    title = "성현벧엘교회 · 매일 새벽 말씀 | 관악구 성현동·봉천동"
+    h1 = "성현벧엘교회 — 매일 새벽 말씀으로 함께 걷는 믿음의 공동체"
+    desc = (
+        SEO_PLACE + "의 대한예수교장로회(합동) 성현벧엘교회입니다. 매일 아침 은혜로운 새벽 말씀과 "
+        "생명의 삶 큐티로 말씀중심의 신앙생활을 돕고, 익명 기도요청과 은혜 나눔이 있는 교회 앱을 운영합니다."
+    )
+
+    if show_bulletin:
+        bdate = _seo_short_date(bulletin.get("date"))
+        btitle = _seo_clean_title(bulletin.get("sermon_title"))
+        title = "%s 주일 예배 · %s | 성현벧엘교회" % (bdate, btitle or (bulletin.get("passage") or "예배 안내"))
+        h1 = "성현벧엘교회 %s 주일 예배 안내" % _seo_long_date(bulletin.get("date"))
+        desc = "%s 성현벧엘교회 %s 주일 예배 안내입니다. 본문 %s, 설교 「%s」. %s" % (
+            SEO_PLACE,
+            bdate,
+            bulletin.get("passage") or "",
+            btitle or "",
+            _seo_clip(bulletin.get("key_message"), 70),
+        )
+    elif sermon.get("date"):
+        sdate = _seo_short_date(sermon.get("date"))
+        passage = sermon.get("passage") or sermon.get("reference") or "오늘의 말씀"
+        title = "%s 새벽 말씀 · %s | 성현벧엘교회" % (sdate, passage)
+        h1 = "성현벧엘교회 %s 새벽 말씀 — %s" % (_seo_long_date(sermon.get("date")), passage)
+        desc = "%s 성현벧엘교회 %s 새벽 말씀입니다. 생명의 삶 큐티 본문 %s. %s" % (
+            SEO_PLACE,
+            sdate,
+            passage,
+            _seo_clip(sermon.get("verse") or sermon.get("message"), 80),
+        )
+
+    if pinned:
+        canonical = "%s/sermon/%s" % (SITE_URL, sermon["date"])
+        noindex = False
+        seo_date = sermon["date"]
+    elif ctx.get("requested"):
+        # 그 날짜에 발행된 말씀이 없어 최신 말씀으로 폴백한 경우 — 본문이 첫 화면과 같으므로 대표 주소를 첫 화면으로.
+        canonical = SITE_URL + "/"
+        noindex = True
+        seo_date = ""
+    else:
+        canonical = SITE_URL + "/"
+        noindex = False
+        seo_date = ""
+
+    return {
+        "title": title,
+        "description": desc,
+        "h1": h1,
+        "canonical": canonical,
+        "noindex": noindex,
+        "date": seo_date,
+        "keywords": ", ".join(SEO_KEYWORDS),
+    }
+
+
+def _seo_jsonld(meta, ctx):
+    church = {
+        "@type": "Church",
+        "@id": SITE_URL + "/#church",
+        "name": "성현벧엘교회",
+        "alternateName": "Sung Hyun Bethel Church",
+        "url": SITE_URL + "/",
+        "logo": SITE_URL + "/logo.jpg",
+        "image": SITE_URL + "/church.jpg",
+        "telephone": CHURCH["phone"],
+        "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "구암5길 6",
+            "addressLocality": "관악구",
+            "addressRegion": "서울특별시",
+            "addressCountry": "KR",
+        },
+        "description": SEO_PLACE + "에 있는 대한예수교장로회(합동) 성현벧엘교회",
+    }
+    graph = [church]
+    sermon = ctx.get("sermon") or {}
+    if ctx.get("pinned") and sermon.get("date"):
+        graph.append({
+            "@type": "Article",
+            "headline": _seo_clip(sermon.get("passage"), 110) or meta["title"],
+            "description": meta["description"],
+            "datePublished": sermon["date"] + "T06:00:00+09:00",
+            "inLanguage": "ko",
+            "author": {"@type": "Person", "name": sermon.get("author") or "양희원"},
+            "publisher": {
+                "@type": "Organization",
+                "name": "성현벧엘교회",
+                "logo": {"@type": "ImageObject", "url": SITE_URL + "/logo.jpg"},
+            },
+            "mainEntityOfPage": meta["canonical"],
+            "isPartOf": {"@id": SITE_URL + "/#church"},
+        })
+    else:
+        graph.append({
+            "@type": "WebPage",
+            "url": meta["canonical"],
+            "name": meta["title"],
+            "description": meta["description"],
+            "inLanguage": "ko",
+            "about": {"@id": SITE_URL + "/#church"},
+        })
+    return {"@context": "https://schema.org", "@graph": graph}
+
+
+def _seo_head_html(meta, ctx):
+    lines = [
+        '<meta name="keywords" content="%s">' % _seo_escape(meta["keywords"]),
+        '<meta name="author" content="성현벧엘교회">',
+        '<link rel="canonical" href="%s">' % _seo_escape(meta["canonical"]),
+    ]
+    if meta.get("noindex"):
+        lines.append('<meta name="robots" content="noindex, follow">')
+    # 네이버 서치어드바이저 · 구글 서치 콘솔 소유권 확인 — 환경변수를 넣으면 그대로 나갑니다.
+    naver = (os.environ.get("NAVER_SITE_VERIFICATION") or "").strip()
+    if naver:
+        lines.append('<meta name="naver-site-verification" content="%s">' % _seo_escape(naver))
+    google = (os.environ.get("GOOGLE_SITE_VERIFICATION") or "").strip()
+    if google:
+        lines.append('<meta name="google-site-verification" content="%s">' % _seo_escape(google))
+    payload = {
+        "title": meta["title"],
+        "description": meta["description"],
+        "url": meta["canonical"],
+        "date": meta.get("date") or "",
+    }
+    js = json.dumps(payload, ensure_ascii=False)
+    js = js.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    lines.append("<script>window.SH_SEO=%s;</script>" % js)
+    ld = json.dumps(_seo_jsonld(meta, ctx), ensure_ascii=False).replace("<", "\\u003c")
+    lines.append('<script type="application/ld+json">%s</script>' % ld)
+    lines.append(SEO_SUMMARY_STYLE)
+    # 자바스크립트 없이 들어와도 스플래시에 가리지 않고 아래 본문이 보이도록
+    lines.append("<noscript><style>.splash{display:none!important}</style></noscript>")
+    return "\n".join(lines)
+
+
+def _seo_bulletin_block(b):
+    rows = [
+        ("날짜", _seo_long_date(b.get("date"))),
+        ("본문", b.get("passage") or ""),
+        ("설교 제목", _seo_clean_title(b.get("sermon_title"))),
+        ("설교자", b.get("preacher") or "양희원 담임목사"),
+        ("예배 시간", "주일 %s" % (b.get("worship_time") or BULLETIN_DEFAULT_TIME)),
+        ("예배 장소", b.get("worship_place") or BULLETIN_DEFAULT_PLACE),
+        ("교회 주소", "%s (성현동·봉천동)" % CHURCH["address"]),
+        ("교회 전화", CHURCH["phone"]),
+    ]
+    parts = [
+        "  <section>",
+        "    <h2>%s 주일 예배 안내</h2>" % _seo_escape(_seo_short_date(b.get("date"))),
+        "    <dl>",
+    ]
+    for key, value in rows:
+        if value:
+            parts.append("      <dt>%s</dt><dd>%s</dd>" % (_seo_escape(key), _seo_escape(value)))
+    parts.append("    </dl>")
+    if b.get("key_message"):
+        parts.append("    <h3>핵심 메시지</h3>")
+        parts.append("    <p>%s</p>" % _seo_para(b.get("key_message")))
+    news = b.get("news") or []
+    if news:
+        items = []
+        for item in news[:6]:
+            title = _seo_clip(item.get("title"), 70)
+            body = _seo_clip(item.get("body"), 130)
+            if not (title or body):
+                continue
+            items.append("<li>%s%s</li>" % (_seo_escape(title), (" — " + _seo_escape(body)) if body else ""))
+        if items:
+            parts.append("    <h3>주일 소식</h3>")
+            parts.append("    <ul>%s</ul>" % "".join(items))
+    parts.append("  </section>")
+    return "\n".join(parts)
+
+
+def _seo_sermon_block(s):
+    passage = s.get("passage") or s.get("reference") or ""
+    who = (s.get("author") or "양희원").strip()
+    position = (s.get("author_position") or "").strip()
+    preacher = who if (not position or position in who) else "%s %s" % (who, position)
+    rows = [
+        ("날짜", _seo_long_date(s.get("date"))),
+        ("본문", passage),
+        ("찬송", s.get("hymn") or ""),
+        ("설교", preacher),
+    ]
+    parts = [
+        "  <section>",
+        "    <h2>%s 새벽 말씀 — 생명의 삶 큐티</h2>" % _seo_escape(_seo_short_date(s.get("date"))),
+        "    <dl>",
+    ]
+    for key, value in rows:
+        if value:
+            parts.append("      <dt>%s</dt><dd>%s</dd>" % (_seo_escape(key), _seo_escape(value)))
+    parts.append("    </dl>")
+    if s.get("verse"):
+        parts.append("    <h3>핵심 구절</h3>")
+        parts.append("    <blockquote><p>%s</p></blockquote>" % _seo_para(s.get("verse")))
+    if s.get("intro_text"):
+        parts.append("    <h3>말씀 도입</h3>")
+        parts.append("    <p>%s</p>" % _seo_para(s.get("intro_text")))
+    if s.get("message"):
+        parts.append("    <h3>묵상 포인트</h3>")
+        parts.append("    <p>%s</p>" % _seo_para(s.get("message")))
+    if s.get("prayer_text"):
+        parts.append("    <h3>기도</h3>")
+        parts.append("    <p>%s</p>" % _seo_para(s.get("prayer_text")))
+    if s.get("closing_text"):
+        parts.append("    <h3>마무리</h3>")
+        parts.append("    <p>%s</p>" % _seo_para(s.get("closing_text")))
+    parts.append("  </section>")
+    return "\n".join(parts)
+
+
+def _seo_summary_html(meta, ctx):
+    """JS 없이도 읽히는 첫 화면 본문 — 앱이 뜨면 boot() 가 이 덩어리를 지웁니다."""
+    sermon = ctx.get("sermon") or {}
+    bulletin = ctx.get("bulletin") or {}
+    show_bulletin = bool(bulletin.get("date")) and not ctx.get("pinned")
+    out = [
+        '<div id="seo-ssr-summary">',
+        "  <header>",
+        '    <p class="seo-eyebrow">성현벧엘교회 · 대한예수교장로회(합동) · %s</p>' % _seo_escape(SEO_PLACE),
+        "    <h1>%s</h1>" % _seo_escape(meta["h1"]),
+        '    <p class="seo-lede">%s</p>' % _seo_escape(meta["description"]),
+        "  </header>",
+    ]
+    if show_bulletin:
+        out.append(_seo_bulletin_block(bulletin))
+    if sermon.get("date"):
+        out.append(_seo_sermon_block(sermon))
+    elif not show_bulletin:
+        out.append(
+            "  <section><h2>오늘의 새벽 말씀</h2>"
+            "<p>오늘의 새벽 말씀이 아직 등록되지 않았습니다. 곧 담임목사님의 말씀이 올라옵니다.</p></section>"
+        )
+    if bulletin.get("date") and not show_bulletin:
+        out.append(_seo_bulletin_block(bulletin))
+    # 지난 새벽 말씀 — 검색 로봇이 날짜별 주소를 찾아갈 수 있게 합니다.
+    links = [d for d in (ctx.get("recent") or []) if d != sermon.get("date")][:7]
+    if links:
+        items = "".join(
+            '<li><a href="%s/sermon/%s">%s 새벽 말씀</a></li>' % (SITE_URL, chip, _seo_escape(_seo_short_date(chip)))
+            for chip in links
+        )
+        out.append("  <section><h2>지난 새벽 말씀</h2><ul>%s</ul></section>" % items)
+    out.append(
+        '  <p class="seo-foot">성현벧엘교회는 %s에 있는 말씀중심 장로교회입니다. '
+        "관악드림타운·센트씨엘 근처에서 걸어오실 수 있고, 매일 아침 은혜로운 새벽 말씀(생명의 삶 큐티)을 나눕니다. "
+        "앱에서는 익명 기도요청과 은혜 나눔, 온라인성도로 함께하는 묵상에 참여하실 수 있습니다. 문의 %s.</p>"
+        % (_seo_escape(SEO_PLACE), _seo_escape(CHURCH["phone"]))
+    )
+    out.append("</div>")
+    return "\n".join(out)
+
+
+_INDEX_CACHE = {"mtime": None, "text": ""}
+
+
+def _index_template():
+    """index.html 원본 — 바뀌면 다시 읽습니다."""
+    path = os.path.join(BASE_DIR, "index.html")
+    try:
+        mtime = os.path.getmtime(path)
+    except OSError:
+        mtime = None
+    if _INDEX_CACHE["mtime"] != mtime or not _INDEX_CACHE["text"]:
+        with open(path, "r", encoding="utf-8") as fh:
+            _INDEX_CACHE["text"] = fh.read()
+        _INDEX_CACHE["mtime"] = mtime
+    return _INDEX_CACHE["text"]
+
+
+def _seo_render_index(meta, ctx):
+    page = _index_template()
+    page = re.sub(
+        r"<title>.*?</title>",
+        lambda _m: "<title>%s</title>" % _seo_escape(meta["title"]),
+        page,
+        count=1,
+        flags=re.S,
+    )
+    page = re.sub(
+        r'<meta name="description" content="[^"]*">',
+        lambda _m: '<meta name="description" content="%s">' % _seo_escape(meta["description"]),
+        page,
+        count=1,
+    )
+    for prop, value in (
+        ("og:title", meta["title"]),
+        ("og:description", meta["description"]),
+        ("og:url", meta["canonical"]),
+    ):
+        page = re.sub(
+            r'<meta property="%s" content="[^"]*">' % re.escape(prop),
+            lambda _m, v=value, p=prop: '<meta property="%s" content="%s">' % (p, _seo_escape(v)),
+            page,
+            count=1,
+        )
+    page = page.replace("</head>", _seo_head_html(meta, ctx) + "\n</head>", 1)
+    page = page.replace("<body>", "<body>\n" + _seo_summary_html(meta, ctx), 1)
+    resp = Response(page, mimetype="text/html")
+    resp.headers["Content-Type"] = "text/html; charset=utf-8"
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@app.get("/robots.txt")
+def robots_txt():
+    body = "\n".join([
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /api/",
+        "",
+        "User-agent: Yeti",
+        "Allow: /",
+        "Disallow: /api/",
+        "",
+        "User-agent: Googlebot",
+        "Allow: /",
+        "Disallow: /api/",
+        "",
+        "Sitemap: %s/sitemap.xml" % SITE_URL,
+        "",
+    ])
+    resp = Response(body, mimetype="text/plain")
+    resp.headers["Content-Type"] = "text/plain; charset=utf-8"
+    resp.headers["Cache-Control"] = "public, max-age=600"
+    return resp
+
+
+@app.get("/sitemap.xml")
+def sitemap_xml():
+    con = get_db()
+    rows = con.execute(
+        "SELECT date FROM sermons"
+        " WHERE (publish_at = '' OR publish_at IS NULL OR publish_at <= ?) AND date <= ?"
+        " ORDER BY date DESC LIMIT 2000",
+        (now_kst_str(), today_str()),
+    ).fetchall()
+    today = today_str()
+    xml = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    xml.append(
+        "  <url><loc>%s/</loc><lastmod>%s</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>"
+        % (SITE_URL, today)
+    )
+    for r in rows:
+        xml.append(
+            "  <url><loc>%s/sermon/%s</loc><lastmod>%s</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>"
+            % (SITE_URL, r["date"], r["date"])
+        )
+    xml.append("</urlset>")
+    resp = Response("\n".join(xml), mimetype="application/xml")
+    resp.headers["Content-Type"] = "application/xml; charset=utf-8"
+    resp.headers["Cache-Control"] = "public, max-age=600"
+    return resp
+
+
+@app.get("/sermon/<date_str>")
+def sermon_page(date_str):
+    """날짜별 새벽 말씀 주소 — 화면은 그대로 앱, 머리말·본문 요약은 그 날짜에 맞게."""
+    if not SEO_DATE_RE.match(date_str or ""):
+        return redirect("/", code=301)
+    ctx = _seo_context(date_str)
+    return _seo_render_index(_seo_meta(ctx), ctx)
+
+
 # ---------------------------------------------------------------- static files (standalone hosting)
 #
 # 미니앱으로 띄울 때는 호스트가 index.html 을 직접 내려 주지만, 실제 서버(Render/Railway 등)에서는
@@ -3387,7 +3906,9 @@ STATIC_FILES = {
 
 @app.get("/")
 def index_page():
-    return send_from_directory(BASE_DIR, "index.html")
+    # 오늘 화면(평일: 최신 새벽 말씀 · 토·일: 주일 주보)에 맞춘 머리말·본문 요약을 함께 내려 줍니다.
+    ctx = _seo_context()
+    return _seo_render_index(_seo_meta(ctx), ctx)
 
 
 @app.get("/healthz")

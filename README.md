@@ -178,7 +178,27 @@ tools/make_icons.py        logo.jpg 로 아이콘·스플래시를 다시 만드
 - **글꼴** : 본문·버튼은 Pretendard(무료 웹폰트, jsDelivr에서 불러옴), 큰 제목과 말씀 본문·구절·기도문은 마루 부리(네이버 한글한글 아름답게)입니다. 마루 부리는 `fonts/` 안의 파일을 먼저 쓰고, 없으면 네이버 CDN에서 받습니다. 글꼴 파일을 바꾸려면 `fonts/`의 파일을 갈아 끼우고 `app.py` 의 `STATIC_FILES` 목록도 함께 고치세요.
 - **말씀 예약 발행** : 담임목사로 로그인하면 날짜·시간을 정해 새벽 6시에 말씀이 올라오도록 예약할 수 있습니다.
 
-## 6. 한/영 (KO / EN) 화면
+## 6. 검색 노출 (네이버 · 구글 SEO)
+
+네이버·구글에서 "성현벧엘교회", "관악구 새벽 말씀", "생명의 삶 큐티" 같은 검색으로 앱이 보이도록 서버가 아래 주소를 함께 내려 줍니다.
+
+| 주소 | 내려 주는 것 |
+| --- | --- |
+| `GET /robots.txt` | 크롤러 안내(`Allow: /`, `Disallow: /api/`)와 sitemap 주소 |
+| `GET /sitemap.xml` | 첫 화면(매일 갱신) + 발행된 새벽 말씀 `/sermon/<날짜>` 목록 |
+| `GET /` | 오늘 화면(평일: 최신 새벽 말씀 · 토·일: 이번 주 주일 주보)에 맞춘 `<title>` · description · keywords · og · canonical + 본문 요약 |
+| `GET /sermon/<날짜>` | 그 날의 말씀 화면(같은 앱). 발행된 말씀이 없는 날짜면 최신 말씀으로 폴백 |
+
+- **본문 요약(`#seo-ssr-summary`)** : 자바스크립트를 실행하지 않는 크롤러(네이버 Yeti 등)도 말씀 본문·찬송·핵심 구절·묵상·기도와 주일 예배 안내를 읽을 수 있도록, 서버가 실제 글자로 함께 내려 줍니다. 브라우저는 앱이 뜨는 순간 이 덩어리를 지우므로 화면에 중복되거나 깜빡이지 않습니다.
+- **소유권 확인** : 서치어드바이저·서치 콘솔에서 받은 값을 환경변수에 넣으면 `<head>` 에 자동으로 나갑니다.
+  - `NAVER_SITE_VERIFICATION` → `<meta name="naver-site-verification" content="...">`
+  - `GOOGLE_SITE_VERIFICATION` → `<meta name="google-site-verification" content="...">`
+  - `PUBLIC_SITE_URL` (선택) : 주소가 `https://shbtc-app.onrender.com` 이 아닐 때 canonical·sitemap 에 쓸 주소.
+- **검색 키워드** : `app.py` 의 `SEO_KEYWORDS` 목록이 `<meta name="keywords">` 로 나갑니다. 낱말을 더하거나 빼려면 그 목록만 고치면 됩니다.
+- **방문 통계** : 검색 로봇(`Yeti`, `Googlebot`, `Bingbot` 등)과 점검 도구의 요청은 `Today N명`(순 방문자)에 세지 않습니다(`NO_VISIT_UA_RE`). 직접 확인할 때는 `X-No-Visit: 1` 헤더나 `?nolog=1` 을 붙이세요.
+- 검색 등록 순서: ① 네이버 서치어드바이저 / 구글 서치 콘솔에 사이트 추가 → ② 소유권 확인(환경변수) → ③ `sitemap.xml` 제출 → ④ `robots.txt` 확인.
+
+## 7. 한/영 (KO / EN) 화면
 
 - 상단 오른쪽의 `KO | EN` 버튼으로 언어를 바꿉니다. 고른 언어는 그 기기의 `localStorage`(`shbtc.lang`)에 남아 새로고침해도 유지됩니다.
 - 화면 문구·버튼·안내문·입력창 안내는 `index.html` 안의 사전(`I18N`)을 거쳐 바뀝니다. 문구를 더하거나 고칠 때는 그 사전에 `'한국어': 'English'` 한 줄을 넣으면 됩니다(사전에 없으면 한국어 그대로 나옵니다).
