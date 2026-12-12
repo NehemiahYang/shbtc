@@ -414,6 +414,46 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .sp-body{margin:.5rem 0 0;font-size:.92rem;line-height:1.65;color:var(--ink);white-space:pre-line;word-break:keep-all}
 .sp-acts{display:flex;gap:.4rem;margin-top:.6rem}
 .sp-acts .react{padding:.35rem .6rem;font-size:.74rem;border-radius:.6rem;min-height:2.1rem}
+/* ===== 주일 예배 준비 화면 (스마트처치 주보 연동) ===== */
+.bul-hero{margin-top:.2rem;background:linear-gradient(160deg,var(--olive-soft),var(--gold-soft));border:1px solid var(--gold-line);
+  border-radius:1.2rem;padding:1.05rem 1.1rem;box-shadow:var(--shadow-sm)}
+.bul-hero .row1{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.bul-badge{display:inline-flex;align-items:center;gap:.35rem;background:var(--olive);color:#fff;border-radius:.6rem;
+  padding:.3rem .62rem;font-weight:800;font-size:.8rem;letter-spacing:-.01em;line-height:1.3}
+.bul-hero .row1 .visit-today{margin-left:auto}
+.bul-hero h2{font-family:var(--font-display);font-weight:700;font-size:1.32rem;margin:.6rem 0 0;line-height:1.4;
+  color:var(--ink);letter-spacing:-.015em;word-break:keep-all;overflow-wrap:anywhere}
+.bul-hero .sub{font-size:.8rem;color:var(--ink-soft);font-weight:800;margin:.3rem 0 0}
+.bul-hero .bul-sync{margin-top:.7rem}
+.bul-card{margin-top:1.05rem;padding:1rem 1.05rem}
+.bul-head{display:flex;align-items:center;gap:.45rem}
+.bul-head h2{font-family:var(--font-display);font-weight:700;font-size:1.12rem;margin:0;line-height:1.3}
+.bul-head .emoji{font-size:1.1rem;line-height:1}
+.bul-when{display:inline-flex;align-items:center;gap:.35rem;background:var(--olive-soft);color:var(--olive-deep);
+  border-radius:.6rem;padding:.33rem .62rem;font-size:.78rem;font-weight:800;margin-top:.7rem;line-height:1.4}
+.bul-field{margin-top:.9rem}
+.bul-field .k{font-size:.72rem;font-weight:800;color:var(--olive-deep);letter-spacing:.02em}
+.bul-field .v{font-size:.96rem;color:var(--ink);line-height:1.65;margin-top:.18rem;word-break:keep-all;overflow-wrap:anywhere}
+.bul-field .v.big{font-family:var(--font-display);font-weight:700;font-size:1.12rem;line-height:1.45}
+.bul-field .v.msg{font-size:.92rem;color:var(--ink-soft);line-height:1.72;white-space:pre-line}
+.bul-src{margin-top:1rem;display:flex;align-items:center;justify-content:center;gap:.4rem;text-decoration:none}
+.bul-sec{margin-top:1.7rem}
+.bul-news{display:flex;flex-direction:column;gap:.55rem}
+.bul-item{padding:.85rem .95rem}
+.bul-item .top{display:flex;gap:.55rem;align-items:flex-start}
+.bul-item .no{flex:none;width:1.45rem;height:1.45rem;border-radius:50%;background:var(--olive);color:#fff;
+  display:grid;place-items:center;font-weight:800;font-size:.74rem;margin-top:.1rem}
+.bul-item .t{font-weight:800;font-size:.95rem;color:var(--ink);line-height:1.5;word-break:keep-all;flex:1;min-width:0}
+.bul-item .b{margin:.5rem 0 0;font-size:.9rem;line-height:1.7;color:var(--ink-soft);white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+.bul-item .b.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bul-item .bul-more{margin-top:.45rem}
+.bul-acc{display:flex;align-items:center;gap:.5rem;width:100%;background:var(--paper);border:1px solid var(--line);
+  border-radius:.95rem;padding:.9rem .95rem;font-weight:800;font-size:.95rem;color:var(--ink);box-shadow:var(--shadow-sm);text-align:left}
+.bul-acc .grow{flex:1;min-width:0}
+.bul-acc>svg:last-child{flex:none;transition:transform .2s}
+.bul-acc[aria-expanded="true"]>svg:last-child{transform:rotate(90deg)}
+.bul-acc-panel{margin-top:.75rem}
+.bul-week{margin-top:.2rem}
 /* 말씀 등록 화면의 카드 이미지 미리보기 */
 .cardimg-preview{width:56%;max-width:210px;aspect-ratio:3/4;border-radius:.9rem;overflow:hidden;border:1px solid var(--line);
   background:var(--line-soft);margin:.1rem 0 .7rem}
@@ -1031,6 +1071,26 @@ const I18N = {
     'Look back on this week\u2019s messages one day at a time, and share the grace that stayed with you.',
   '이번 주 말씀에 대한 묵상을 나눠 주세요': 'Share your reflection on this week\u2019s Word',
   '지금 보는 말씀 · {0}': 'Now reading · {0}',
+
+  /* ---- 주일 예배 준비 화면 (스마트처치 주보 연동) ---- */
+  '주일 낮 예배 안내': 'Sunday Worship',
+  '주일 예배 준비': 'Sunday Worship Prep',
+  '설교 제목': 'Sermon',
+  '설교 · {0}': 'Sermon · {0}',
+  '말씀 본문': 'Scripture',
+  '핵심 메시지': 'Key Message',
+  '교회 주요 소식 및 일정': 'Church News & Schedule',
+  '온라인 주보 원문 보기': 'View the original bulletin',
+  '이번 주 새벽 말씀 다시보기': 'Review this week\u2019s Daily Word',
+  '더보기': 'Read more',
+  '접기': 'Show less',
+  '주보 새로 가져오기': 'Fetch bulletin now',
+  '주일 주보 지금 가져오기': 'Fetch this Sunday\u2019s bulletin now',
+  '스마트처치에서 주일 주보를 가져오는 중…': 'Fetching this Sunday\u2019s bulletin\u2026',
+  '{0} 주일 주보를 가져왔습니다': 'This Sunday\u2019s bulletin for {0} is now live',
+  '주보를 가져오지 못했습니다': 'Could not fetch the bulletin',
+  '주일 주보를 가져왔습니다': 'This Sunday’s bulletin is now live',
+  '오늘 나를 위한 기도': 'Prayer for today',
   '주일을 준비하는 기도문 남기기': 'Leave a prayer to prepare for Sunday',
   '다가오는 주일 예배를 준비하며, 기도제목과 기도문을 함께 나눠 주세요.':
     'As we prepare for the coming Sunday worship, share your prayer requests and prayers.',
@@ -1351,6 +1411,7 @@ const I18N_PATTERNS = [
   [/^([\d-]+) 말씀을 삭제할까요\?$/, 'Delete the message for $1?'],
   [/^작성자 · (.+) \(담임목사님만 보입니다\)$/, 'Written by $1 (visible to the Senior Pastor only)'],
   [/^매일 새벽 말씀 · (.+)$/, 'Daily Word · $1'],
+  [/^(\d{1,2})월 (\d{1,2})일 주일 예배 준비$/, '$1/$2 Sunday Worship Prep'],
 ];
 
 /* 화면에 보이는 글자를 영어로 (KO 일 때는 그대로) */
@@ -2308,6 +2369,295 @@ function renderSaturday(wrap, data){
   drawPrepSection(prepBox, data);
 }
 
+/* =======================================================================
+   tab 1 · 주일 예배 준비 화면 (스마트처치 주보 연동)
+   – 이번 주 주보가 올라와 있으면(토요일·주일) 첫 화면이 이 화면이 됩니다.
+     ① 🕊️ 주일 낮 예배 안내 — 시간·장소, 말씀 본문, 설교 제목·담임목사, 핵심 메시지
+     ② 🗓️ 교회 주요 소식 및 일정 — 주보에서 가져온 번호별 소식
+     ③ 🔗 온라인 주보 원문 보기
+     ④ 🙏 주일을 준비하는 기도문 남기기 (기존 섹션 그대로)
+     ⑤ 📖 이번 주 새벽 말씀 다시보기 (접었다 펴는 월~금 슬라이드)
+   ======================================================================= */
+const BUL = { date:'', open:{}, news:{}, review:false };
+
+function bulBadgeLabel(dateStr){
+  const p = String(dateStr || '').split('-');
+  if (p.length !== 3) return T('주일 예배 준비');
+  return Number(p[1]) + '월 ' + Number(p[2]) + '일 주일 예배 준비';
+}
+
+function renderSundayBulletin(wrap, data, bull){
+  // 이 화면에서는 화면 아래 고정 입력줄을 숨깁니다.
+  const comp = document.getElementById('composer');
+  if (comp) comp.hidden = true;
+  const app = document.getElementById('app');
+  if (app) app.classList.remove('with-composer');
+
+  const visits = (data.visits && data.visits.today) || 0;
+
+  /* ---------- 상단 배지 · 설교 제목 ---------- */
+  const hero = h('div', { class:'bul-hero' });
+  const row1 = h('div', { class:'row1' });
+  row1.append(h('span', { class:'bul-badge' }, icon('cross', 14), h('span', { text: bulBadgeLabel(bull.date) })));
+  if (visits > 0) row1.append(h('span', { class:'visit-today', text: T('Today {0}명', [num(visits)]) }));
+  hero.append(row1);
+  if (bull.sermon_title) hero.append(h('h2', { text: bull.sermon_title }));
+  if (bull.preacher) hero.append(h('p', { class:'sub', text: T('설교 · {0}', [bull.preacher]) }));
+  if (S.user && S.user.is_pastor){
+    hero.append(h('button', { class:'mini bul-sync', type:'button', on:{ click: () => syncSundayBulletin() } },
+      icon('book', 15), '주보 새로 가져오기'));
+  }
+  wrap.append(hero);
+
+  /* ---------- 🕊️ 주일 낮 예배 안내 ---------- */
+  const worship = h('section', { class:'card bul-card' });
+  worship.append(h('div', { class:'bul-head' }, h('span', { class:'emoji', text:'🕊️' }), h('h2', { text:'주일 낮 예배 안내' })));
+  worship.append(h('div', { class:'bul-when' }, icon('calendar', 15),
+    h('span', { text: T('{0} · {1}', [bull.worship_time || '오전 11:00', bull.worship_place || '3층 벧엘홀']) })));
+  if (bull.passage){
+    worship.append(h('div', { class:'bul-field' },
+      h('div', { class:'k', text:'말씀 본문' }),
+      h('div', { class:'v big', text: bull.passage })));
+  }
+  if (bull.sermon_title){
+    const sf = h('div', { class:'bul-field' }, h('div', { class:'k', text:'설교 제목' }),
+      h('div', { class:'v', text: bull.sermon_title }));
+    if (bull.preacher) sf.append(h('div', { class:'sat-author', text: bull.preacher }));
+    worship.append(sf);
+  }
+  if (bull.key_message){
+    worship.append(h('div', { class:'bul-field' },
+      h('div', { class:'k', text:'핵심 메시지' }),
+      h('div', { class:'v msg', text: bull.key_message })));
+  }
+  wrap.append(worship);
+
+  /* ---------- 🗓️ 교회 주요 소식 및 일정 ---------- */
+  const news = Array.isArray(bull.news) ? bull.news : [];
+  if (news.length){
+    const sec = h('section', { class:'bul-sec' });
+    sec.append(h('div', { class:'section-title' },
+      h('h2', { text:'교회 주요 소식 및 일정', style:'font-family:var(--font-display);font-weight:700;font-size:1.3rem' })));
+    const list = h('div', { class:'bul-news' });
+    news.forEach((item, i) => list.append(bulletinNewsItem(item, i)));
+    sec.append(list);
+    wrap.append(sec);
+  }
+
+  /* ---------- 🔗 온라인 주보 원문 보기 ---------- */
+  if (bull.source_url){
+    wrap.append(h('a', {
+      class:'btn ghost bul-src', href: bull.source_url, target:'_blank', rel:'noopener noreferrer',
+    }, icon('book', 17), h('span', { text:'온라인 주보 원문 보기' }), icon('chevron', 14)));
+  }
+
+  /* ---------- 🙏 주일을 준비하는 기도문 남기기 (기존 그대로) ---------- */
+  const prepBox = h('div', { class:'sat-prep' });
+  wrap.append(prepBox);
+  drawPrepSection(prepBox, data);
+
+  /* ---------- 📖 이번 주 새벽 말씀 다시보기 (접기/펴기) ---------- */
+  const days = Array.isArray(bull.days) ? bull.days : [];
+  if (days.length){
+    const sec = h('section', { class:'bul-sec' });
+    const acc = h('button', {
+      class:'bul-acc', type:'button', 'aria-expanded': String(!!BUL.review),
+      on:{ click: () => {
+        BUL.review = !BUL.review;
+        acc.setAttribute('aria-expanded', String(!!BUL.review));
+        panel.hidden = !BUL.review;
+      } },
+    }, icon('book', 18), h('span', { class:'grow', text:'이번 주 새벽 말씀 다시보기' }), icon('chevron', 16));
+    const panel = h('div', { class:'bul-acc-panel' });
+    panel.hidden = !BUL.review;
+    if (BUL.review) panel.append(bulletinWeekCarousel(days));
+    sec.append(acc, panel);
+    wrap.append(sec);
+  }
+}
+
+/* 주보의 번호별 소식 한 줄 — 긴 소식은 세 줄까지만 보이고 [더보기]로 펼칩니다. */
+function bulletinNewsItem(item, i){
+  const card = h('article', { class:'card bul-item' });
+  const box = h('div', { class:'top' },
+    h('span', { class:'no', text: String(i + 1) }),
+    h('div', { class:'t', text: item.title || '' }),
+  );
+  card.append(box);
+  const body = (item.body || '').trim();
+  if (!body) return card;
+  const lines = body.split('\n').filter(x => x.trim());
+  const long = lines.length > 3;
+  const opened = !!BUL.news[i];
+  const p = h('p', { class:'b' + (long && !opened ? ' clamp' : ''), text: body });
+  card.append(p);
+  if (long){
+    const more = h('button', { class:'mini bul-more', type:'button', 'aria-expanded': String(opened) });
+    more.append(h('span', { text: opened ? '접기' : '더보기' }));
+    more.addEventListener('click', () => {
+      BUL.news[i] = !BUL.news[i];
+      const nowOpen = !!BUL.news[i];
+      p.classList.toggle('clamp', !nowOpen);
+      more.setAttribute('aria-expanded', String(nowOpen));
+      more.textContent = '';
+      more.append(h('span', { text: nowOpen ? '접기' : '더보기' }));
+    });
+    card.append(more);
+  }
+  return card;
+}
+
+/* 이번 주(주일이 속한 주) 월~금 말씀을 넘겨 보는 슬라이드 — 읽기 전용 */
+function bulletinWeekCarousel(days){
+  const box = h('div', { class:'sat-week bul-week' });
+  const withSermon = days.filter(d => d.sermon);
+  if (!BUL.date || !days.some(d => d.date === BUL.date)){
+    BUL.date = withSermon.length ? withSermon[withSermon.length - 1].date : (days[0] ? days[0].date : '');
+  }
+  let FIT = null;
+
+  function card(day){
+    const s = day.sermon;
+    const c = h('article', { class:'card sat-card' });
+    if (!s){
+      c.append(h('div', { class:'sat-empty' },
+        h('div', { class:'sat-date', text: satChipText(day) }),
+        h('p', { class:'t', text:'이 날은 새벽 말씀이 등록되지 않았습니다.', style:'margin-top:.7rem' }),
+        h('p', { class:'s', text:'다른 요일의 말씀을 넘겨 보세요.' })));
+      return c;
+    }
+    c.append(h('div', { class:'sat-card-head' },
+      h('span', { class:'sat-date', text: satChipText(day) }),
+      h('span', { class:'sat-ref', text: (s.passage || s.reference || '') })));
+    c.append(h('div', { class:'sat-author', text: (s.author || '') + ' · ' + (s.author_position || '담임목사') }));
+    const verse = (s.verse || '').trim();
+    if (verse) c.append(h('blockquote', { class:'verse-quote', text: '“' + verse + '”' }));
+
+    const opened = !!BUL.open[day.date];
+    const pts = sermonPoints(s.message);
+    const body = h('div', { class:'sat-body' });
+    if (opened){
+      if ((s.intro_text || '').trim()) body.append(h('p', { class:'sermon-intro', text: s.intro_text.trim() }));
+      if (pts.length){
+        const pbox = h('div', { class:'points' });
+        pts.forEach(p => pbox.append(h('div', { class:'point-card' },
+          h('div', { class:'point-no', text: p.no }),
+          h('div', { class:'pc' }, h('h3', { text: p.head }), p.body ? h('p', { text: p.body }) : null))));
+        body.append(pbox);
+      } else if ((s.message || '').trim()){
+        body.append(h('p', { class:'sermon-msg', text: s.message }));
+      }
+      const prayer = (s.prayer_text || '').trim();
+      if (prayer) body.append(h('div', { class:'prayer-box' },
+        h('h3', { text:'🙏 오늘 나를 위한 기도' }), h('p', { text: prayer })));
+    } else if (pts.length){
+      const p0 = pts[0];
+      const first = (p0.body || '').split('\n').map(x => x.trim()).filter(Boolean)[0] || '';
+      body.append(h('div', { class:'sat-point' },
+        h('span', { class:'n', text: p0.no }),
+        h('div', {}, h('strong', { text: p0.head }), first ? h('p', { text: first }) : null)));
+    } else if ((s.message || '').trim()){
+      body.append(h('p', { class:'sermon-msg', text: s.message.trim().split('\n').filter(x => x.trim())[0] || '' }));
+    }
+    if (body.childNodes.length) c.append(body);
+    c.append(h('button', { class:'mini sat-more', type:'button',
+      on:{ click: () => { BUL.open[day.date] = !opened; draw(); } } },
+      T(opened ? '요약 보기' : '전문 보기'), icon('chevron', 14)));
+    return c;
+  }
+
+  function attachSwipe(viewport, track, idx){
+    let sx = 0, dx = 0, dragging = false;
+    viewport.addEventListener('touchstart', (e) => {
+      if (!e.touches || e.touches.length !== 1) return;
+      dragging = true; sx = e.touches[0].clientX; dx = 0;
+      track.style.transition = 'none';
+    }, { passive:true });
+    viewport.addEventListener('touchmove', (e) => {
+      if (!dragging || !e.touches || e.touches.length !== 1) return;
+      dx = e.touches[0].clientX - sx;
+      const edge = (idx === 0 && dx > 0) || (idx === days.length - 1 && dx < 0);
+      const move = edge ? dx / 3 : dx;
+      track.style.transform = 'translateX(calc(' + (-idx * 100) + '% + ' + move + 'px))';
+    }, { passive:true });
+    const end = () => {
+      if (!dragging) return;
+      dragging = false;
+      track.style.transition = '';
+      if (dx <= -40 && idx < days.length - 1){ BUL.date = days[idx + 1].date; draw(); return; }
+      if (dx >= 40 && idx > 0){ BUL.date = days[idx - 1].date; draw(); return; }
+      track.style.transform = 'translateX(' + (-idx * 100) + '%)';
+    };
+    viewport.addEventListener('touchend', end);
+    viewport.addEventListener('touchcancel', end);
+  }
+
+  function draw(){
+    box.textContent = '';
+    const idx = Math.max(0, days.findIndex(x => x.date === BUL.date));
+
+    const chips = h('div', { class:'sat-chips', role:'tablist', 'aria-label':'이번 주 새벽 말씀' });
+    days.forEach((day, i) => {
+      const b = h('button', {
+        class:'sat-chip' + (i === idx ? ' on' : '') + (day.sermon ? '' : ' empty'),
+        type:'button', role:'tab', 'aria-selected': String(i === idx),
+        on:{ click: () => { if (i !== idx){ BUL.date = day.date; draw(); } } },
+      }, h('span', { class:'wd', text: satWeekday(day) }), h('span', { class:'md', text: dateBadge(day.date) }));
+      chips.append(b);
+    });
+    box.append(chips);
+
+    const viewport = h('div', { class:'sat-viewport' });
+    const track = h('div', { class:'sat-track' });
+    track.style.transform = 'translateX(' + (-idx * 100) + '%)';
+    days.forEach((day, i) => {
+      track.append(h('div', { class:'sat-slide', 'aria-hidden': String(i !== idx) }, card(day)));
+    });
+    viewport.append(track);
+
+    const prev = h('button', { class:'sat-arrow prev', type:'button', 'aria-label':'이전 날 말씀', disabled: idx === 0,
+      on:{ click: () => { if (idx > 0){ BUL.date = days[idx - 1].date; draw(); } } } }, icon('back', 18));
+    const next = h('button', { class:'sat-arrow next', type:'button', 'aria-label':'다음 날 말씀', disabled: idx === days.length - 1,
+      on:{ click: () => { if (idx < days.length - 1){ BUL.date = days[idx + 1].date; draw(); } } } }, icon('chevron', 18));
+
+    box.append(h('div', { class:'sat-carousel' }, prev, viewport, next));
+    box.append(h('div', { class:'sat-count', text: (idx + 1) + ' / ' + days.length }));
+    attachSwipe(viewport, track, idx);
+
+    const fit = () => {
+      const slide = track.children[idx];
+      if (!slide) return;
+      const hgt = Math.ceil(slide.getBoundingClientRect().height);
+      if (hgt > 0) viewport.style.height = hgt + 'px';
+    };
+    requestAnimationFrame(fit);
+    [80, 300, 800, 1600].forEach(ms => setTimeout(fit, ms));
+    track.querySelectorAll('img').forEach(img => {
+      if (!img.complete) img.addEventListener('load', fit, { once:true });
+    });
+    if (FIT) window.removeEventListener('resize', FIT);
+    FIT = fit;
+    window.addEventListener('resize', FIT);
+  }
+
+  draw();
+  return box;
+}
+
+/* 담임목사님 — 스마트처치에서 주일 주보를 지금 가져오기 */
+async function syncSundayBulletin(){
+  if (S.bulletinBusy) return;
+  S.bulletinBusy = true;
+  toast('스마트처치에서 주일 주보를 가져오는 중…');
+  const j = await api('admin/sunday-bulletin/sync', { method:'POST', body:{} });
+  S.bulletinBusy = false;
+  if (!j.ok){ toast(j.message || '주보를 가져오지 못했습니다'); return; }
+  const b = (j.data && j.data.bulletin) || {};
+  await refreshBoth();
+  BUL.review = false;
+  toast(b.date ? T('{0} 주일 주보를 가져왔습니다', [dateLong(b.date)]) : '주일 주보를 가져왔습니다');
+}
+
 function focusSatComments(){
   const list = document.getElementById('sat-comments');
   if (!list) return;
@@ -2459,8 +2809,14 @@ function renderSermon(){
 
   const wrap = h('div', { class:'wrap page-head' });
 
-  // 토요일에는 첫 화면이 주일 예배 준비 화면으로 바뀝니다.
+  // 토요일·주일에 이번 주 주보가 올라와 있으면 첫 화면이 「주일 예배 준비 화면」으로 바뀝니다.
   const sat = data.saturday || {};
+  const bull = data.sunday_bulletin;
+  if (bull && bull.date){
+    renderSundayBulletin(wrap, data, bull);
+    pane.append(wrap);
+    return;
+  }
   if (sat.active && Array.isArray(sat.days) && sat.days.length){
     renderSaturday(wrap, data);
     pane.append(wrap);
@@ -4766,11 +5122,14 @@ function openSettings(){
     tCard.append(h('button', { class:'btn line', type:'button', style:'margin-top:.8rem', on:{ click: () => { closeScreen(node); switchTab('talents'); } } }, '달란트 내역 보기'));
     body.append(tCard);
 
-    // 담임목사 전용 — 방문 통계
+    // 담임목사 전용 — 방문 통계 · 주일 주보 가져오기
     if (S.user && S.user.is_pastor){
       body.append(h('div', { class:'section-title' }, h('h2', { text:'담임목사 전용' })));
       body.append(h('button', { class:'list-row', type:'button', on:{ click: () => openVisitStats() } },
         icon('chart', 20), h('span', { class:'grow', text:'방문 통계' }), icon('chevron', 16)));
+      body.append(h('button', { class:'list-row', type:'button', style:'margin-top:.5rem',
+        on:{ click: () => { closeScreen(node); syncSundayBulletin(); } } },
+        icon('book', 20), h('span', { class:'grow', text:'주일 주보 지금 가져오기' }), icon('chevron', 16)));
     }
 
     // 계정

@@ -22,6 +22,7 @@ import time
 import urllib.parse
 import urllib.request
 import threading
+from html import unescape as html_unescape
 
 from flask import Flask, g, jsonify, request, send_from_directory
 
@@ -707,6 +708,20 @@ CREATE TABLE IF NOT EXISTS sunday_prayer_amens(
   PRIMARY KEY(prayer_id, actor)
 );
 CREATE INDEX IF NOT EXISTS idx_sunday_prayers_time ON sunday_prayers(created_at);
+-- 스마트처치 온라인 주보(주일) — 토요일·주일 「주일 예배 준비 화면」
+CREATE TABLE IF NOT EXISTS sunday_bulletins(
+  sunday_date TEXT PRIMARY KEY,
+  title TEXT DEFAULT '',
+  passage TEXT DEFAULT '',
+  sermon_title TEXT DEFAULT '',
+  preacher TEXT DEFAULT '',
+  key_message TEXT DEFAULT '',
+  news_json TEXT DEFAULT '[]',
+  source_url TEXT DEFAULT '',
+  updated_at TEXT NOT NULL,
+  worship_time TEXT DEFAULT '',
+  worship_place TEXT DEFAULT ''
+);
 """
 
 
@@ -1772,9 +1787,12 @@ def my_sermon_marks(con, u, gk, ids):
     return marks
 
 
-def weekly_sermons(con, u=None, gk="", lang="ko"):
-    """이번 주 월~금 말씀 (날짜 오름차순). 발행되지 않은 날은 sermon=None."""
-    days = week_dates()
+def weekly_sermons(con, u=None, gk="", lang="ko", day=None):
+    """이번 주 월~금 말씀 (날짜 오름차순). 발행되지 않은 날은 sermon=None.
+
+    day 를 주면 그 날이 속한 주(월~금)를 봅니다 — 주일 주보 화면은 주일이 속한 주를 되돌아봅니다.
+    """
+    days = week_dates(day)
     rows = [published_sermon_on(con, d_.strftime("%Y-%m-%d")) for d_ in days]
     marks = my_sermon_marks(con, u, gk, [r["id"] for r in rows if r is not None])
     out = []
@@ -1841,11 +1859,327 @@ def sunday_prep_payload(con, u=None, gk="", lang="ko", limit=60):
     total = con.execute("SELECT COUNT(*) c FROM sunday_prayers").fetchone()["c"]
     amen_total = con.execute("SELECT COUNT(*) c FROM sunday_prayer_amens").fetchone()["c"]
     return {
-        "sunday": coming_sunday().strftime("%Y-%m-%d"),
+        "sunday": this_sunday().strftime("%Y-%m-%d"),
         "prayers": out,
         "count": total,
         "amen_total": amen_total,
     }
+
+
+# ---------------------------------------------------------------- 주일 주보 (스마트처치 자동 연동)
+#
+# 교회 홈페이지 스마트처치(https://shbtc.smartchurch.net/online-weeklies)에 올라오는 주일 주보를
+# 표준 라이브러리(urllib · re · html)만으로 읽어 sunday_bulletins 표에 담고, 토요일·주일 첫 화면을
+# 「주일 예배 준비 화면」으로 바꿉니다. 담임목사님이 화면에서 [주일 주보 지금 가져오기]를 누르거나
+# 토요일 오후 3시 예약 작업이 이 API를 부르면 갱신됩니다.
+
+SMARTCHURCH_BASE = "https://shbtc.smartchurch.net"
+SMARTCHURCH_LIST_URL = SMARTCHURCH_BASE + "/online-weeklies"
+BULLETIN_UA = TRANS_UA
+BULLETIN_DATE_RE = re.compile(r"(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일")
+BULLETIN_LINK_RE = re.compile(r'href="(/online-weeklies/[0-9a-fA-F-]{8,})"[^>]*>(.*?)</a>', re.S)
+BULLETIN_BLOCK_TAG_RE = re.compile(
+    r"(?is)<\s*/?\s*(?:p|div|li|ul|ol|tr|td|th|hr|h[1-6]|blockquote|section|article|table|thead|tbody)\b[^>]*>"
+)
+BULLETIN_NEWS_HEAD_RE = re.compile(r"주요\s*소식")
+BULLETIN_NEWS_ITEM_RE = re.compile(r"^(\d{1,2})\.\s*(\S.*)$")
+BULLETIN_NEWS_STOP_RE = re.compile(r"^(?:●|🕒|📍|🗺️)|온라인\s*헌금|예배\s*및\s*모임\s*안내|오시는\s*길")
+BULLETIN_DEFAULT_TIME = "오전 11:00"
+BULLETIN_DEFAULT_PLACE = "3층 벧엘홀"
+
+
+def _bulletin_get(url, timeout=12.0):
+    """스마트처치 주보 페이지 한 장을 읽어 옵니다."""
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": BULLETIN_UA,
+            "Accept": "text/html,application/xhtml+xml",
+            "Accept-Language": "ko-KR,ko;q=0.9,en;q=0.6",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        raw = resp.read()
+        charset = resp.headers.get_content_charset() or "utf-8"
+    return raw.decode(charset, "replace")
+
+
+def _bulletin_lines(page):
+    """주보 HTML 을 줄 목록으로 — p · li · tr · br 마다 한 줄."""
+    t = re.sub(r"(?is)<(script|style|noscript)[^>]*>.*?</\1>", " ", page or "")
+    t = re.sub(r"(?i)<\s*br\s*/?\s*>", "\n", t)
+    t = BULLETIN_BLOCK_TAG_RE.sub("\n", t)
+    t = re.sub(r"(?s)<[^>]+>", " ", t)
+    t = html_unescape(t)
+    t = t.replace("\u200b", "").replace("\ufeff", "").replace("\u00a0", " ")
+    out = []
+    for ln in t.split("\n"):
+        ln = re.sub(r"[ \t\r]+", " ", ln).strip()
+        if ln:
+            out.append(ln)
+    return out
+
+
+def smartchurch_bulletins(page):
+    """목록 페이지에서 주보 링크·제목·날짜를 뽑아 최신 순으로 돌려줍니다."""
+    seen, out = set(), []
+    for m in BULLETIN_LINK_RE.finditer(page or ""):
+        path, inner = m.group(1), m.group(2)
+        if path in seen:
+            continue
+        seen.add(path)
+        title = html_unescape(re.sub(r"<[^>]+>", " ", inner))
+        title = re.sub(r"\s+", " ", title).strip()
+        dm = BULLETIN_DATE_RE.search(title)
+        if not dm:
+            continue
+        try:
+            day = datetime.date(int(dm.group(1)), int(dm.group(2)), int(dm.group(3)))
+        except ValueError:
+            continue
+        out.append({"sunday_date": day.strftime("%Y-%m-%d"), "title": title, "source_url": SMARTCHURCH_BASE + path})
+    out.sort(key=lambda x: x["sunday_date"], reverse=True)
+    return out
+
+
+def _bulletin_field(lines, labels):
+    """'말씀 본문:' 처럼 이름표 뒤의 값을 찾습니다. 같은 줄이 비면 다음 줄을 씁니다."""
+    for i, ln in enumerate(lines):
+        for lab in labels:
+            if lab in ln:
+                val = ln.split(lab, 1)[1].strip().lstrip(":：").strip()
+                if not val and i + 1 < len(lines):
+                    val = lines[i + 1].strip()
+                return re.sub(r"\s+", " ", val).strip()
+    return ""
+
+
+def _bulletin_news(lines):
+    """‘성현벧엘교회 주요 소식 및 일정’ 아래의 1. 2. 3. 번호별 소식을 뽑습니다."""
+    start = -1
+    for i, ln in enumerate(lines):
+        if BULLETIN_NEWS_HEAD_RE.search(ln):
+            start = i
+            break
+    if start < 0:
+        return []
+    items = []
+    for ln in lines[start + 1:]:
+        if BULLETIN_NEWS_STOP_RE.search(ln):
+            break
+        m_ = BULLETIN_NEWS_ITEM_RE.match(ln)
+        if m_:
+            items.append({"title": m_.group(2).strip(), "body": ""})
+            continue
+        if not items:
+            continue
+        items[-1]["body"] = (items[-1]["body"] + ("\n" if items[-1]["body"] else "") + ln).strip()
+    return [it for it in items if it["title"]]
+
+
+def _bulletin_worship(lines):
+    """‘예배 및 모임 안내’ 표에서 주일 낮 예배 시간·장소를 찾습니다 (없으면 기본값)."""
+    for i, ln in enumerate(lines):
+        if re.sub(r"\s+", "", ln) == "주일낮예배":
+            nxt = lines[i + 1:i + 4]
+            time_, place = "", ""
+            if len(nxt) >= 2:
+                if re.search(r"오전|오후|\d{1,2}:\d{2}", nxt[0]):
+                    time_ = nxt[0]
+                if "층" in nxt[1] or "홀" in nxt[1]:
+                    place = nxt[1]
+            return time_ or BULLETIN_DEFAULT_TIME, place or BULLETIN_DEFAULT_PLACE
+    return BULLETIN_DEFAULT_TIME, BULLETIN_DEFAULT_PLACE
+
+
+def smartchurch_bulletin_detail(page, source_url, listed_title=""):
+    """주보 상세 페이지에서 제목·날짜·본문·설교 제목·핵심 메시지·주요 소식을 뽑습니다."""
+    lines = _bulletin_lines(page)
+    title = listed_title or ""
+    m_ = re.search(r"(?is)<h1[^>]*>(.*?)</h1>", page or "")
+    if m_:
+        t = html_unescape(re.sub(r"<[^>]+>", " ", m_.group(1)))
+        t = re.sub(r"\s+", " ", t).strip()
+        if t:
+            title = t
+
+    sunday_date = ""
+    dm = BULLETIN_DATE_RE.search(title)
+    if not dm:
+        for ln in lines[:40]:
+            hit = BULLETIN_DATE_RE.search(ln)
+            if hit and ("예배" in ln or "소식" in ln or ln.rstrip().endswith("호")):
+                dm = hit
+                break
+    if dm:
+        try:
+            sunday_date = "%04d-%02d-%02d" % (int(dm.group(1)), int(dm.group(2)), int(dm.group(3)))
+        except ValueError:
+            sunday_date = ""
+
+    passage = _bulletin_field(lines, ("말씀 본문:", "말씀 본문：", "말씀 본문"))
+    passage = re.sub(r"\([^)]*(?:면|page)[^)]*\)", "", passage).strip()
+    passage = passage.strip("📖 ").strip()
+
+    sermon_line = _bulletin_field(lines, ("설교 제목:", "설교 제목：", "설교 제목"))
+    sermon_title, preacher = sermon_line, ""
+    if " / " in sermon_line:
+        sermon_title, preacher = [x.strip() for x in sermon_line.split(" / ", 1)]
+
+    key_message = _bulletin_field(lines, ("핵심 메시지:", "핵심 메시지：", "핵심 메시지"))
+    worship_time, worship_place = _bulletin_worship(lines)
+
+    return {
+        "sunday_date": sunday_date,
+        "title": title,
+        "passage": passage,
+        "sermon_title": sermon_title,
+        "preacher": preacher,
+        "key_message": key_message,
+        "news": _bulletin_news(lines),
+        "source_url": source_url,
+        "worship_time": worship_time,
+        "worship_place": worship_place,
+    }
+
+
+def fetch_sunday_bulletin(target_date=None):
+    """스마트처치에서 주일 주보 한 편을 가져옵니다.
+    target_date(YYYY-MM-DD)가 있으면 그 날짜 주보를, 없으면 가장 최근 주보를 읽습니다."""
+    items = smartchurch_bulletins(_bulletin_get(SMARTCHURCH_LIST_URL))
+    if not items:
+        return None
+    pick = None
+    if target_date:
+        for it in items:
+            if it["sunday_date"] == target_date:
+                pick = it
+                break
+        if not pick:
+            return None
+    else:
+        pick = items[0]
+    data = smartchurch_bulletin_detail(_bulletin_get(pick["source_url"]), pick["source_url"], pick["title"])
+    data["sunday_date"] = data.get("sunday_date") or pick["sunday_date"]
+    return data
+
+
+def save_sunday_bulletin(con, data):
+    """주보 한 편을 sunday_bulletins 에 저장(upsert)합니다."""
+    news = data.get("news") if isinstance(data.get("news"), list) else []
+    news = [
+        {"title": str((x or {}).get("title") or "")[:200], "body": str((x or {}).get("body") or "")[:4000]}
+        for x in news
+        if isinstance(x, dict)
+    ]
+    con.execute(
+        "INSERT INTO sunday_bulletins(sunday_date,title,passage,sermon_title,preacher,key_message,news_json,"
+        "source_url,updated_at,worship_time,worship_place) VALUES(?,?,?,?,?,?,?,?,?,?,?)"
+        " ON CONFLICT(sunday_date) DO UPDATE SET title=excluded.title, passage=excluded.passage,"
+        " sermon_title=excluded.sermon_title, preacher=excluded.preacher, key_message=excluded.key_message,"
+        " news_json=excluded.news_json, source_url=excluded.source_url, updated_at=excluded.updated_at,"
+        " worship_time=excluded.worship_time, worship_place=excluded.worship_place",
+        (
+            data["sunday_date"],
+            str(data.get("title") or "")[:200],
+            str(data.get("passage") or "")[:200],
+            str(data.get("sermon_title") or "")[:300],
+            str(data.get("preacher") or "")[:100],
+            str(data.get("key_message") or "")[:4000],
+            json.dumps(news, ensure_ascii=False),
+            str(data.get("source_url") or "")[:500],
+            iso(),
+            str(data.get("worship_time") or "")[:60],
+            str(data.get("worship_place") or "")[:80],
+        ),
+    )
+    con.commit()
+
+
+def bulletin_active():
+    """주일 주보 화면을 보여 줄 때인지 — 토요일·주일(Asia/Seoul). ?preview_day= 로 미리 볼 수 있습니다."""
+    pv = (request.args.get("preview_day") or "").strip().lower()
+    if pv:
+        return pv in ("sat", "saturday", "sun", "sunday", "토", "일", "5", "6")
+    return now().weekday() in (5, 6)
+
+
+def this_sunday(day=None):
+    """이번 주 일요일 — 주일이면 오늘, 그 밖의 날이면 다가오는 일요일."""
+    day = day or now().date()
+    if day.weekday() == 6:
+        return day
+    return day + datetime.timedelta(days=6 - day.weekday())
+
+
+def sunday_bulletin_row_payload(con, row, lang="ko", u=None, gk="", include_days=True):
+    """sunday_bulletins 한 줄을 화면에 그릴 수 있는 모양으로 바꿉니다."""
+    news = []
+    try:
+        raw = json.loads(row["news_json"] or "[]")
+        if isinstance(raw, list):
+            for it in raw:
+                if isinstance(it, dict) and (it.get("title") or it.get("body")):
+                    news.append({"title": str(it.get("title") or ""), "body": str(it.get("body") or "")})
+    except (ValueError, TypeError):
+        news = []
+    out = {
+        "date": row["sunday_date"],
+        "title": row["title"] or "",
+        "passage": row["passage"] or "",
+        "sermon_title": row["sermon_title"] or "",
+        "preacher": row["preacher"] or "",
+        "key_message": row["key_message"] or "",
+        "news": news,
+        "source_url": row["source_url"] or "",
+        "worship_time": (row["worship_time"] or BULLETIN_DEFAULT_TIME),
+        "worship_place": (row["worship_place"] or BULLETIN_DEFAULT_PLACE),
+        "updated_at": row["updated_at"] or "",
+        "days": [],
+    }
+    if include_days:
+        try:
+            anchor = datetime.datetime.strptime(row["sunday_date"], "%Y-%m-%d").date() - datetime.timedelta(days=2)
+        except (ValueError, TypeError):
+            anchor = None
+        out["days"] = weekly_sermons(con, u, gk, lang, day=anchor) if anchor else []
+    if lang == "en":
+        texts = [
+            out["title"], out["passage"], out["sermon_title"], out["key_message"],
+            out["worship_time"], out["worship_place"],
+        ] + [n["title"] for n in news] + [n["body"] for n in news]
+        tr = cached_translate(con, texts)
+        out["title"] = tr[0] or out["title"]
+        out["passage"] = passage_en(out["passage"]) or tr[1] or out["passage"]
+        out["sermon_title"] = tr[2] or out["sermon_title"]
+        out["key_message"] = tr[3] or out["key_message"]
+        out["worship_time"] = tr[4] or out["worship_time"]
+        out["worship_place"] = tr[5] or out["worship_place"]
+        n = 6
+        for item in news:
+            item["title"] = tr[n] or item["title"]
+            n += 1
+        for item in news:
+            item["body"] = tr[n] or item["body"]
+            n += 1
+        # 담임목사님 이름은 교회에서 쓰는 영어 표기로 바로잡습니다.
+        if "양희원" in (out["preacher"] or ""):
+            out["preacher"] = "Rev. Hee-won Yang"
+        elif has_korean(out["preacher"]):
+            out["preacher"] = cached_translate(con, [out["preacher"]])[0] or out["preacher"]
+        out["lang"] = "en"
+    return out
+
+
+def sunday_bulletin_payload(con, u=None, gk="", lang="ko", include_days=True):
+    """토요일·주일이면 이번 주 주보를 내려 줍니다. 주보가 없으면 None — 기존 토요일 화면 그대로."""
+    if not bulletin_active():
+        return None
+    sunday = this_sunday().strftime("%Y-%m-%d")
+    row = con.execute("SELECT * FROM sunday_bulletins WHERE sunday_date=?", (sunday,)).fetchone()
+    if not row:
+        return None
+    return sunday_bulletin_row_payload(con, row, lang=lang, u=u, gk=gk, include_days=include_days)
 
 
 def post_payload(con, r, with_comments=2, reveal=None, lang="ko"):
@@ -1890,6 +2224,8 @@ def build_public(lang="ko"):
     u = current_user(con)
     gk = guest_key()
     sermon = sermon_payload(con, lang=lang)
+    # 토요일·주일에 이번 주 주보가 있으면 첫 화면이 「주일 예배 준비 화면」으로 바뀝니다.
+    bulletin = sunday_bulletin_payload(con, u, gk, lang)
 
     base_q = (
         "SELECT p.*, u.name AS name, u.position AS position, u.anon_no AS anon_no"
@@ -1926,19 +2262,21 @@ def build_public(lang="ko"):
         # 오늘 순 방문자 — 화면 위쪽 'Today N명' 에 함께 보이는 공개 값입니다.
         "visits": {"today": today_visitors(con)},
         # 토요일에는 첫 화면이 주일 예배 준비 화면으로 바뀝니다 (이번 주 월~금 말씀 + 주일 준비 기도문).
-        "saturday": saturday_payload(con, u, gk, lang),
+        "saturday": saturday_payload(con, u, gk, lang, include_days=(bulletin is None)),
         "sunday_prep": sunday_prep_payload(con, u, gk, lang),
+        # 주보가 있으면 「주일 예배 준비 화면」 — 본문·설교 제목·핵심 메시지·주요 소식
+        "sunday_bulletin": bulletin,
     }
 
 
-def saturday_payload(con, u, gk, lang="ko", with_week=None):
+def saturday_payload(con, u, gk, lang="ko", with_week=None, include_days=True):
     """토요일 화면에 필요한 값 — 토요일이 아니면 active=False 만 내리고 말씀은 싣지 않습니다."""
     active = saturday_active()
-    days = weekly_sermons(con, u, gk, lang) if (active or with_week) else []
+    days = weekly_sermons(con, u, gk, lang) if ((active or with_week) and include_days) else []
     return {
         "active": active,
         "today": now().strftime("%Y-%m-%d"),
-        "sunday": coming_sunday().strftime("%Y-%m-%d"),
+        "sunday": this_sunday().strftime("%Y-%m-%d"),
         "week_start": (days[0]["date"] if days else ""),
         "week_end": (days[-1]["date"] if days else ""),
         "days": days,
@@ -2905,6 +3243,132 @@ def api_admin_stats():
     if u["role"] != "pastor":
         return jsonify(ok=False, code="forbidden", message="담임목사님만 방문 통계를 볼 수 있습니다."), 403
     return jsonify(ok=True, data=visit_stats(con))
+
+
+# ---------------------------------------------------------------- 주일 주보 (담임목사 전용)
+
+
+def _bulletin_pastor(con, what="주일 주보"):
+    """담임목사만 — 비로그인 401, 일반 교인 403."""
+    u = current_user(con)
+    if not u:
+        return None, (jsonify(ok=False, code="unauthorized", message="로그인이 필요합니다."), 401)
+    if u["role"] != "pastor":
+        return None, (jsonify(ok=False, code="forbidden", message="담임목사님만 %s를 다룰 수 있습니다." % what), 403)
+    return u, None
+
+
+def _admin_bulletin_payload(con, sunday_date, lang="ko"):
+    row = con.execute("SELECT * FROM sunday_bulletins WHERE sunday_date=?", (sunday_date,)).fetchone()
+    if not row:
+        return None
+    return sunday_bulletin_row_payload(con, row, lang=lang, include_days=False)
+
+
+@app.get("/api/admin/sunday-bulletin")
+def api_sunday_bulletin_list():
+    """저장된 주보 목록 (담임목사 전용) — 가장 최근 주일부터."""
+    con = get_db()
+    u, err = _bulletin_pastor(con)
+    if err:
+        return err
+    rows = con.execute("SELECT * FROM sunday_bulletins ORDER BY sunday_date DESC LIMIT 12").fetchall()
+    return jsonify(ok=True, data={"bulletins": [sunday_bulletin_row_payload(con, r, include_days=False) for r in rows]})
+
+
+@app.post("/api/admin/sunday-bulletin/sync")
+def api_sunday_bulletin_sync():
+    """스마트처치에서 주일 주보를 지금 가져와 저장합니다 — 담임목사만.
+
+    body(선택): {"sunday_date": "YYYY-MM-DD"} — 비우면 가장 최근 주보를 가져옵니다.
+    """
+    con = get_db()
+    u, err = _bulletin_pastor(con)
+    if err:
+        return err
+    d_ = body_json()
+    target = (d_.get("sunday_date") or d_.get("target_sunday") or "").strip()
+    if target and not re.match(r"^\d{4}-\d{2}-\d{2}$", target):
+        return jsonify(ok=False, code="bad_date", message="날짜는 YYYY-MM-DD 형식으로 보내 주세요."), 400
+    try:
+        data = fetch_sunday_bulletin(target or None)
+    except Exception as exc:
+        app.logger.warning("smartchurch bulletin fetch failed: %s", exc)
+        return jsonify(
+            ok=False,
+            code="fetch_failed",
+            message="스마트처치 주보를 가져오지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+        ), 502
+    if not data:
+        msg = (
+            "%s 주일 주보를 스마트처치에서 찾지 못했습니다." % target
+            if target
+            else "스마트처치에 아직 주일 주보가 올라오지 않았습니다."
+        )
+        return jsonify(ok=False, code="not_found", message=msg), 404
+    save_sunday_bulletin(con, data)
+    return jsonify(ok=True, data={
+        "bulletin": _admin_bulletin_payload(con, data["sunday_date"], request_lang()),
+        "matched": (target == data["sunday_date"]) if target else True,
+        "saved": True,
+    })
+
+
+@app.post("/api/admin/sunday-bulletin")
+def api_sunday_bulletin_save():
+    """주보 수동 저장·수정 — 담임목사만. 보내지 않은 칸은 저장된 값을 그대로 둡니다."""
+    con = get_db()
+    u, err = _bulletin_pastor(con)
+    if err:
+        return err
+    d_ = body_json()
+    sunday = (d_.get("sunday_date") or d_.get("date") or "").strip()
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", sunday):
+        return jsonify(ok=False, code="bad_date", message="주일 날짜(YYYY-MM-DD)를 보내 주세요."), 400
+    old = con.execute("SELECT * FROM sunday_bulletins WHERE sunday_date=?", (sunday,)).fetchone()
+
+    def pick(key, default="", limit=4000):
+        if d_.get(key) is None:
+            return (old[key] if old else default)
+        return str(d_.get(key))[:limit]
+
+    news = d_.get("news")
+    if isinstance(news, list):
+        news_list = news
+    else:
+        try:
+            news_list = json.loads((old["news_json"] if old else "[]") or "[]")
+        except (ValueError, TypeError):
+            news_list = []
+    data = {
+        "sunday_date": sunday,
+        "title": pick("title", "", 200),
+        "passage": pick("passage", "", 200),
+        "sermon_title": pick("sermon_title", "", 300),
+        "preacher": pick("preacher", "", 100),
+        "key_message": pick("key_message", "", 4000),
+        "news": news_list,
+        "source_url": pick("source_url", "", 500),
+        "worship_time": pick("worship_time", BULLETIN_DEFAULT_TIME, 60),
+        "worship_place": pick("worship_place", BULLETIN_DEFAULT_PLACE, 80),
+    }
+    save_sunday_bulletin(con, data)
+    return jsonify(ok=True, data={"bulletin": _admin_bulletin_payload(con, sunday, request_lang()), "saved": True})
+
+
+@app.delete("/api/admin/sunday-bulletin/<sunday_date>")
+def api_sunday_bulletin_delete(sunday_date):
+    """주보 지우기 — 담임목사만. 지우면 토요일 말씀 슬라이드 화면으로 돌아갑니다."""
+    con = get_db()
+    u, err = _bulletin_pastor(con)
+    if err:
+        return err
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", sunday_date or ""):
+        return jsonify(ok=False, code="bad_date", message="날짜는 YYYY-MM-DD 형식으로 보내 주세요."), 400
+    row = con.execute("SELECT 1 FROM sunday_bulletins WHERE sunday_date=?", (sunday_date,)).fetchone()
+    con.execute("DELETE FROM sunday_bulletins WHERE sunday_date=?", (sunday_date,))
+    con.commit()
+    return jsonify(ok=True, data={"deleted": bool(row), "sunday_date": sunday_date})
 
 
 # ---------------------------------------------------------------- static files (standalone hosting)
