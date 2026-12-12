@@ -3798,6 +3798,11 @@ def _index_template():
 
 def _seo_render_index(meta, ctx):
     page = _index_template()
+    # 날짜별 말씀 주소(/sermon/<날짜>) 아래에서도 화면이 상대 경로(api/..., logo.jpg, fonts/...)를
+    # 루트 기준으로 찾도록 합니다. (미니앱은 이 함수를 거치지 않아 상대 경로 그대로입니다.)
+    page = page.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<base href="/">', 1)
+    if "<base href=\"/\">" not in page:
+        page = page.replace("<head>", '<head>\n<base href="/">', 1)
     page = re.sub(
         r"<title>.*?</title>",
         lambda _m: "<title>%s</title>" % _seo_escape(meta["title"]),
