@@ -40,12 +40,14 @@ TALENT_RULES = [
     {"k": "짝꿍 미션 완성", "v": 10, "ic": "🤝"},
     {"k": "짝꿍 미션 협동 보너스 (힌트 도우미에게)", "v": 10, "ic": "💡"},
     {"k": "주중 말씀 미션 4단계 완료", "v": 15, "ic": "📖"},
+    {"k": "주일+주중 완주 보너스 (사다리타기)", "v": "1~5", "ic": "🪜"},
     {"k": "오늘의 탐험 완주 스탬프 1개", "v": 5, "ic": "🗓️"},
     {"k": "스탬프 4개 (한 달 개근)", "v": 20, "ic": "🎖️"},
 ]
 
 KIND_ICON = {
     "attend": "🏕️",
+    "weekbonus": "🪜",
     "quiz": "🎯",
     "combo": "🔥",
     "puzzle": "🧩",
@@ -146,6 +148,16 @@ CREATE TABLE IF NOT EXISTS nextgen_migrations(
   key TEXT PRIMARY KEY,
   at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS nextgen_ladder_rounds(
+  token TEXT PRIMARY KEY,
+  child_id INTEGER NOT NULL,
+  lesson_id TEXT NOT NULL,
+  slots_json TEXT NOT NULL,
+  rungs_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  used_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_nextgen_ladder_child ON nextgen_ladder_rounds(child_id);
 CREATE TABLE IF NOT EXISTS nextgen_visits(
   day TEXT NOT NULL,
   guest_key TEXT NOT NULL,
@@ -158,6 +170,13 @@ CREATE INDEX IF NOT EXISTS idx_nextgen_visits_day ON nextgen_visits(day);
 CREATE INDEX IF NOT EXISTS idx_nextgen_talents_child ON nextgen_talents(child_id);
 CREATE INDEX IF NOT EXISTS idx_nextgen_children_family ON nextgen_children(family_id);
 """
+
+# 주일+주중 완주 보너스 사다리타기 — 5개 출발 · 5개 목적지
+#  · 목적지 보상은 매 판 섞지만 구성은 늘 5 / 3 / 2 / 1 / 1 달란트입니다.
+#  · 가로줄(사다리 발판)은 서버가 만들고, 아이가 고른 출발 자리로 서버가 도착지를 계산해 지급합니다.
+LADDER_REWARDS = (5, 3, 2, 1, 1)
+LADDER_COLS = 5
+LADDER_ROWS = 7
 
 PHONE_RE = re.compile(r"^[0-9]{8,11}$")
 CODE_RE = re.compile(r"^[0-9]{4}$")
@@ -678,6 +697,107 @@ def make_blueprint(helpers):
             }
         return done
 
+    def _ladder_end(start, rungs):
+        """출발 열(start)에서 가로줄을 따라 내려가 도착하는 열 번호.
+
+        rungs: [(줄 번호, 왼쪽 열 번호), ...] — 열 n 과 n+1 을 잇는 가로줄.
+        같은 줄에서 이웃한 가로줄은 만들지 않으므로(아래 _ladder_layout) 도착지가 겹치지 않습니다.
+        """
+        here = start
+        pairs = {(int(r[0]), int(r[1])) for r in rungs if len(r) >= 2}
+        for row in range(LADDER_ROWS):
+            if (row, here) in pairs:
+                here += 1
+            elif (row, here - 1) in pairs:
+                here -= 1
+        return here
+
+    def _ladder_layout():
+        """(목적지 보상 배열, 가로줄 목록) — 한 판을 새로 만듭니다."""
+        rng = secrets.SystemRandom()
+        slots = list(LADDER_REWARDS)
+        rng.shuffle(slots)
+        rungs = []
+        for row in range(LADDER_ROWS):
+            col = 0
+            while col < LADDER_COLS - 1:
+                if rng.randrange(2):
+                    rungs.append([row, col])
+                    col += 2  # 이웃한 가로줄이 겹치지 않게 한 칸 띄웁니다
+                else:
+                    col += 1
+        return slots, rungs
+
+    def _bonus_dedupe(child_id, lesson_id):
+        return "weekbonus:%s:%s" % (child_id, lesson_id)
+
+    def _bonus_claimed(con, child_id, lesson_id):
+        return bool(
+            con.execute(
+                "SELECT 1 FROM nextgen_talents WHERE dedupe=?",
+                (_bonus_dedupe(child_id, lesson_id),),
+            ).fetchone()
+        )
+
+    def _bonus_claimed_lessons(con, child_id):
+        """이 아이가 사다리타기 보너스를 이미 받은 주일(lesson_id) 목록."""
+        pref = "weekbonus:%s:" % child_id
+        out = []
+        for r in con.execute(
+            "SELECT dedupe FROM nextgen_talents WHERE child_id=? AND dedupe LIKE ?",
+            (child_id, pref + "%"),
+        ).fetchall():
+            d = r["dedupe"] or ""
+            if d.startswith(pref) and d[len(pref):]:
+                out.append(d[len(pref):])
+        return out
+
+    def _bonus_gate(con, child, lesson):
+        """주일 3코스 + 주중 미션을 마쳤고 이번 주에 아직 안 받았는지 확인합니다.
+
+        통과하면 None, 아니면 (jsonify(...), 상태 코드) 를 돌려줍니다.
+        """
+        done = con.execute(
+            "SELECT COUNT(DISTINCT course) c FROM nextgen_course_done WHERE child_id=? AND lesson_id=?",
+            (child["id"], lesson["id"]),
+        ).fetchone()["c"]
+        if int(done) < 3:
+            return (
+                jsonify(
+                    ok=False,
+                    code="need_sunday",
+                    need="sunday",
+                    done=int(done),
+                    message="주일 성경탐험 3코스를 모두 마치면 받을 수 있어요.",
+                ),
+                409,
+            )
+        m = con.execute(
+            "SELECT verified_at FROM nextgen_missions WHERE child_id=? AND lesson_id=?",
+            (child["id"], lesson["id"]),
+        ).fetchone()
+        if not m or not m["verified_at"]:
+            return (
+                jsonify(
+                    ok=False,
+                    code="need_mission",
+                    need="mission",
+                    message="주중 말씀 미션을 먼저 마쳐 주세요.",
+                ),
+                409,
+            )
+        if _bonus_claimed(con, child["id"], lesson["id"]):
+            return (
+                jsonify(
+                    ok=False,
+                    code="already",
+                    already=True,
+                    message="이번 주 사다리타기 보너스는 이미 받았어요.",
+                ),
+                409,
+            )
+        return None
+
     def _talent_log(con, child_id, limit=60):
         rows = con.execute(
             "SELECT id, kind, label, amount, created_at FROM nextgen_talents WHERE child_id=?"
@@ -794,6 +914,7 @@ def make_blueprint(helpers):
                 "log": _talent_log(con, child["id"]),
             },
             "stamps": {"count": len(stamps), "lessons": stamps},
+            "week_bonus": {"claimed": _bonus_claimed_lessons(con, child["id"])},
             "ranking": _ranking(con, child["id"]),
             "rules": TALENT_RULES,
             "tracks": TRACKS,
@@ -1394,6 +1515,137 @@ def make_blueprint(helpers):
         r = _mission_row(con, child["id"], lesson["id"])
         return jsonify(ok=True, paid=True, award=award, balance=_balance(con, child["id"]), mission=_mission_payload(r))
 
+    # ------------------------------------------------------------ 주일+주중 완주 보너스 (사다리타기)
+
+    @bp.post("/api/nextgen/week/bonus")
+    def ng_week_bonus_board():
+        """사다리판을 내려 줍니다 — 5개 출발 · 5개 목적지(5/3/2/1/1 섞기).
+
+        · 주일 3코스와 주중 미션을 모두 마친 아이에게만 열립니다.
+        · 이미 이번 주 보너스를 받았으면 열지 않습니다(중복 적립 방지).
+        · 같은 주일을 다시 열면 아직 쓰지 않은 판을 그대로 다시 내려 줍니다(새로고침에 흔들리지 않게).
+        """
+        con = get_db()
+        _ensure(con)
+        d = body_json()
+        fam, child, lesson, s, err = _ctx(con, d)
+        if err:
+            return err
+        gate = _bonus_gate(con, child, lesson)
+        if gate:
+            return gate
+        row = con.execute(
+            "SELECT * FROM nextgen_ladder_rounds WHERE child_id=? AND lesson_id=? AND used_at IS NULL"
+            " ORDER BY created_at DESC LIMIT 1",
+            (child["id"], lesson["id"]),
+        ).fetchone()
+        if not row:
+            slots, rungs = _ladder_layout()
+            tok = secrets.token_urlsafe(18)
+            con.execute(
+                "INSERT INTO nextgen_ladder_rounds(token,child_id,lesson_id,slots_json,rungs_json,created_at)"
+                " VALUES(?,?,?,?,?,?)",
+                (
+                    tok,
+                    child["id"],
+                    lesson["id"],
+                    json.dumps(slots),
+                    json.dumps(rungs),
+                    iso(),
+                ),
+            )
+            con.commit()
+            row = con.execute("SELECT * FROM nextgen_ladder_rounds WHERE token=?", (tok,)).fetchone()
+        try:
+            slots = json.loads(row["slots_json"] or "[]")
+            rungs = json.loads(row["rungs_json"] or "[]")
+        except Exception:
+            slots, rungs = list(LADDER_REWARDS), []
+        return jsonify(
+            ok=True,
+            round=row["token"],
+            slots=slots,
+            rungs=rungs,
+            cols=LADDER_COLS,
+            rows=LADDER_ROWS,
+        )
+
+    @bp.post("/api/nextgen/week/bonus/claim")
+    def ng_week_bonus_claim():
+        """아이가 고른 출발 자리로 도착지를 서버가 계산해 보너스 달란트를 적립합니다.
+
+        클라이언트가 보내는 것은 「출발 번호」와 「판 토큰」뿐이고, 지급액은 서버가 만든
+        가로줄을 따라 계산한 도착지의 보상입니다. dedupe 로 한 주일에 한 번만 쌓입니다.
+        """
+        con = get_db()
+        _ensure(con)
+        d = body_json()
+        fam, child, lesson, s, err = _ctx(con, d)
+        if err:
+            return err
+        try:
+            pick = int(d.get("pick"))
+        except Exception:
+            pick = -1
+        if pick < 0 or pick >= LADDER_COLS:
+            return jsonify(ok=False, code="bad_pick", message="출발 자리를 다시 골라 주세요."), 400
+        balance = _balance(con, child["id"])
+        # 이미 이번 주 보너스를 받았으면(새로고침·두 번 누름) 아무것도 더 쌓지 않습니다.
+        if _bonus_claimed(con, child["id"], lesson["id"]):
+            return jsonify(
+                ok=True,
+                already=True,
+                award=0,
+                balance=balance,
+                message="이번 주 사다리타기 보너스는 이미 받았어요.",
+            )
+        gate = _bonus_gate(con, child, lesson)
+        if gate:
+            return gate
+        tok = (d.get("round") or "").strip()
+        row = con.execute(
+            "SELECT * FROM nextgen_ladder_rounds WHERE token=? AND child_id=? AND lesson_id=?",
+            (tok, child["id"], lesson["id"]),
+        ).fetchone()
+        if not row:
+            return jsonify(
+                ok=False, code="no_round", message="사다리판이 만료되었어요. 다시 열어 주세요."
+            ), 409
+        try:
+            slots = json.loads(row["slots_json"] or "[]")
+            rungs = json.loads(row["rungs_json"] or "[]")
+        except Exception:
+            slots, rungs = list(LADDER_REWARDS), []
+        end = _ladder_end(pick, rungs)
+        if not (0 <= end < len(slots)):
+            end = 0
+        amount = int(slots[end]) if slots else 1
+        amount = amount if amount in (1, 2, 3, 5) else 1
+        got = _award(
+            con,
+            child["id"],
+            "weekbonus",
+            "주일+주중 완주 보너스 (사다리타기)",
+            amount,
+            dedupe=_bonus_dedupe(child["id"], lesson["id"]),
+            actor="ladder",
+        )
+        if got:
+            con.execute(
+                "UPDATE nextgen_ladder_rounds SET used_at=? WHERE token=?", (iso(), tok)
+            )
+        con.commit()
+        return jsonify(
+            ok=True,
+            award=got,
+            amount=amount,
+            slot=end,
+            pick=pick,
+            slots=slots,
+            already=not bool(got),
+            balance=_balance(con, child["id"]),
+        )
+
     # ------------------------------------------------------------ 담임목사 관리자
 
     def _admin_token():
@@ -1703,7 +1955,13 @@ def make_blueprint(helpers):
         if not child:
             return jsonify(ok=False, code="no_child", message="아이를 찾지 못했어요."), 404
         fam_id = child["family_id"]
-        for table in ("nextgen_talents", "nextgen_quiz_answers", "nextgen_course_done", "nextgen_missions"):
+        for table in (
+            "nextgen_talents",
+            "nextgen_quiz_answers",
+            "nextgen_course_done",
+            "nextgen_missions",
+            "nextgen_ladder_rounds",
+        ):
             con.execute("DELETE FROM %s WHERE child_id=?" % table, (child_id,))
         con.execute("DELETE FROM nextgen_sessions WHERE child_id=?", (child_id,))
         con.execute("DELETE FROM nextgen_children WHERE id=?", (child_id,))
@@ -1743,7 +2001,13 @@ def make_blueprint(helpers):
         child = con.execute("SELECT * FROM nextgen_children WHERE id=?", (child_id,)).fetchone()
         if not child:
             return jsonify(ok=False, code="no_child", message="아이를 찾지 못했어요."), 404
-        for table in ("nextgen_talents", "nextgen_quiz_answers", "nextgen_course_done", "nextgen_missions"):
+        for table in (
+            "nextgen_talents",
+            "nextgen_quiz_answers",
+            "nextgen_course_done",
+            "nextgen_missions",
+            "nextgen_ladder_rounds",
+        ):
             con.execute("DELETE FROM %s WHERE child_id=?" % table, (child_id,))
         con.commit()
         return jsonify(ok=True, message="%s 어린이의 진행 상황과 달란트를 초기화했어요." % child["name"])
