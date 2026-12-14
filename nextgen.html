@@ -913,8 +913,8 @@ strong,b{font-weight:700}
   <nav class="tabs" role="tablist" aria-label="화면 이동">
     <div class="tabs-in">
       <button class="tab" role="tab" data-tab="home" aria-selected="true"><span class="em">🏕️</span><span class="tab-txt">오늘의 <br>탐험</span></button>
-      <button class="tab" role="tab" data-tab="sunday" aria-selected="false"><span class="em">🎲</span><span class="tab-txt">주일 <br>성경탐험</span></button>
-      <button class="tab" role="tab" data-tab="week" aria-selected="false"><span class="em">📖</span><span class="tab-txt">주중 <br>성경탐험</span></button>
+      <button class="tab" role="tab" data-tab="sunday" aria-selected="false"><span class="em">⛪</span><span class="tab-txt">주일 <br>성경탐험</span></button>
+      <button class="tab" role="tab" data-tab="week" aria-selected="false"><span class="em">🏡</span><span class="tab-txt">주중 <br>성경탐험</span></button>
       <button class="tab" role="tab" data-tab="talent" aria-selected="false"><span class="em">🪙</span><span class="tab-txt">MY <br>달란트</span></button>
       <button class="tab" role="tab" data-tab="guide" aria-selected="false"><span class="em">🧭</span><span class="tab-txt">진행<br>가이드</span></button>
       <button class="tab hidden" role="tab" data-tab="admin" id="tabAdmin" aria-selected="false"><span class="em">🔑</span><span class="tab-txt">관리자</span></button>
@@ -1695,7 +1695,7 @@ strong,b{font-weight:700}
       }).join('') +
       '</div><div class="track-desc">' + esc(tr.desc) + '</div></div>' +
       '<div class="hero-cta"><button class="btn ' + (dcDone ? 'btn-done' : 'btn-main') + '" id="btnStart">' +
-      (dcDone ? '✓ 오늘 탐험 완료 · 다시하기' : '🎲 ' + (dc > 0 ? '이어서 탐험하기' : '지금 탐험 시작')) + '</button>' +
+      (dcDone ? '✓ 오늘 탐험 완료 · 다시하기' : '⛪ ' + (dc > 0 ? '이어서 탐험하기' : '지금 탐험 시작')) + '</button>' +
       '<div class="hero-note">같은 말씀, 다른 난이도 · 한 자리에 모여 함께</div></div>' +
       '</div></div></div>' +
 
@@ -1708,7 +1708,7 @@ strong,b{font-weight:700}
 
       '<div class="two">' +
       '<div class="card path-card"><div style="display:flex;align-items:center;gap:12px">' +
-      '<div class="path-ico sun">🎲</div><div><div class="tag sun">주일 오후 · 오후 1시 10분 모임</div><h3>주일 성경탐험</h3></div></div>' +
+      '<div class="path-ico sun">⛪</div><div><div class="tag sun">주일 오후 · 오후 1시 10분 모임</div><h3>주일 성경탐험</h3></div></div>' +
       '<p>' + esc(w.theme) + '</p>' +
       '<div class="bar"><i style="width:' + Math.round(dc / 3 * 100) + '%"></i></div>' +
       '<div class="foot"><span class="mini-note">3개 코스 중 ' + dc + '개 완료</span>' +
@@ -1716,7 +1716,7 @@ strong,b{font-weight:700}
       (dcDone ? '✓ 완료 · 다시하기' : (dc > 0 ? '이어서' : '시작하기')) + '</button></div></div>' +
 
       '<div class="card path-card"><div style="display:flex;align-items:center;gap:12px">' +
-      '<div class="path-ico week">📖</div><div><div class="tag week">주중 1가지 · 월~토 중 하루</div><h3>주중 성경탐험</h3><p class="path-sub">(말씀 한 절 따라 읽기 &amp; 생활 미션)</p></div></div>' +
+      '<div class="path-ico week">🏡</div><div><div class="tag week">주중 1가지 · 월~토 중 하루</div><h3>주중 성경탐험</h3><p class="path-sub">(말씀 한 절 따라 읽기 &amp; 생활 미션)</p></div></div>' +
       '<p>가정에서 10분이면 충분해요. 가족과 함께 말씀 앞에 서고, 주일 아침까지 마쳐요.</p>' +
       '<div class="bar gold"><i style="width:' + Math.round(mc / 4 * 100) + '%"></i></div>' +
       '<div class="foot"><span class="mini-note">4단계 중 ' + mc + '단계 완료 · +15 달란트</span>' +
