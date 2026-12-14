@@ -1340,7 +1340,7 @@ strong,b{font-weight:700}
     "내 기록을 이어가는 번호예요.": "This number keeps your record going.",
     "내 기록을 지키는 숫자 4자리예요. 처음 입력한 코드가 내 코드가 돼요.": "Any 4 digits that protect your record. The first code you enter becomes your code.",
     "내 나이에 맞는 트랙": "Track for my age",
-    "내 순위": "My rank",
+    "내 순위": " My rank",
     "내 이름": "My Name",
     "내 전화번호": "my phone number",
     "내 트랙": "My track",
@@ -1825,9 +1825,7 @@ strong,b{font-weight:700}
 
   /* 예전에 저장된 내역 이름을 지금 문구로 바꿔 보여 줍니다 (DB 는 그대로 두고 화면에서만). */
   var LEGACY_LABELS = {
-    '동생이 스스로 해냈어요': H('짝꿍 미션 협동 보너스'),
-    '짝꿍 미션 협동 보너스 (힌트 도우미)': H('짝꿍 미션 협동 보너스'),
-    '짝꿍 미션 협동 보너스 (힌트 도우미에게)': H('짝꿍 미션 협동 보너스')
+    '동생이 스스로 해냈어요': H('짝꿍 미션 협동 보너스')
   };
 
   /* 한국어 글자 → English (KO 일 때는 그대로) */
@@ -3537,7 +3535,7 @@ strong,b{font-weight:700}
       '<span class="nm"><b>' + esc(r.name) + (r.me ? H('<span class="tag">내 순위</span>') : '') + '</b>' +
       (sub ? '<span class="rank-name">' + esc(sub) + '</span>' : '') +
       '</span>' +
-      '<span class="bal">' + num(r.balance) + H('<small>달란트</small></span>') +
+      '<span class="bal">' + num(r.balance) + (LANG === 'en' ? '<small> Talents</small>' : H('<small>달란트</small>')) + '</span>' +
       '</div>';
   }
 
@@ -3578,7 +3576,7 @@ strong,b{font-weight:700}
           S.state.talents.balance = b;
           renderPill();
           var big = $('#v-talent .tal-big .v');
-          if (S.tab === 'talent' && big) big.innerHTML = num(b) + H('<small>달란트</small>');
+          if (S.tab === 'talent' && big) big.innerHTML = num(b) + (LANG === 'en' ? '<small> Talents</small>' : H('<small>달란트</small>'));
         }
         if (S.tab === 'talent') paintRanking(r.json.data);
       }
@@ -3619,7 +3617,7 @@ strong,b{font-weight:700}
     host.innerHTML = '<div class="game-shell">' +
       '<div class="tal-top">' +
       H('<div class="tal-big"><div class="k">🪙 MY 달란트</div>') +
-      '<div class="v">' + num(balance()) + H('<small>달란트</small></div>') +
+      '<div class="v">' + num(balance()) + (LANG === 'en' ? '<small> Talents</small>' : H('<small>달란트</small>')) + '</div>' +
       H('<div class="wk">이번 주 +') + num(S.state.talents.week_total) + '</div>' +
       H('<p style="margin-top:16px;font-size:.78rem;line-height:1.7;color:rgba(246,241,228,.74)">주일 3코스와 주중 미션으로 쌓여요.<br>교회에서 상품으로 교환할 때 담임목사님이 차감해 주세요.</p></div>') +
       H('<div class="stamp-card"><div class="card-h" style="margin-bottom:8px"><h2 style="font-size:.98rem">완주 스탬프</h2>') +
