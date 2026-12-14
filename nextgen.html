@@ -812,9 +812,11 @@ html[lang="en"] .chip-pick button{line-height:1.35}
 .modal .acts .btn{flex:1}
 
 /* 주일+주중 완주 보너스 — 안내 팝업 · 사다리타기 판 */
-.bonus-prompt{max-width:420px;text-align:center}
+.bonus-prompt{max-width:420px;text-align:center;border:3px solid transparent;background:linear-gradient(var(--paper),var(--paper)) padding-box,linear-gradient(135deg,#3A8F6E,#F2B705,#E76F51) border-box;box-shadow:0 24px 60px rgba(20,24,22,.28),0 0 0 1px rgba(242,183,5,.18)}
 .bp-emoji{font-size:1.9rem;line-height:1;margin-bottom:10px}
-.bp-msg{font-family:var(--font-title);font-size:1.04rem;line-height:1.72;color:var(--ink);margin:0}
+.bp-msg{font-family:var(--font-title);font-size:1.06rem;line-height:1.8;color:var(--ink);margin:0}
+.bp-pt-sun{color:#1F6E58}
+.bp-pt-tal{color:#D97706}
 .bp-acts{display:flex;flex-direction:column;gap:8px;margin-top:18px}
 .ladder-modal{max-width:430px;padding:20px 16px 16px}
 .ladder-title{font-family:var(--font-title);font-size:1rem;line-height:1.6;text-align:center;margin:0;color:var(--ink)}
@@ -1351,6 +1353,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "구별 · 영적 전투 · 성장 · 열매": "Separation · spiritual battle · growth · fruit",
     "구원의 서정 9단계": "9 stages of the order of salvation",
     "구원의 서정 단계": "Order of salvation stage",
+    "그냥, 이대로 마치기": "Just finish here",
     "그때까지": "Until then, ",
     "그때까지 이번 주 말씀을 다시 읽어 보아요.": "Until then, read this week's Word again.",
     "그림 힌트와 두 개의 보기로, 소리 내어 읽으며 시작해요.": "Picture hints and two choices — start by reading aloud.",
@@ -1684,11 +1687,10 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "주일 성경탐험 ": "Sunday Quest ",
     "주일 성경탐험 3코스를 모두 마치면 받을 수 있어요.": "Finish all three Sunday courses to receive it.",
     "주일 성경탐험 안내": "Sunday Bible Exploration",
-    "주일 성경탐험 하러 가기": "Go to the Sunday exploration",
+    "주일 성경탐험 하러 가기": "Go to Sunday Quest",
     "주일 성경탐험을 마치면 보너스 달란트를 받을 수 있어요.": "Finish the Sunday Bible Exploration to receive bonus Talents.",
     "주일 성경탐험을 완료 하시면 추가 보너스 달란트를 받으실 수 있습니다.": "If you finish the Sunday Bible Exploration, you can receive extra bonus Talents.",
     "주일 성경탐험을 완료해 보세요!": "Try finishing the Sunday Bible Exploration!",
-    "주일 성경탐험하지 않고 이대로 끝내기": "Finish here without the Sunday exploration",
     "주일 아침 오픈": "Opens Sunday morning",
     "주일 아침에 오픈 됩니다.": "Opens on Sunday morning.",
     "주일 오후 20분, 이렇게 진행해요": "Twenty minutes on Sunday afternoon, like this",
@@ -3600,14 +3602,16 @@ html[lang="en"] .chip-pick button{line-height:1.35}
   function openSundayFirstPrompt(onSkip) {
     var bg = document.createElement('div');
     bg.className = 'modal-bg on';
+    var msgHtml = S.lang === 'en'
+      ? 'Finish <span class="bp-pt-sun">Sunday Quest</span><br>to earn <span class="bp-pt-tal">extra bonus Talents</span>.<br>Try finishing <span class="bp-pt-sun">Sunday Quest</span>!'
+      : H('<span class="bp-pt-sun">주일 성경탐험</span>을 완료하시면<br><span class="bp-pt-tal">추가 보너스 달란트</span>를 받으실 수 있습니다.<br><span class="bp-pt-sun">주일 성경탐험</span>을 완료해 보세요!');
     bg.innerHTML =
       '<div class="modal bonus-prompt" role="dialog" aria-modal="true" aria-label="' + H('주일 성경탐험 안내') + '">' +
       '<div class="bp-emoji">🪜✨</div>' +
-      '<p class="bp-msg">' + H('주일 성경탐험을 완료 하시면 추가 보너스 달란트를 받으실 수 있습니다.') +
-      '<br>' + H('주일 성경탐험을 완료해 보세요!') + '</p>' +
+      '<p class="bp-msg">' + msgHtml + '</p>' +
       '<div class="bp-acts">' +
-      '<button class="btn btn-main" data-act="go">' + H('주일 성경탐험 하러 가기') + '</button>' +
-      '<button class="btn btn-ghost" data-act="skip">' + H('주일 성경탐험하지 않고 이대로 끝내기') + '</button>' +
+      '<button class="btn btn-main" data-act="go">⛪ ' + H('주일 성경탐험 하러 가기') + ' ✨</button>' +
+      '<button class="btn btn-ghost" data-act="skip">😢 ' + H('그냥, 이대로 마치기') + ' 😢</button>' +
       '</div></div>';
     document.body.appendChild(bg);
     var closed = false;
