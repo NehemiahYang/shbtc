@@ -609,8 +609,8 @@ strong,b{font-weight:700}
   width:100%;max-width:520px;background:var(--paper);border:1px solid var(--line);border-radius:26px;
   box-shadow:0 18px 50px rgba(48,42,30,.12);overflow:hidden;
 }
-.start-art{background:linear-gradient(160deg,#EAF6FB 0%,#EDF8F1 46%,#FFF6E8 100%);padding:6px 0 0;line-height:0}
-.start-art svg{width:100%;height:auto;display:block}
+.start-art{background:linear-gradient(160deg,#EAF6FB 0%,#EDF8F1 46%,#FFF6E8 100%);padding:0;line-height:0;aspect-ratio:16/9;overflow:hidden}
+.start-art svg,.start-art img{width:100%;height:100%;object-fit:cover;object-position:center 38%;display:block}
 .start-body{padding:22px 24px 26px}
 .start-brand{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .start-brand img{height:24px;width:auto}
@@ -718,9 +718,9 @@ strong,b{font-weight:700}
   box-shadow:0 2px 6px rgba(90,120,110,.12)}
 .mission-hero.pastel .step-art svg{width:26px;height:26px;display:block}
 .mission-hero.pastel .step .st{flex:1}
-.mission-scene{margin:2px 0 14px;border-radius:18px;overflow:hidden;line-height:0;
+.mission-scene{margin:2px 0 14px;border-radius:18px;overflow:hidden;line-height:0;aspect-ratio:16/9;
   background:linear-gradient(170deg,#F2FAFF,#F4FBF4 55%,#FFF8EE);border:1px solid #E6F1EF}
-.mission-scene svg{width:100%;height:auto;display:block}
+.mission-scene svg,.mission-scene img{width:100%;height:100%;object-fit:cover;object-position:center 38%;display:block}
 .mission-hero.pastel .fam-note{background:rgba(255,255,255,.72);border:1px solid #E4EFEA;border-radius:16px;padding:14px 16px;margin-top:16px}
 .mission-hero.pastel .fam-note .ck{background:#EAF4FB;color:#2E6B84;border:1px solid #D3E6F1}
 .pastel-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
@@ -1053,85 +1053,7 @@ strong,b{font-weight:700}
   /* ---------------------------------------------------------------- 그림 */
 
   var SCENE =
-    '<svg viewBox="0 0 520 210" role="img" aria-label="예수님과 아이들, 펼친 성경 그림">' +
-    '<defs>' +
-    '<linearGradient id="ngSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9F7FF"/><stop offset="1" stop-color="#F3FBF3"/></linearGradient>' +
-    '<linearGradient id="ngHill1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D8F1E1"/><stop offset="1" stop-color="#C4E9D3"/></linearGradient>' +
-    '<linearGradient id="ngHill2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BEE7CC"/><stop offset="1" stop-color="#A9DDBB"/></linearGradient>' +
-    '<linearGradient id="ngRobe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF6"/><stop offset="1" stop-color="#FBF3E2"/></linearGradient>' +
-    '<radialGradient id="ngGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFEFC0" stop-opacity=".95"/><stop offset="1" stop-color="#FFEFC0" stop-opacity="0"/></radialGradient>' +
-    '</defs>' +
-    '<rect width="520" height="210" fill="url(#ngSky)"/>' +
-    '<circle cx="452" cy="42" r="52" fill="url(#ngGlow)"/>' +
-    '<circle cx="452" cy="42" r="21" fill="#FFE3A6"/>' +
-    '<g fill="#FFFFFF" opacity=".92">' +
-    '<ellipse cx="92" cy="46" rx="30" ry="14"/><ellipse cx="116" cy="40" rx="19" ry="12"/>' +
-    '<ellipse cx="332" cy="30" rx="24" ry="11"/><ellipse cx="352" cy="26" rx="15" ry="9"/>' +
-    '</g>' +
-    '<path d="M0 150 Q 96 100 196 138 T 372 138 T 520 128 V210 H0 Z" fill="url(#ngHill1)"/>' +
-    '<path d="M0 176 Q 140 144 286 176 T 520 166 V210 H0 Z" fill="url(#ngHill2)"/>' +
-    '<g stroke="#86C6A0" stroke-width="2" stroke-linecap="round" fill="none">' +
-    '<path d="M40 200 q2 -9 0 -14 M46 200 q5 -7 8 -10 M34 200 q-4 -7 -7 -10"/>' +
-    '<path d="M196 204 q2 -8 0 -13 M202 204 q5 -6 8 -9 M190 204 q-4 -6 -7 -9"/>' +
-    '<path d="M448 202 q2 -9 0 -14 M454 202 q5 -7 8 -10 M442 202 q-4 -7 -7 -10"/>' +
-    '</g>' +
-    '<g><circle cx="150" cy="196" r="3.4" fill="#F9C3D0"/><circle cx="150" cy="196" r="1.2" fill="#FFF3B0"/>' +
-    '<circle cx="312" cy="200" r="3.2" fill="#FFE3A6"/><circle cx="312" cy="200" r="1.1" fill="#F7A8B8"/></g>' +
-
-    /* 성경책 */
-    '<g>' +
-    '<rect x="84" y="162" width="44" height="7" rx="3.5" fill="#E2D2B2"/>' +
-    '<path d="M106 139 Q 84 131 66 137 L 66 160 Q 84 154 106 162 Q 128 154 146 160 L 146 137 Q 128 131 106 139 Z" fill="#FFFFFF" stroke="#DDD4C1" stroke-width="1.6"/>' +
-    '<path d="M106 139 V162" stroke="#DDD4C1" stroke-width="1.4"/>' +
-    '<g stroke="#E7E0D1" stroke-width="1.2" stroke-linecap="round"><path d="M74 145h24M74 151h22M114 145h24M114 151h22"/></g>' +
-    '<path d="M106 128c-3.4-3.4-9-1.6-9 3 0 4.4 6 8 9 10 3-2 9-5.6 9-10 0-4.6-5.6-6.4-9-3Z" fill="#F6B7C2"/>' +
-    '</g>' +
-
-    /* 예수님 */
-    '<g>' +
-    '<circle cx="248" cy="52" r="31" fill="url(#ngGlow)"/>' +
-    '<path d="M248 73 C 224 74 212 89 209 109 L 201 174 Q 248 186 295 174 L 287 109 C 284 89 272 74 248 73 Z" fill="url(#ngRobe)" stroke="#EADFC6" stroke-width="1.6"/>' +
-    '<path d="M209 129 Q 248 143 287 129 L 285 141 Q 248 155 211 141 Z" fill="#BFDCEF"/>' +
-    '<path d="M228 79 C 213 84 201 92 193 103 C 188 109 183 114 181 120 C 180 124 182 127 186 128 C 189 129 192 127 194 124 C 199 116 204 110 210 105 C 218 98 228 93 236 90 Z" fill="url(#ngRobe)" stroke="#EADFC6" stroke-width="1.5"/>' +
-    '<path d="M268 79 C 283 84 295 92 303 103 C 308 109 313 114 315 120 C 316 124 314 127 310 128 C 307 129 304 127 302 124 C 297 116 292 110 286 105 C 278 98 268 93 260 90 Z" fill="url(#ngRobe)" stroke="#EADFC6" stroke-width="1.5"/>' +
-    '<circle cx="184" cy="124" r="5.4" fill="#F7DAC0"/>' +
-    '<circle cx="312" cy="124" r="5.4" fill="#F7DAC0"/>' +
-    '<ellipse cx="239" cy="178" rx="7" ry="3.4" fill="#D8B896"/>' +
-    '<ellipse cx="257" cy="178" rx="7" ry="3.4" fill="#D8B896"/>' +
-    '<circle cx="248" cy="55" r="17.5" fill="#F7DAC0"/>' +
-    '<path d="M230 54 Q 231 34 248 34 Q 265 34 266 54 Q 261 43 248 43 Q 235 43 230 54 Z" fill="#6A4527"/>' +
-    '<path d="M232 52 q-3 12 1 19 q-6-9-4-20 Z" fill="#6A4527"/>' +
-    '<path d="M264 52 q3 12-1 19 q6-9 4-20 Z" fill="#6A4527"/>' +
-    '<circle cx="242" cy="55" r="1.6" fill="#4A342A"/><circle cx="254" cy="55" r="1.6" fill="#4A342A"/>' +
-    '<path d="M243 62 q5 4 10 0" stroke="#C08A6A" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
-    '<circle cx="236" cy="61" r="2.6" fill="#F4B9A8" opacity=".55"/><circle cx="260" cy="61" r="2.6" fill="#F4B9A8" opacity=".55"/>' +
-    '</g>' +
-
-    /* 아이들 */
-    '<g>' +
-    '<path d="M352 118 q-4-16 0-22 q3-4 8-4 q7 0 9 6 q2 8 0 20" fill="#4B3226"/>' +
-    '<circle cx="352" cy="122" r="10" fill="#F9DCC4"/>' +
-    '<path d="M352 132 L 337 168 Q 352 174 367 168 Z" fill="#F8CFDC"/>' +
-    '<path d="M345 168 v8 M359 168 v8" stroke="#F9DCC4" stroke-width="4.4" stroke-linecap="round"/>' +
-    '<path d="M344 138 q-8 5-9 12 M360 138 q8 5 9 12" stroke="#F8CFDC" stroke-width="4" stroke-linecap="round" fill="none"/>' +
-    '<circle cx="349" cy="122" r="1.3" fill="#4B3226"/><circle cx="355" cy="122" r="1.3" fill="#4B3226"/>' +
-    '<path d="M349 127 q3 2.6 6 0" stroke="#C08A6A" stroke-width="1.2" fill="none" stroke-linecap="round"/>' +
-    '<circle cx="345" cy="126" r="1.7" fill="#F4B9A8" opacity=".6"/><circle cx="359" cy="126" r="1.7" fill="#F4B9A8" opacity=".6"/>' +
-
-    '<path d="M398 118 q-6-8-1-13 q4-4 8-2 q5 2 5 8 q0 4-2 9" fill="#3F2C22"/>' +
-    '<circle cx="399" cy="124" r="9.2" fill="#F7D6BA"/>' +
-    '<rect x="390" y="133" width="18" height="22" rx="6" fill="#CFE7F6"/>' +
-    '<path d="M390 155 h18 l-2 8 h-14 Z" fill="#9EC9DD"/>' +
-    '<path d="M392 161 v9 M406 161 v9" stroke="#F7D6BA" stroke-width="4.2" stroke-linecap="round"/>' +
-    '<path d="M390 137 q-6 4-7 10 M408 137 q6 4 7 10" stroke="#CFE7F6" stroke-width="3.8" stroke-linecap="round" fill="none"/>' +
-    '<circle cx="396" cy="124" r="1.2" fill="#3F2C22"/><circle cx="402" cy="124" r="1.2" fill="#3F2C22"/>' +
-    '<path d="M396 129 q3 2.4 6 0" stroke="#C08A6A" stroke-width="1.1" fill="none" stroke-linecap="round"/>' +
-    '</g>' +
-
-    /* 반짝임 */
-    '<g fill="#FFE9B0"><path d="M300 52 l2.4 5.4 5.4 2.4 -5.4 2.4 -2.4 5.4 -2.4-5.4 -5.4-2.4 5.4-2.4Z"/>' +
-    '<path d="M196 86 l1.8 4 4 1.8 -4 1.8 -1.8 4 -1.8-4 -4-1.8 4-1.8Z"/></g>' +
-    '</svg>';
+    '<img src="/nextgen/assets/nextgen-jesus-kids.webp" alt="예수님과 아이들이 함께 성경을 읽는 따뜻한 일러스트">';
 
   var IC = {
     book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.6C10.4 5.2 8.3 4.5 5.4 4.5v13.2c2.9 0 5 .7 6.6 2.1 1.6-1.4 3.7-2.1 6.6-2.1V4.5c-2.9 0-5 .7-6.6 2.1Z"/><path d="M12 6.6v13.2"/></svg>',
