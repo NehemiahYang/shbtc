@@ -1442,6 +1442,8 @@ strong,b{font-weight:700}
   }
 
   function refreshState(then) {
+    // 가정으로 들어오지 않은 관리자 화면에서는 아이 상태를 다시 부르지 않습니다.
+    if (!S.token) { if (then) then(); return Promise.resolve({ ok: false }); }
     return api('/state?child=' + encodeURIComponent(S.child || '')).then(function (r) {
       if (r.ok) { applyState(r.json.data); renderChrome(); if (then) then(); }
       else if (r.status === 401) { signOutLocal(); showStart('start'); }
