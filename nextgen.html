@@ -2951,7 +2951,7 @@ strong,b{font-weight:700}
         '<div class="visit-days">' + ds.map(function (x) {
           return '<span>' + esc(x.date.slice(5).replace('-', '/')) + '</span>';
         }).join('') + '</div>' +
-        '<p class="small-muted" style="margin-top:8px;margin-bottom:0">최근 7일 · 같은 사람이 여러 번 들어와도 하루에 한 번만 쀼니다.</p>';
+        '<p class="small-muted" style="margin-top:8px;margin-bottom:0">최근 7일 · 같은 사람이 여러 번 들어와도 하루에 한 번만 셉니다.</p>';
       })() +
       '</div>' +
 
@@ -3174,7 +3174,7 @@ strong,b{font-weight:700}
 
   /* ---------------------------------------------------------------- 오늘 순 방문자 */
 
-  // 새벽 말씀 앱과 같은 「Today N명」 표기 — /nextgen 전용으로 따로 샙니다.
+  // 새벽 말씀 앱과 같은 「Today N명」 표기 — /nextgen 전용으로 따로 셉니다.
   function renderVisits() {
     var n = (S.visits && S.visits.today) || 0;
     $$('[data-visit]').forEach(function (el) {
