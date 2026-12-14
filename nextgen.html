@@ -1434,6 +1434,7 @@ strong,b{font-weight:700}
       setStartMode(S.solo ? 'solo' : 'family');
     }
     var msg = $('#startMsg'); msg.className = 'form-msg'; msg.textContent = '';
+    renderVisits();
     setTimeout(function () { $('#fName').focus(); }, 60);
   }
 
@@ -1820,6 +1821,7 @@ strong,b{font-weight:700}
     $$('[data-go]', host).forEach(function (b) {
       b.addEventListener('click', function () { go(b.dataset.go); });
     });
+    renderVisits();
   }
 
   function setTrack(n) {
