@@ -673,6 +673,20 @@ CREATE TABLE IF NOT EXISTS translations(
   en_text TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
+-- 「와닿는 말씀 저장」 — 교인이 저장한 새벽 말씀. 그때의 날짜·본문·핵심 구절을 그대로 담아 둡니다.
+CREATE TABLE IF NOT EXISTS sermon_bookmarks(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  sermon_id INTEGER NOT NULL,
+  sermon_date TEXT NOT NULL,
+  title TEXT DEFAULT '',
+  passage TEXT DEFAULT '',
+  verse TEXT DEFAULT '',
+  body TEXT DEFAULT '',
+  created_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sermon_bookmarks_user ON sermon_bookmarks(user_id, sermon_id);
+CREATE INDEX IF NOT EXISTS idx_sermon_bookmarks_date ON sermon_bookmarks(user_id, sermon_date);
 CREATE TABLE IF NOT EXISTS visit_logs(
   date TEXT NOT NULL,
   visitor_id TEXT NOT NULL,
@@ -987,6 +1001,9 @@ def ensure_db():
         con.execute("ALTER TABLE posts ADD COLUMN guest_name TEXT DEFAULT ''")
     if "guest_key" not in pcols:
         con.execute("ALTER TABLE posts ADD COLUMN guest_key TEXT DEFAULT ''")
+    # 기도요청 공개/비공개(잠금) — 1이면 작성자와 담임목사만 봅니다. 기존 글은 모두 공개(0)입니다.
+    if "is_private" not in pcols:
+        con.execute("ALTER TABLE posts ADD COLUMN is_private INTEGER DEFAULT 0")
     ccols = {r["name"] for r in con.execute("PRAGMA table_info(comments)").fetchall()}
     if "guest_name" not in ccols:
         con.execute("ALTER TABLE comments ADD COLUMN guest_name TEXT DEFAULT ''")
@@ -1022,6 +1039,36 @@ def current_user(con):
     return row
 
 
+def is_pastor(u):
+    """담임목사 계정인지 — role='pastor' 이거나 아이디가 담임목사 아이디(yanghw)."""
+    if not u:
+        return False
+    return (u["role"] or "") == "pastor" or (u["username"] or "") == PASTOR_USERNAME
+
+
+def can_see_post(u, r):
+    """이 글을 지금 보는 사람이 읽을 수 있는지 — 비공개 기도요청은 작성자와 담임목사만."""
+    if not r:
+        return False
+    keys = r.keys()
+    if not (r["is_private"] if "is_private" in keys else 0):
+        return True
+    if not u:
+        return False
+    if is_pastor(u):
+        return True
+    return r["author_id"] == u["id"]
+
+
+def private_filter_sql(u, alias="p"):
+    """목록에서 비공개 기도요청을 빼는 WHERE 조각과 값. 볼 수 있는 사람에게는 그대로 다 보입니다."""
+    if is_pastor(u):
+        return "1=1", ()
+    if u:
+        return ("(COALESCE(%s.is_private,0)=0 OR %s.author_id=?)" % (alias, alias)), (u["id"],)
+    return ("COALESCE(%s.is_private,0)=0" % alias), ()
+
+
 def user_public(row):
     if not row:
         return None
@@ -1032,7 +1079,7 @@ def user_public(row):
         "position": row["position"],
         "role": row["role"],
         "phone": row["phone"] or "",
-        "is_pastor": row["role"] == "pastor",
+        "is_pastor": is_pastor(row),
     }
 
 
@@ -1461,8 +1508,8 @@ def actor_ref(u):
 
 
 def viewer_state(con, u, gk):
-    """지금 보고 있는 사람이 이미 누른 반응 (은혜·아멘·기도할게요·공감이 돼요)."""
-    my = {"grace": [], "amen": [], "prayed": [], "sympathy": []}
+    """지금 보고 있는 사람이 이미 누른 반응 (은혜·아멘·기도할게요·공감이 돼요) 과 저장한 말씀."""
+    my = {"grace": [], "amen": [], "prayed": [], "sympathy": [], "saved": []}
     s = published_sermon_row(con)
     if s:
         if u:
@@ -1482,6 +1529,9 @@ def viewer_state(con, u, gk):
         # 회원의 '기도할게요'는 기존 prayers 표에, '공감이 돼요'는 post_reacts 에 있습니다.
         for r in con.execute("SELECT post_id FROM prayers WHERE user_id=?", (u["id"],)):
             my["prayed"].append(r["post_id"])
+        # 「와닿는 말씀 저장」 — 저장해 둔 말씀 번호(화면의 저장 버튼 상태)
+        for r in con.execute("SELECT sermon_id FROM sermon_bookmarks WHERE user_id=?", (u["id"],)):
+            my["saved"].append(r["sermon_id"])
         actor = "u:%d" % u["id"]
     else:
         actor = ("g:" + gk) if gk else ""
@@ -1769,6 +1819,47 @@ def sermon_for_action(con, sid=None):
         " WHERE s.id=? AND (s.publish_at = '' OR s.publish_at IS NULL OR s.publish_at <= ?)",
         (sid, now_kst_str()),
     ).fetchone()
+
+
+# ---------------------------------------------------------------- 와닿는 말씀 저장 (즐겨찾기)
+#
+# 교인이 말씀 화면에서 「와닿는 말씀 저장」을 누르면 그날 말씀의 날짜·제목·본문·핵심 구절을
+# sermon_bookmarks 에 그대로 담아 두고, 「내 달란트」 화면의 「저장한 말씀」에서 날짜순으로 모아 봅니다.
+# 표는 CREATE TABLE IF NOT EXISTS 로만 더해지므로 기존 말씀·교인 데이터는 건드리지 않습니다.
+
+
+def sermon_title_of(row):
+    """저장 목록에 쓸 말씀 제목 — 묵상 포인트의 첫 머리글(1. …). 없으면 빈 값."""
+    keys = row.keys()
+    msg = (row["message"] if "message" in keys else "") or ""
+    m = re.search(r"^\s*\d{1,2}\s*[.)]\s*(\S.*)$", msg, re.M)
+    return (m.group(1).strip()[:80] if m else "")
+
+
+def bookmark_payload(r):
+    return {
+        "id": r["id"],
+        "sermon_id": r["sermon_id"],
+        "date": r["sermon_date"],
+        "title": r["title"] or "",
+        "passage": r["passage"] or "",
+        "verse": r["verse"] or "",
+        "excerpt": (r["body"] or "").strip().replace("\n", " ")[:120],
+        "saved_at": r["created_at"],
+    }
+
+
+def bookmarks_payload(con, user_id, limit=100):
+    """내가 저장한 말씀 — 날짜 최근 것부터. (전문은 화면에서 그날 말씀을 다시 불러와 보여 줍니다)"""
+    rows = con.execute(
+        "SELECT * FROM sermon_bookmarks WHERE user_id=? ORDER BY sermon_date DESC, id DESC LIMIT ?",
+        (user_id, limit),
+    ).fetchall()
+    return [bookmark_payload(r) for r in rows]
+
+
+def bookmark_count(con, user_id):
+    return con.execute("SELECT COUNT(*) c FROM sermon_bookmarks WHERE user_id=?", (user_id,)).fetchone()["c"]
 
 
 def my_sermon_marks(con, u, gk, ids):
@@ -2504,6 +2595,9 @@ def post_payload(con, r, with_comments=2, reveal=None, lang="ko"):
         "pray_count": pray,
         "sympathy_count": sympathy_count(con, r["id"]),
     }
+    # 기도요청 공개/비공개(잠금) — 화면에 「🔒 비공개」 배지를 달기 위한 값입니다.
+    # (비공개 글은 작성자·담임목사에게만 내려가므로 다른 교인 응답에는 이 글 자체가 없습니다)
+    out["private"] = bool(r["is_private"]) if "is_private" in keys else False
     if r["board"] == "anon":
         guest_name = (r["guest_name"] or "") if "guest_name" in keys else ""
         if guest_name:
@@ -2546,6 +2640,8 @@ def build_public(lang="ko", date_str=""):
         "SELECT p.*, u.name AS name, u.position AS position, u.anon_no AS anon_no"
         " FROM posts p LEFT JOIN users u ON u.id = p.author_id"
     )
+    # 비공개(잠금) 기도요청은 작성자 본인과 담임목사에게만 보입니다 — 나머지 응답에서는 빠집니다.
+    priv_where, priv_args = private_filter_sql(u)
     # 교인 게시판 글은 로그인한 교인에게만 내려보냅니다.
     community = []
     if u:
@@ -2553,11 +2649,16 @@ def build_public(lang="ko", date_str=""):
             post_payload(con, r, lang=lang)
             for r in con.execute(base_q + " WHERE p.board='community' ORDER BY p.created_at DESC, p.id DESC LIMIT 30")
         ]
-    anon_rows = con.execute(base_q + " WHERE p.board='anon' ORDER BY p.created_at DESC, p.id DESC LIMIT 30").fetchall()
+    anon_rows = con.execute(base_q + " WHERE p.board='anon' AND " + priv_where + " ORDER BY p.created_at DESC, p.id DESC LIMIT 30", priv_args).fetchall()
     anon = [post_payload(con, r, lang=lang) for r in anon_rows]
 
-    def count_anon(cat):
-        return con.execute("SELECT COUNT(*) c FROM posts WHERE board='anon' AND category=?", (cat,)).fetchone()["c"]
+    def count_anon(cat=None):
+        q = "SELECT COUNT(*) c FROM posts p WHERE p.board='anon' AND " + priv_where
+        args = list(priv_args)
+        if cat:
+            q += " AND p.category=?"
+            args.append(cat)
+        return con.execute(q, tuple(args)).fetchone()["c"]
 
     return {
         "church": (CHURCH_EN if lang == "en" else CHURCH),
@@ -2568,7 +2669,7 @@ def build_public(lang="ko", date_str=""):
         "logged_in": bool(u),
         "anon": anon,
         "anon_counts": {
-            "all": con.execute("SELECT COUNT(*) c FROM posts WHERE board='anon'").fetchone()["c"],
+            "all": count_anon(),
             "confession": count_anon("confession"),
             "prayer": count_anon("prayer"),
         },
@@ -2639,6 +2740,7 @@ def api_me():
                 "user": None,
                 "guest": True,
                 "talents": {"total": 0, "week": 0, "today": 0, "history": []},
+                "bookmarks": [],
                 "my": viewer_state(con, None, guest_key()),
                 "today": today_str(),
             },
@@ -2652,6 +2754,7 @@ def api_me():
         data={
             "user": user_public(u),
             "talents": talent_summary(con, u["id"]),
+            "bookmarks": bookmarks_payload(con, u["id"]),
             "my": my,
             "today": today_str(),
         },
@@ -3400,6 +3503,10 @@ def api_board_post():
     title = (d_.get("title") or "").strip()[:80]
     body = (d_.get("body") or "").strip()[:2000]
     name = (d_.get("name") or "").strip()[:20]
+    # 공개(0) / 비공개(1). 비공개는 로그인한 교인만 — 비공개 글은 작성자와 담임목사만 읽습니다.
+    want_private = bool(d_.get("private")) and board == "anon"
+    if want_private and not u:
+        return jsonify(ok=False, code="unauthorized", message="비공개 기도요청은 로그인 후에 올릴 수 있습니다."), 401
     if board == "community" and not title:
         return jsonify(ok=False, code="bad_title", message="글 제목을 적어 주세요."), 400
     if not body:
@@ -3429,9 +3536,10 @@ def api_board_post():
         )
 
     cur = con.execute(
-        "INSERT INTO posts(board,category,author_id,guest_name,guest_key,title,body,image_id,created_at)"
-        " VALUES(?,?,?,?,?,?,?,?,?)",
-        (board, category, u["id"] if u else None, "" if u else name, gk, title, body, image_id, iso()),
+        "INSERT INTO posts(board,category,author_id,guest_name,guest_key,title,body,image_id,is_private,created_at)"
+        " VALUES(?,?,?,?,?,?,?,?,?,?)",
+        (board, category, u["id"] if u else None, "" if u else name, gk, title, body, image_id,
+         1 if want_private else 0, iso()),
     )
     gained = award(con, u["id"], "post", cap_per_day=3) if u else 0
     con.commit()
@@ -3452,12 +3560,14 @@ def api_board_comment():
     body = (d_.get("body") or "").strip()[:500]
     if not body:
         return jsonify(ok=False, code="empty", message="댓글을 적어 주세요."), 400
-    if not con.execute("SELECT 1 FROM posts WHERE id=?", (post_id,)).fetchone():
+    target = con.execute("SELECT id, author_id, is_private FROM posts WHERE id=?", (post_id,)).fetchone()
+    # 비공개(잠금) 기도요청은 작성자와 담임목사만 댓글을 남길 수 있습니다 (다른 사람에게는 없는 글로 답합니다).
+    if not target or not can_see_post(u, target):
         return jsonify(ok=False, code="bad_post", message="글을 찾지 못했습니다."), 404
-    is_pastor = 1 if u["role"] == "pastor" else 0
+    is_pastor_flag = 1 if is_pastor(u) else 0
     con.execute(
         "INSERT INTO comments(target,target_id,author_id,body,is_pastor,created_at) VALUES(?,?,?,?,?,?)",
-        ("post", post_id, u["id"], body, is_pastor, iso()),
+        ("post", post_id, u["id"], body, is_pastor_flag, iso()),
     )
     gained = award(con, u["id"], "comment", cap_per_day=5)
     con.commit()
@@ -3478,7 +3588,9 @@ def api_board_react():
         post_id = int(d_.get("post_id"))
     except Exception:
         return jsonify(ok=False, code="bad_post", message="글을 찾지 못했습니다."), 400
-    if not con.execute("SELECT 1 FROM posts WHERE id=?", (post_id,)).fetchone():
+    target = con.execute("SELECT id, author_id, is_private FROM posts WHERE id=?", (post_id,)).fetchone()
+    # 비공개(잠금) 기도요청은 작성자와 담임목사만 반응할 수 있습니다.
+    if not target or not can_see_post(u, target):
         return jsonify(ok=False, code="bad_post", message="글을 찾지 못했습니다."), 404
 
     if kind == "pray" and u:
@@ -3511,6 +3623,30 @@ def api_board_react():
     return jsonify(ok=True, data={"on": on, "kind": kind})
 
 
+@app.post("/api/board/delete")
+def api_board_delete():
+    """기도요청 · 질문있어요 글 삭제 — 담임목사님만. 글에 달린 댓글·반응도 함께 지웁니다."""
+    con = get_db()
+    u, err = require_user(con)
+    if err:
+        return err
+    if not is_pastor(u):
+        return jsonify(ok=False, code="forbidden", message="담임목사님만 글을 삭제할 수 있습니다."), 403
+    d_ = body_json()
+    try:
+        pid = int(d_.get("post_id"))
+    except Exception:
+        return jsonify(ok=False, code="bad_post", message="글을 찾지 못했습니다."), 400
+    if not con.execute("SELECT 1 FROM posts WHERE id=?", (pid,)).fetchone():
+        return jsonify(ok=False, code="not_found", message="글을 찾지 못했습니다."), 404
+    con.execute("DELETE FROM comments WHERE target='post' AND target_id=?", (pid,))
+    con.execute("DELETE FROM prayers WHERE post_id=?", (pid,))
+    con.execute("DELETE FROM post_reacts WHERE post_id=?", (pid,))
+    con.execute("DELETE FROM posts WHERE id=?", (pid,))
+    con.commit()
+    return jsonify(ok=True, data={"id": pid})
+
+
 @app.get("/api/post")
 def api_post_detail():
     con = get_db()
@@ -3529,8 +3665,11 @@ def api_post_detail():
     # 교인 게시판 글은 로그인한 교인만 읽을 수 있습니다.
     if r["board"] == "community" and not u:
         return jsonify(ok=False, code="unauthorized", message="교인 게시판은 로그인 후 볼 수 있습니다."), 401
+    # 비공개(잠금) 기도요청은 작성자와 담임목사에게만 — 다른 사람에게는 "없는 글"로 답해 존재도 숨깁니다.
+    if not can_see_post(u, r):
+        return jsonify(ok=False, code="not_found", message="글을 찾지 못했습니다."), 404
     reveal = None
-    if u and u["role"] == "pastor":
+    if is_pastor(u):
         reveal = r["name"] or ""
     data = post_payload(con, r, with_comments=0, reveal=reveal, lang=request_lang())
     data["comments"] = comment_payload(con, "post", pid, lang=request_lang())
@@ -3547,6 +3686,77 @@ def api_talents():
     if err:
         return err
     return jsonify(ok=True, data=talent_summary(con, u["id"]))
+
+
+# ---------------------------------------------------------------- 와닿는 말씀 저장 API
+
+
+@app.get("/api/bookmarks")
+def api_bookmarks():
+    """내가 저장한 말씀 — 날짜 최근 것부터."""
+    con = get_db()
+    u, err = require_user(con)
+    if err:
+        return err
+    return jsonify(ok=True, data={"items": bookmarks_payload(con, u["id"])})
+
+
+@app.post("/api/sermon/bookmark")
+def api_sermon_bookmark():
+    """「와닿는 말씀 저장」 켜기/끄기.
+
+    body: {sermon_id 또는 date, on: true/false} — on 을 빼면 지금 상태를 뒤집습니다.
+    저장할 때는 그 순간의 날짜·제목·본문·핵심 구절을 함께 담아 둡니다.
+    """
+    con = get_db()
+    u = current_user(con)
+    if not u:
+        return jsonify(ok=False, code="unauthorized", message="로그인하시면 와닿는 말씀을 저장할 수 있습니다."), 401
+    d_ = body_json()
+    date_str = (d_.get("date") or "").strip()
+    row = sermon_for_action(con, d_.get("sermon_id"))
+    if row is None and re.match(r"^\d{4}-\d{2}-\d{2}$", date_str):
+        row = published_sermon_on(con, date_str)
+    if row is None and date_str:
+        # 예약 발행 전이거나 오래된 글이어도 저장된 글이면 그 내용으로 되살릴 수 있게
+        row = con.execute(
+            "SELECT s.*, u.name AS author_name, u.position AS author_position"
+            " FROM sermons s LEFT JOIN users u ON u.id = s.author_id WHERE s.date=? ORDER BY s.id DESC LIMIT 1",
+            (date_str,),
+        ).fetchone()
+    if row is None:
+        return jsonify(ok=False, code="not_found", message="말씀을 찾지 못했습니다."), 404
+
+    existing = con.execute(
+        "SELECT id FROM sermon_bookmarks WHERE user_id=? AND sermon_id=?", (u["id"], row["id"])
+    ).fetchone()
+    on = d_.get("on")
+    want = (not existing) if on is None else bool(on)
+    if want and not existing:
+        con.execute(
+            "INSERT INTO sermon_bookmarks(user_id,sermon_id,sermon_date,title,passage,verse,body,created_at)"
+            " VALUES(?,?,?,?,?,?,?,?)",
+            (
+                u["id"],
+                row["id"],
+                row["date"],
+                sermon_title_of(row),
+                sermon_field(row, "passage") or (row["reference"] or ""),
+                row["verse"] or "",
+                (row["message"] or "")[:6000],
+                iso(),
+            ),
+        )
+        con.commit()
+    elif not want and existing:
+        con.execute("DELETE FROM sermon_bookmarks WHERE user_id=? AND sermon_id=?", (u["id"], row["id"]))
+        con.commit()
+    return jsonify(ok=True, data={
+        "on": bool(want),
+        "sermon_id": row["id"],
+        "date": row["date"],
+        "count": bookmark_count(con, u["id"]),
+    })
 
 
 @app.get("/api/church")
