@@ -237,6 +237,8 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
   white-space:nowrap;letter-spacing:-.02em;text-align:center;line-height:1.15}
 .tabbar a.tablink .em{font-size:1.02rem;line-height:.9}
 .tabbar a.tablink:active{background:var(--line-soft)}
+/* 다섯째 탭 이름이 길어도 두 줄로 접히게 (좁은 폰에서 옆 칸을 밀지 않도록) */
+.tabbar a.tablink .tl{white-space:normal;line-height:1.08;letter-spacing:-.03em}
 /* 좁은 휴대폰(390px 이하)에서도 다섯 칸 이름이 겹치지 않도록 조금 더 조입니다. */
 @media (max-width:400px){
   .tabbar button, .tabbar a.tablink{font-size:.64rem;gap:.2rem;padding:.55rem 0 .5rem}
@@ -763,20 +765,21 @@ html[lang="en"] .sermon-note,html[lang="en"] .sermon-intro,html[lang="en"] .serm
       <span class="ic" aria-hidden="true">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="4" y="3.5" width="16" height="17" rx="3" fill="#EAF2EC" stroke="#3B7A57" stroke-width="1.8"/><path d="M8 8.5h8M8 12h8M8 15.5h5" stroke="#3B7A57" stroke-width="1.8" stroke-linecap="round"/></svg>
       </span>
-      <b>주보</b>
+      <b>온라인 주보</b>
     </a>
     <a class="splash-btn" href="/nextgen" id="splash-go-nextgen">
       <span class="ic" aria-hidden="true">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 20v-7" stroke="#3B7A57" stroke-width="2" stroke-linecap="round"/><path d="M12 13c0-4.5 3.5-7 7.5-7 0 4.5-3 7-7.5 7z" fill="#6BB67E"/><path d="M12 14.5c0-3.8-3-6-6.5-6 0 3.8 2.5 6 6.5 6z" fill="#3B7A57"/></svg>
       </span>
-      <b>가족성경탐험</b>
+      <b>가족 성경 탐험</b>
     </a>
   </nav>
   <div class="splash-foot">
     <div class="bar"><i></i></div>
     <p id="splash-countdown">10초 뒤 새벽 말씀 배달로 이동합니다</p>
     <button type="button" class="ver-btn" id="splash-ver" aria-label="업데이트 내역 보기">
-      <span>ver 1.4.0 · 성현벧엘교회</span>
+      <!-- 버전을 올릴 때는 이 글자와 아래 APP_VERSION 두 곳만 고치면 됩니다. -->
+      <span>ver 1.5.0 · 성현벧엘교회</span>
       <span class="sep" aria-hidden="true"></span>
       <span class="hint">업데이트 내역</span>
       <span class="chev" aria-hidden="true">▾</span>
@@ -915,7 +918,7 @@ html[lang="en"] .sermon-note,html[lang="en"] .sermon-intro,html[lang="en"] .serm
       <button data-tab="community" aria-selected="false"><span data-icon="users"></span>교인 게시판</button>
       <button data-tab="anon" aria-selected="false"><span data-icon="mask"></span>기도요청</button>
       <button data-tab="talents" aria-selected="false"><span data-icon="coin"></span>내 달란트</button>
-      <a class="tablink" href="/nextgen" aria-label="가족성경탐험 열기"><span class="em">🌱</span>가족성경탐험</a>
+      <a class="tablink" href="/nextgen" aria-label="가족 성경 탐험 열기"><span class="em">🌱</span><span class="tl">가족 성경 탐험</span></a>
     </div>
   </nav>
 </div>
@@ -1053,16 +1056,13 @@ const I18N = {
   '믿음의 공동체': 'a community of faith',
   '말씀을 준비하고 있습니다': 'Preparing the Word',
   '새벽 말씀 배달': 'Dawn Word',
-  '주보': 'Bulletin',
+  '온라인 주보': 'Online bulletin',
   '{0}초 뒤 새벽 말씀 배달로 이동합니다': 'Opening Dawn Word in {0}s',
-  'ver 1.4.0 · 성현벧엘교회': 'ver 1.4.0 · Sung Hyun Bethel Church',
   '업데이트 내역': 'Update history',
   '업데이트 내역 보기': 'View update history',
   '최신': 'Latest',
-  '성현벧엘교회 앱 · ver 1.4.0': 'Sung Hyun Bethel Church app · ver 1.4.0',
-  '현재 버전 v1.4.0': 'Current version v1.4.0',
   '업데이트 내역을 확인하는 동안 자동 이동이 잠시 멈춥니다': 'Auto move is paused while you read the update history',
-  '새벽 말씀 배달 · 주보 · 가족성경탐험 중에서 선택해 주세요': 'Choose from Dawn Word, Bulletin or Family Bible Adventure above',
+  '새벽 말씀 배달 · 온라인 주보 · 가족 성경 탐험 중에서 선택해 주세요': 'Choose from Dawn Word, Online bulletin or Family Bible Exploration above',
   '성현벧엘교회 위치 지도': 'Map of Sung Hyun Bethel Church',
   '네이버지도에서 열기': 'Open in Naver Map',
   'Google 지도에서 열기': 'Open in Google Maps',
@@ -1461,9 +1461,9 @@ const I18N = {
   '{0} — 갓피아에서 본문 전체 읽기': '{0} — read the full passage on Godpia',
   "오늘 본문 장절을 누르시면, '갓피아 성경'으로 연결됩니다.": "Tap the scripture reference above to open it on Godpia Bible.",
 
-  /* ---- 하단 탭 · 가족성경탐험 (/nextgen) ---- */
-  '가족성경탐험': 'Family Bible',
-  '가족성경탐험 열기': 'Open Family Bible',
+  /* ---- 하단 탭 · 가족 성경 탐험 (/nextgen) ---- */
+  '가족 성경 탐험': 'Family Bible Exploration',
+  '가족 성경 탐험 열기': 'Open Family Bible Exploration',
 
   /* ---- 내 달란트 ---- */
   '말씀과 나눔으로 쌓이는 달란트': 'Talents earned through the Word and sharing',
@@ -1482,7 +1482,6 @@ const I18N = {
   '게시판 글쓰기': 'Board post',
   '앱 초대': 'Invite a friend',
   '비밀번호 변경': 'Change password',
-  '성현벧엘교회 앱 v1.4.0': 'Sung Hyun Bethel Church app v1.4.0',
   '이 기기에서 로그아웃할까요?': 'Sign out on this device?',
   '로그아웃되었습니다': 'Signed out',
   '지금 비밀번호': 'Current password',
@@ -1512,7 +1511,6 @@ const I18N = {
   '교인 로그인': 'Member sign in',
   '로그인 · 회원가입': 'Sign in · Sign up',
   '로그인하시면 교인 게시판 열람·글쓰기와 달란트 적립을 이용하실 수 있습니다.': 'Sign in to read and write in Fellowship and to collect Talents.',
-  '성현벧엘교회 앱 v1.4.0 · 서울 관악구 구암5길 6': 'Sung Hyun Bethel Church app v1.4.0 · 6 Guam 5-gil, Gwanak-gu, Seoul',
   '앱 공유 · 초대': 'Share · invite',
   '친구 · 교인에게 앱 초대하기': 'Invite a friend or member',
   '초대 문구를 복사해 카카오톡·문자로 보냅니다 · +5 달란트': 'Copies an invite message to send by KakaoTalk or text · +5 Talents',
@@ -1589,6 +1587,12 @@ const I18N_PATTERNS = [
   [/^작성자 · (.+) \(담임목사님만 보입니다\)$/, 'Written by $1 (visible to the Senior Pastor only)'],
   [/^매일 새벽 말씀 · (.+)$/, 'Daily Word · $1'],
   [/^(\d{1,2})월 (\d{1,2})일 주일 예배 준비$/, '$1/$2 Sunday Worship Prep'],
+  /* 버전 표시 — 버전 숫자가 바뀌어도 영어 화면이 따라가도록 규칙으로 바꿉니다. */
+  [/^ver ([\d.]+) · 성현벧엘교회$/, 'ver $1 · Sung Hyun Bethel Church'],
+  [/^성현벧엘교회 앱 · ver ([\d.]+)$/, 'Sung Hyun Bethel Church app · ver $1'],
+  [/^현재 버전 v([\d.]+)$/, 'Current version v$1'],
+  [/^성현벧엘교회 앱 v([\d.]+) · 서울 관악구 구암5길 6$/, 'Sung Hyun Bethel Church app v$1 · 6 Guam 5-gil, Gwanak-gu, Seoul'],
+  [/^성현벧엘교회 앱 v([\d.]+)$/, 'Sung Hyun Bethel Church app v$1'],
 ];
 
 /* 화면에 보이는 글자를 영어로 (KO 일 때는 그대로) */
@@ -1866,21 +1870,38 @@ function openSheet(opts){
 document.getElementById('scrim').addEventListener('click', closeSheet);
 
 /* ---------- 업데이트 내역 (changelog) ---------- */
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 const CHANGELOG = [
   {
-    ver:'v1.4.0', date:'2026.12.14', latest:true,
+    ver:'v1.5.0', date:'2026.12.14', latest:true,
+    ko:{ title:'가족 성경 탐험 대폭 개편 (트랙 · 랭킹 · 혼자 참여)', items:[
+      '\u2018가족 성경 탐험\u2019에 새싹 · 줄기 · 열매 세 트랙을 세우고, 화면을 주일 성경탐험 · 주중 성경탐험 · MY 달란트 세 가지로 정리했어요',
+      '혼자 오시는 분을 위한 \u2018🙋 혼자 참여해요\u2019 모드 — 주중 성경탐험 1~4단계가 혼자 읽고 묵상·실천하는 말로 바뀝니다',
+      '문제마다 줄어드는 하트 타이머, 한 번에 다 맞히면 달란트 2배 보너스, 파스텔 색 말씀 순서 퍼즐',
+      'MY 달란트에 1~10위 실시간 랭킹(1위 금관 · 2위 은관 · 3위 동관)과 오늘의 방문자(Today) 집계를 더했어요',
+      '시작 화면 바로가기를 새벽 말씀 배달 · 온라인 주보 · 가족 성경 탐험으로 다듬고, 화면 아래 ver 1.5.0을 누르면 이 내역이 열립니다',
+    ]},
+    en:{ title:'Family Bible Exploration, greatly renewed (tracks · ranking · joining alone)', items:[
+      'Family Bible Exploration now has three tracks \u2014 Sprout, Stem and Fruit \u2014 and its screens are grouped into Sunday Exploration, Weekday Exploration and MY Talent',
+      'A \u201c🙋 Joining on my own\u201d mode for those who come alone: the four weekday steps read as personal reflection and practice',
+      'A heart timer that counts down on each question, double Talent when everything is right first time, and pastel word-order puzzles',
+      'A live top-10 Talent ranking (gold, silver and bronze crowns for the top three) and a Today visitor count in MY Talent',
+      'New start-screen shortcuts \u2014 Dawn Word, Online bulletin, Family Bible Exploration \u2014 and the version pill now opens this history',
+    ]},
+  },
+  {
+    ver:'v1.4.0', date:'2026.12.14',
     ko:{ title:'시작 허브 & 개인화 기능 강화', items:[
-      '시작 화면에 3개 바로가기 버튼(새벽 말씀 배달 · 주보 · 가족성경탐험) 및 10초 자동 이동 추가',
+      '시작 화면에 3개 바로가기 버튼(새벽 말씀 배달 · 온라인 주보 · 가족 성경 탐험) 및 10초 자동 이동 추가',
       '오늘 본문 장절 클릭 시 \u2018갓피아 성경\u2019 읽기 페이지 연결 및 안내 문구 강조',
       '와닿는 말씀 저장(모아보기) 및 기도요청 공개/비공개(담임목사·본인 전용) 선택',
-      '하단 5번째 탭 \u2018가족성경탐험\u2019 추가 및 업데이트 내역 보기',
+      '하단 5번째 탭 \u2018가족 성경 탐험\u2019 추가 및 업데이트 내역 보기',
     ]},
     en:{ title:'Start hub & personal touches', items:[
-      'Three shortcut buttons on the start screen (Dawn Word · Bulletin · Family Bible) with a 10-second auto move',
+      'Three shortcut buttons on the start screen (Dawn Word · Online bulletin · Family Bible Exploration) with a 10-second auto move',
       'Tapping today\u2019s verse reference opens the Godpia Bible reading page, with a clearer guide',
       'Save the verses that speak to you (Saved words), and choose public or private prayer requests (pastor and author only)',
-      'A fifth tab, Family Bible, plus this update history',
+      'A fifth tab, Family Bible Exploration, plus this update history',
     ]},
   },
   {
@@ -2115,7 +2136,7 @@ async function boot(){
       if (cdEl) cdEl.textContent = T('업데이트 내역을 확인하는 동안 자동 이동이 잠시 멈춥니다');
       openChangelog({ onClose: () => {
         if (splashDone) return;
-        if (cdEl) cdEl.textContent = T('새벽 말씀 배달 · 주보 · 가족성경탐험 중에서 선택해 주세요');
+        if (cdEl) cdEl.textContent = T('새벽 말씀 배달 · 온라인 주보 · 가족 성경 탐험 중에서 선택해 주세요');
       }});
     });
   }
@@ -5156,7 +5177,7 @@ function renderTalents(){
   acc.append(h('button', { class:'list-row danger', type:'button', on:{ click: confirmLogout } },
     icon('logout', 20), h('span', { class:'grow', text:'로그아웃' }), icon('chevron', 16)));
   pane.append(acc);
-  pane.append(h('p', { text:'성현벧엘교회 앱 v1.4.0', style:'text-align:center;color:var(--ink-faint);font-size:.76rem;margin:1.4rem 0 0' }));
+  pane.append(h('p', { text:'성현벧엘교회 앱 v' + APP_VERSION, style:'text-align:center;color:var(--ink-faint);font-size:.76rem;margin:1.4rem 0 0' }));
   pane.append(h('div', { style:'height:1.4rem' }));
 }
 
@@ -5733,8 +5754,8 @@ function openSettings(){
       body.append(lc);
       body.append(h('button', { class:'list-row', type:'button', style:'margin-top:1rem', on:{ click: () => openChangelog() } },
         icon('spark', 20), h('span', { class:'grow', text:'업데이트 내역' }),
-        h('span', { text:'ver 1.4.0', style:'font-size:.76rem;color:var(--ink-faint);font-weight:700' }), icon('chevron', 16)));
-      body.append(h('p', { text:'성현벧엘교회 앱 v1.4.0 · 서울 관악구 구암5길 6', style:'text-align:center;color:var(--ink-faint);font-size:.76rem;margin:1.6rem 0 0' }));
+        h('span', { text:'ver ' + APP_VERSION, style:'font-size:.76rem;color:var(--ink-faint);font-weight:700' }), icon('chevron', 16)));
+      body.append(h('p', { text:'성현벧엘교회 앱 v' + APP_VERSION + ' · 서울 관악구 구암5길 6', style:'text-align:center;color:var(--ink-faint);font-size:.76rem;margin:1.6rem 0 0' }));
       node.append(body);
       return;
     }
@@ -5781,13 +5802,13 @@ function openSettings(){
     body.append(h('div', { class:'section-title' }, h('h2', { text:'계정' })));
     body.append(h('button', { class:'list-row', type:'button', on:{ click: () => openChangelog() } },
       icon('spark', 20), h('span', { class:'grow', text:'업데이트 내역' }),
-      h('span', { text:'ver 1.4.0', style:'font-size:.76rem;color:var(--ink-faint);font-weight:700' }), icon('chevron', 16)));
+      h('span', { text:'ver ' + APP_VERSION, style:'font-size:.76rem;color:var(--ink-faint);font-weight:700' }), icon('chevron', 16)));
     body.append(h('button', { class:'list-row', type:'button', style:'margin-top:.5rem', on:{ click: () => { closeScreen(node); openChangePassword(); } } },
       icon('lock', 20), h('span', { class:'grow', text:'비밀번호 변경' }), icon('chevron', 16)));
     body.append(h('button', { class:'list-row danger', type:'button', style:'margin-top:.5rem', on:{ click: () => { closeScreen(node); confirmLogout(); } } },
       icon('logout', 20), h('span', { class:'grow', text:'로그아웃' }), icon('chevron', 16)));
 
-    body.append(h('p', { text:'성현벧엘교회 앱 v1.4.0 · 서울 관악구 구암5길 6', style:'text-align:center;color:var(--ink-faint);font-size:.76rem;margin:1.6rem 0 0' }));
+    body.append(h('p', { text:'성현벧엘교회 앱 v' + APP_VERSION + ' · 서울 관악구 구암5길 6', style:'text-align:center;color:var(--ink-faint);font-size:.76rem;margin:1.6rem 0 0' }));
     node.append(body);
   });
 }
