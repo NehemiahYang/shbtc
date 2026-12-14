@@ -172,11 +172,15 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
   font-weight:800;font-size:.82rem;padding:.45rem .7rem;border-radius:999px;white-space:nowrap;box-shadow:0 6px 14px rgba(59,122,87,.22)}
 @media (max-width:430px){ .appbar .lbl{display:none} .appbar .pill-login .lbl{display:inline} }
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--paper);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabbar .inner{max-width:var(--shell);margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+.tabbar .inner{max-width:var(--shell);margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 .tabbar button{border:0;background:none;padding:.6rem 0 .55rem;display:flex;flex-direction:column;align-items:center;gap:.24rem;
   color:var(--ink-faint);font-size:.68rem;font-weight:700;position:relative;min-height:3.6rem}
 .tabbar button[aria-selected="true"]{color:var(--olive-deep)}
 .tabbar button[aria-selected="true"]::before{content:"";position:absolute;top:0;left:26%;right:26%;height:3px;border-radius:0 0 4px 4px;background:var(--olive)}
+.tabbar a.tablink{border:0;background:none;padding:.6rem 0 .55rem;display:flex;flex-direction:column;align-items:center;gap:.24rem;
+  color:var(--ink-faint);font-size:.68rem;font-weight:700;position:relative;min-height:3.6rem;text-decoration:none}
+.tabbar a.tablink .em{font-size:1.02rem;line-height:.9}
+.tabbar a.tablink:active{background:var(--line-soft)}
 
 /* ---------- common ---------- */
 .section-title{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;margin:1.5rem 0 .7rem}
@@ -796,6 +800,7 @@ html[lang="en"] .sermon-note,html[lang="en"] .sermon-intro,html[lang="en"] .serm
       <button data-tab="community" aria-selected="false"><span data-icon="users"></span>교인 게시판</button>
       <button data-tab="anon" aria-selected="false"><span data-icon="mask"></span>기도요청</button>
       <button data-tab="talents" aria-selected="false"><span data-icon="coin"></span>내 달란트</button>
+      <a class="tablink" href="/nextgen" aria-label="주일학교 말씀 탐험대 열기"><span class="em">🎒</span>주일학교</a>
     </div>
   </nav>
 </div>

@@ -1,0 +1,1310 @@
+# -*- coding: utf-8 -*-
+"""주일학교 「말씀 탐험대」 (/nextgen) — 가정 계정 · 주일 3코스 · 주중 미션 · 달란트.
+
+- 아이는 아이디/비밀번호 없이 「아이 이름 + 부모님 전화번호 + 가족 확인 코드 4자리」로 시작합니다.
+- 같은 부모님 전화번호로 들어온 아이들은 한 가정(nextgen_families) 아래 묶여
+  한 기기에서도 서로 전환할 수 있습니다.
+- 어른 앱(users)에 같은 전화번호로 가입한 교인이 있으면 그 가정과 이어 줍니다.
+- 달란트는 nextgen_talents 통장 하나에 쌓이고, 담임목사(yanghw)만 상품 교환으로 차감할 수 있습니다.
+
+이 모듈은 app.py 끝에서 make_blueprint(...) 로 등록됩니다. app.py 의 도우미 함수는
+인자로 받아 씁니다(순환 import 없이).
+"""
+
+import json
+import os
+import re
+import secrets
+import threading
+
+from flask import Blueprint, jsonify, request, send_from_directory
+
+# ---------------------------------------------------------------- 상수
+
+TRACKS = {
+    1: {"id": 1, "name": "새싹", "full": "새싹 · 유치부~초등 1·2학년", "em": "🌱"},
+    2: {"id": 2, "name": "자람", "full": "자람 · 초등 3~6학년", "em": "🌿"},
+    3: {"id": 3, "name": "열매", "full": "열매 · 중·고등부", "em": "🌾"},
+}
+COURSE_IDS = ("quiz", "puzzle", "buddy")
+
+# 달란트 기준 (아이 화면의 「달란트 적립 기준」과 같은 값)
+TALENT_RULES = [
+    {"k": "주일 오후 출석·참여", "v": 10, "ic": "🏕️"},
+    {"k": "말씀 퀴즈 정답 1문제", "v": 2, "ic": "🎯"},
+    {"k": "퀴즈 콤보 보너스 (3연속부터)", "v": 1, "ic": "🔥"},
+    {"k": "말씀 순서 퍼즐 완성", "v": 10, "ic": "🧩"},
+    {"k": "짝꿍 미션 완성", "v": 10, "ic": "🤝"},
+    {"k": "동생이 스스로 맞혔을 때 (형·누나에게)", "v": 10, "ic": "💛"},
+    {"k": "주중 말씀 미션 4단계 완료", "v": 15, "ic": "📖"},
+    {"k": "오늘의 탐험 완주 스탬프 1개", "v": 5, "ic": "🗓️"},
+    {"k": "스탬프 4개 (한 달 개근)", "v": 20, "ic": "🎖️"},
+]
+
+KIND_ICON = {
+    "attend": "🏕️",
+    "quiz": "🎯",
+    "combo": "🔥",
+    "puzzle": "🧩",
+    "buddy": "🤝",
+    "buddy_help": "💛",
+    "mission": "📖",
+    "stamp": "🗓️",
+    "stamp4": "🎖️",
+    "exchange": "🎁",
+    "admin": "🪙",
+}
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS nextgen_families(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  phone TEXT UNIQUE NOT NULL,
+  code TEXT NOT NULL,
+  parent_user_id INTEGER,
+  created_at TEXT NOT NULL,
+  last_seen_at TEXT
+);
+CREATE TABLE IF NOT EXISTS nextgen_children(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  family_id INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  track INTEGER NOT NULL DEFAULT 2,
+  sort_no INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  last_seen_at TEXT,
+  UNIQUE(family_id, name)
+);
+CREATE TABLE IF NOT EXISTS nextgen_sessions(
+  token TEXT PRIMARY KEY,
+  family_id INTEGER NOT NULL,
+  child_id INTEGER,
+  created_at TEXT NOT NULL,
+  last_seen_at TEXT
+);
+CREATE TABLE IF NOT EXISTS nextgen_lessons(
+  id TEXT PRIMARY KEY,
+  iso_date TEXT NOT NULL,
+  date_label TEXT DEFAULT '',
+  sunday TEXT DEFAULT '',
+  title TEXT DEFAULT '',
+  en TEXT DEFAULT '',
+  passage TEXT DEFAULT '',
+  stage_n INTEGER NOT NULL DEFAULT 1,
+  stage_chip TEXT DEFAULT '',
+  stage_year TEXT DEFAULT '',
+  theme TEXT DEFAULT '',
+  verses_json TEXT DEFAULT '[]',
+  puzzle_json TEXT DEFAULT '{}',
+  quiz_json TEXT DEFAULT '{}',
+  mission_json TEXT DEFAULT '{}',
+  active INTEGER NOT NULL DEFAULT 1,
+  sort_no INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT
+);
+CREATE TABLE IF NOT EXISTS nextgen_course_done(
+  child_id INTEGER NOT NULL,
+  lesson_id TEXT NOT NULL,
+  course TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY(child_id, lesson_id, course)
+);
+CREATE TABLE IF NOT EXISTS nextgen_quiz_answers(
+  child_id INTEGER NOT NULL,
+  lesson_id TEXT NOT NULL,
+  track INTEGER NOT NULL,
+  q_index INTEGER NOT NULL,
+  choice INTEGER NOT NULL DEFAULT -1,
+  correct INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY(child_id, lesson_id, track, q_index)
+);
+CREATE TABLE IF NOT EXISTS nextgen_missions(
+  child_id INTEGER NOT NULL,
+  lesson_id TEXT NOT NULL,
+  steps TEXT NOT NULL DEFAULT '[false,false,false,false]',
+  note TEXT DEFAULT '',
+  verified_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT,
+  PRIMARY KEY(child_id, lesson_id)
+);
+CREATE TABLE IF NOT EXISTS nextgen_talents(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  child_id INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  label TEXT NOT NULL,
+  amount INTEGER NOT NULL,
+  dedupe TEXT UNIQUE,
+  actor TEXT DEFAULT '',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_nextgen_talents_child ON nextgen_talents(child_id);
+CREATE INDEX IF NOT EXISTS idx_nextgen_children_family ON nextgen_children(family_id);
+"""
+
+PHONE_RE = re.compile(r"^[0-9]{8,11}$")
+CODE_RE = re.compile(r"^[0-9]{4}$")
+NAME_RE = re.compile(r"^.{1,12}$")
+
+# 가족 확인 코드 4자리를 계속 찍어 보는 것을 막는 간단한 잠금 (서버 메모리)
+_CODE_TRIES = {}
+_CODE_LOCK = threading.Lock()
+_CODE_WINDOW = 600  # 10분
+_CODE_LIMIT = 8
+
+
+def make_blueprint(helpers):
+    """app.py 의 도우미를 받아 /nextgen 블루프린트를 만듭니다."""
+    get_db = helpers["get_db"]
+    body_json = helpers["body_json"]
+    iso = helpers["iso"]
+    hash_pw = helpers["hash_pw"]
+    check_pw = helpers["check_pw"]
+    pastor_username = helpers["pastor_username"]
+    base_dir = helpers["base_dir"]
+
+    bp = Blueprint("nextgen", __name__)
+    seed_path = os.path.join(base_dir, "nextgen_seed.json")
+    font_dir = os.path.join(base_dir, "fonts", "nextgen")
+    NG_FONTS = {"Jua-Regular.woff2", "NanumSquareRound-Regular.woff2", "NanumSquareRound-Bold.woff2"}
+
+    # ------------------------------------------------------------ 공통 도우미
+
+    def _ensure(con):
+        con.executescript(SCHEMA)
+        n = con.execute("SELECT COUNT(*) c FROM nextgen_lessons").fetchone()["c"]
+        if n == 0:
+            _seed_lessons(con)
+
+    def _seed_lessons(con):
+        try:
+            with open(seed_path, encoding="utf-8") as f:
+                weeks = json.load(f)
+        except Exception:
+            weeks = []
+        for i, w in enumerate(weeks):
+            stage = w.get("stage") or {}
+            con.execute(
+                "INSERT OR IGNORE INTO nextgen_lessons(id,iso_date,date_label,sunday,title,en,passage,"
+                "stage_n,stage_chip,stage_year,theme,verses_json,puzzle_json,quiz_json,mission_json,"
+                "active,sort_no,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    w.get("id") or "w%d" % (i + 1),
+                    w.get("iso") or "",
+                    w.get("dateLabel") or "",
+                    w.get("sunday") or "",
+                    w.get("title") or "",
+                    w.get("en") or "",
+                    w.get("passage") or "",
+                    int(stage.get("n") or 1),
+                    stage.get("chip") or "",
+                    stage.get("year") or "",
+                    w.get("theme") or "",
+                    json.dumps(w.get("verses") or [], ensure_ascii=False),
+                    json.dumps(w.get("puzzle") or {}, ensure_ascii=False),
+                    json.dumps(w.get("quiz") or {}, ensure_ascii=False),
+                    json.dumps(w.get("mission") or {}, ensure_ascii=False),
+                    1,
+                    i,
+                    iso(),
+                    iso(),
+                ),
+            )
+        con.commit()
+
+    def _phone_digits(raw):
+        d = re.sub(r"[^0-9]", "", raw or "")
+        if d.startswith("82") and len(d) > 10:
+            d = "0" + d[2:]
+        return d
+
+    def _mask_phone(d):
+        if len(d) < 7:
+            return d
+        return d[:3] + "-" + d[3:len(d) - 4] + "-" + d[-4:]
+
+    def _token():
+        return (request.headers.get("X-Nextgen") or request.args.get("ng") or "").strip()
+
+    def _session(con):
+        tok = _token()
+        if not tok:
+            return None, None, None
+        s = con.execute("SELECT * FROM nextgen_sessions WHERE token=?", (tok,)).fetchone()
+        if not s:
+            return None, None, None
+        fam = con.execute("SELECT * FROM nextgen_families WHERE id=?", (s["family_id"],)).fetchone()
+        if not fam:
+            return None, None, None
+        return s, fam, tok
+
+    def _need_family(con):
+        s, fam, tok = _session(con)
+        if not fam:
+            return None, None, (jsonify(ok=False, code="need_login", message="가정으로 들어가 주세요."), 401)
+        return s, fam, None
+
+    def _children(con, family_id):
+        rows = con.execute(
+            "SELECT * FROM nextgen_children WHERE family_id=? ORDER BY sort_no, id", (family_id,)
+        ).fetchall()
+        return rows
+
+    def _child_of_family(con, family_id, child_id=None):
+        rows = _children(con, family_id)
+        if not rows:
+            return None
+        if child_id:
+            for r in rows:
+                if int(r["id"]) == int(child_id):
+                    return r
+            return None
+        return rows[0]
+
+    def _balance(con, child_id):
+        return con.execute(
+            "SELECT COALESCE(SUM(amount),0) s FROM nextgen_talents WHERE child_id=?", (child_id,)
+        ).fetchone()["s"]
+
+    def _award(con, child_id, kind, label, amount, dedupe=None, actor=""):
+        """달란트 적립/차감. 같은 dedupe 가 이미 있으면 아무것도 하지 않고 0을 돌려줍니다."""
+        if dedupe:
+            if con.execute("SELECT 1 FROM nextgen_talents WHERE dedupe=?", (dedupe,)).fetchone():
+                return 0
+        con.execute(
+            "INSERT INTO nextgen_talents(child_id,kind,label,amount,dedupe,actor,created_at)"
+            " VALUES(?,?,?,?,?,?,?)",
+            (child_id, kind, label, amount, dedupe, actor, iso()),
+        )
+        return amount
+
+    def _lesson_row(con, lesson_id):
+        if lesson_id:
+            row = con.execute("SELECT * FROM nextgen_lessons WHERE id=?", (lesson_id,)).fetchone()
+            if row:
+                return row
+        return con.execute(
+            "SELECT * FROM nextgen_lessons WHERE active=1 ORDER BY iso_date, sort_no LIMIT 1"
+        ).fetchone()
+
+    def _lesson_public(row):
+        if not row:
+            return None
+        try:
+            verses = json.loads(row["verses_json"] or "[]")
+        except Exception:
+            verses = []
+        try:
+            puzzle = json.loads(row["puzzle_json"] or "{}")
+        except Exception:
+            puzzle = {}
+        try:
+            quiz = json.loads(row["quiz_json"] or "{}")
+        except Exception:
+            quiz = {}
+        try:
+            mission = json.loads(row["mission_json"] or "{}")
+        except Exception:
+            mission = {}
+        return {
+            "id": row["id"],
+            "iso": row["iso_date"],
+            "dateLabel": row["date_label"] or "",
+            "sunday": row["sunday"] or "",
+            "title": row["title"] or "",
+            "en": row["en"] or "",
+            "passage": row["passage"] or "",
+            "stage": {"n": row["stage_n"] or 1, "chip": row["stage_chip"] or "", "year": row["stage_year"] or ""},
+            "theme": row["theme"] or "",
+            "verses": verses,
+            "puzzle": puzzle,
+            "quiz": quiz,
+            "mission": mission,
+            "active": bool(row["active"]),
+        }
+
+    def _stamp_lessons(con, child_id):
+        rows = con.execute(
+            "SELECT lesson_id FROM nextgen_course_done WHERE child_id=?"
+            " GROUP BY lesson_id HAVING COUNT(DISTINCT course)>=3",
+            (child_id,),
+        ).fetchall()
+        return [r["lesson_id"] for r in rows]
+
+    def _progress(con, child_id):
+        done = {}
+        for r in con.execute(
+            "SELECT lesson_id, course, created_at FROM nextgen_course_done WHERE child_id=?", (child_id,)
+        ).fetchall():
+            done.setdefault(r["lesson_id"], {"courses": {}, "quiz": {}})["courses"][r["course"]] = r["created_at"]
+        for r in con.execute(
+            "SELECT lesson_id, track, q_index, choice, correct FROM nextgen_quiz_answers WHERE child_id=?",
+            (child_id,),
+        ).fetchall():
+            p = done.setdefault(r["lesson_id"], {"courses": {}, "quiz": {}})
+            p["quiz"].setdefault(str(r["track"]), {})[str(r["q_index"])] = {
+                "choice": r["choice"],
+                "correct": bool(r["correct"]),
+            }
+        for r in con.execute(
+            "SELECT lesson_id, steps, note, verified_at FROM nextgen_missions WHERE child_id=?", (child_id,)
+        ).fetchall():
+            p = done.setdefault(r["lesson_id"], {"courses": {}, "quiz": {}})
+            try:
+                steps = json.loads(r["steps"] or "[]")
+            except Exception:
+                steps = []
+            p["mission"] = {
+                "steps": (steps + [False, False, False, False])[:4],
+                "note": r["note"] or "",
+                "paid": bool(r["verified_at"]),
+                "verified_at": r["verified_at"] or "",
+            }
+        return done
+
+    def _talent_log(con, child_id, limit=60):
+        rows = con.execute(
+            "SELECT id, kind, label, amount, created_at FROM nextgen_talents WHERE child_id=?"
+            " ORDER BY created_at DESC, id DESC LIMIT ?",
+            (child_id, limit),
+        ).fetchall()
+        out = []
+        for r in rows:
+            out.append(
+                {
+                    "id": r["id"],
+                    "kind": r["kind"],
+                    "label": r["label"],
+                    "amount": r["amount"],
+                    "ic": KIND_ICON.get(r["kind"], "🪙"),
+                    "at": r["created_at"],
+                }
+            )
+        return out
+
+    def _week_total(con, child_id):
+        import datetime as _dt
+
+        cut = _dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(days=7)
+        rows = con.execute(
+            "SELECT COALESCE(SUM(amount),0) s FROM nextgen_talents WHERE child_id=? AND created_at>=?",
+            (child_id, cut.replace(microsecond=0).isoformat().replace("+00:00", "Z")),
+        ).fetchone()
+        return rows["s"]
+
+    def _family_public(con, fam):
+        kids = [
+            {"id": r["id"], "name": r["name"], "track": r["track"]}
+            for r in _children(con, fam["id"])
+        ]
+        parent_name = ""
+        if fam["parent_user_id"]:
+            u = con.execute("SELECT name, position FROM users WHERE id=?", (fam["parent_user_id"],)).fetchone()
+            if u:
+                parent_name = u["name"]
+        return {
+            "id": fam["id"],
+            "phone_masked": _mask_phone(fam["phone"]),
+            "phone_digits": fam["phone"],
+            "children": kids,
+            "church_linked": bool(fam["parent_user_id"]),
+            "parent_name": parent_name,
+        }
+
+    # ------------------------------------------------------------ 아이 화면 상태
+
+    def _state(con, fam, child, tok, extra=None):
+        lessons = [
+            _lesson_public(r)
+            for r in con.execute(
+                "SELECT * FROM nextgen_lessons WHERE active=1 ORDER BY iso_date, sort_no"
+            ).fetchall()
+        ]
+        stamps = _stamp_lessons(con, child["id"])
+        data = {
+            "family": _family_public(con, fam),
+            "child": {"id": child["id"], "name": child["name"], "track": child["track"]},
+            "lessons": lessons,
+            "progress": _progress(con, child["id"]),
+            "talents": {
+                "balance": _balance(con, child["id"]),
+                "week_total": _week_total(con, child["id"]),
+                "log": _talent_log(con, child["id"]),
+            },
+            "stamps": {"count": len(stamps), "lessons": stamps},
+            "rules": TALENT_RULES,
+            "tracks": TRACKS,
+        }
+        if extra:
+            data["last"] = extra
+        return data
+
+    def _touch(con, s, fam, child):
+        t = iso()
+        con.execute("UPDATE nextgen_sessions SET last_seen_at=? WHERE token=?", (t, s["token"]))
+        con.execute("UPDATE nextgen_families SET last_seen_at=? WHERE id=?", (t, fam["id"]))
+        if child:
+            con.execute("UPDATE nextgen_children SET last_seen_at=? WHERE id=?", (t, child["id"]))
+            con.execute("UPDATE nextgen_sessions SET child_id=? WHERE token=?", (child["id"], s["token"]))
+
+    # ------------------------------------------------------------ 가정 시작 / 로그인
+
+    def _code_locked(key):
+        import time as _t
+
+        nowt = _t.time()
+        with _CODE_LOCK:
+            arr = [x for x in _CODE_TRIES.get(key, []) if nowt - x < _CODE_WINDOW]
+            _CODE_TRIES[key] = arr
+            return len(arr) >= _CODE_LIMIT
+
+    def _code_fail(key):
+        import time as _t
+
+        with _CODE_LOCK:
+            _CODE_TRIES.setdefault(key, []).append(_t.time())
+
+    @bp.post("/api/nextgen/start")
+    def ng_start():
+        con = get_db()
+        _ensure(con)
+        d = body_json()
+        name = re.sub(r"\s+", " ", (d.get("name") or "")).strip()
+        phone = _phone_digits(d.get("phone"))
+        code = re.sub(r"[^0-9]", "", d.get("code") or "")
+        if not NAME_RE.match(name):
+            return jsonify(ok=False, code="bad_name", message="아이 이름을 한 글자 이상 적어 주세요."), 400
+        if not PHONE_RE.match(phone):
+            return jsonify(ok=False, code="bad_phone", message="부모님 전화번호를 정확히 적어 주세요."), 400
+        if not CODE_RE.match(code):
+            return jsonify(ok=False, code="bad_code", message="가족 확인 코드 4자리(숫자)를 정해 주세요."), 400
+
+        key = "fam:%s" % phone
+        if _code_locked(key):
+            return jsonify(
+                ok=False, code="too_many", message="가족 확인 코드를 여러 번 틀렸어요. 10분 뒤에 다시 시도해 주세요."
+            ), 429
+
+        fam = con.execute("SELECT * FROM nextgen_families WHERE phone=?", (phone,)).fetchone()
+        is_new_family = False
+        if fam is None:
+            # 같은 전화번호로 어른 앱에 가입한 교인이 있으면 그 가정과 이어 줍니다.
+            digits = re.sub(r"[^0-9]", "", phone)
+            parent = con.execute(
+                "SELECT id FROM users WHERE phone=? AND phone<>'' LIMIT 1", (digits,)
+            ).fetchone()
+            cur = con.execute(
+                "INSERT INTO nextgen_families(phone,code,parent_user_id,created_at,last_seen_at)"
+                " VALUES(?,?,?,?,?)",
+                (phone, code, parent["id"] if parent else None, iso(), iso()),
+            )
+            fam = con.execute("SELECT * FROM nextgen_families WHERE id=?", (cur.lastrowid,)).fetchone()
+            is_new_family = True
+        elif fam["code"] != code:
+            _code_fail(key)
+            return jsonify(
+                ok=False,
+                code="wrong_code",
+                message="이 전화번호로 등록된 가정의 가족 확인 코드 4자리와 달라요. 집에서 정한 코드를 확인해 주세요.",
+            ), 403
+
+        # 가정을 처음 만들 때 어른 앱에 없던 번호라도, 그 뒤 부모님이 교인으로 가입하셨다면 이어 줍니다.
+        if not fam["parent_user_id"]:
+            parent = con.execute("SELECT id FROM users WHERE phone=? AND phone<>'' LIMIT 1", (phone,)).fetchone()
+            if parent:
+                con.execute("UPDATE nextgen_families SET parent_user_id=? WHERE id=?", (parent["id"], fam["id"]))
+                fam = con.execute("SELECT * FROM nextgen_families WHERE id=?", (fam["id"],)).fetchone()
+
+        child = con.execute(
+            "SELECT * FROM nextgen_children WHERE family_id=? AND name=?", (fam["id"], name)
+        ).fetchone()
+        is_new_child = False
+        if child is None:
+            n = con.execute(
+                "SELECT COUNT(*) c FROM nextgen_children WHERE family_id=?", (fam["id"],)
+            ).fetchone()["c"]
+            track = int(d.get("track") or 0)
+            if track not in (1, 2, 3):
+                track = 2 if n else 2
+            cur = con.execute(
+                "INSERT INTO nextgen_children(family_id,name,track,sort_no,created_at,last_seen_at)"
+                " VALUES(?,?,?,?,?,?)",
+                (fam["id"], name, track, n, iso(), iso()),
+            )
+            child = con.execute("SELECT * FROM nextgen_children WHERE id=?", (cur.lastrowid,)).fetchone()
+            is_new_child = True
+
+        tok = secrets.token_urlsafe(28)
+        con.execute(
+            "INSERT INTO nextgen_sessions(token,family_id,child_id,created_at,last_seen_at) VALUES(?,?,?,?,?)",
+            (tok, fam["id"], child["id"], iso(), iso()),
+        )
+        con.commit()
+        return jsonify(
+            ok=True,
+            data=_state(con, fam, child, tok, {"is_new_family": is_new_family, "is_new_child": is_new_child}),
+            token=tok,
+        )
+
+    @bp.post("/api/nextgen/select")
+    def ng_select():
+        """같은 가정 안에서 아이 전환·새 아이 추가."""
+        con = get_db()
+        _ensure(con)
+        s, fam, err = _need_family(con)
+        if err:
+            return err
+        d = body_json()
+        child_id = d.get("child_id")
+        child = _child_of_family(con, fam["id"], child_id)
+        if not child:
+            return jsonify(ok=False, code="not_child", message="이 가정의 아이가 아니에요."), 403
+        _touch(con, s, fam, child)
+        con.commit()
+        return jsonify(ok=True, data=_state(con, fam, child, s["token"]))
+
+    @bp.post("/api/nextgen/logout")
+    def ng_logout():
+        con = get_db()
+        s, fam, tok = _session(con)
+        if tok:
+            con.execute("DELETE FROM nextgen_sessions WHERE token=?", (tok,))
+            con.commit()
+        return jsonify(ok=True)
+
+    @bp.get("/api/nextgen/state")
+    def ng_state():
+        con = get_db()
+        _ensure(con)
+        s, fam, err = _need_family(con)
+        if err:
+            return err
+        child = _child_of_family(con, fam["id"], request.args.get("child"))
+        if not child:
+            return jsonify(ok=False, code="no_child", message="아이를 먼저 등록해 주세요."), 400
+        _touch(con, s, fam, child)
+        con.commit()
+        return jsonify(ok=True, data=_state(con, fam, child, s["token"]))
+
+    # ------------------------------------------------------------ 게임 진행
+
+    def _ctx(con, body):
+        s, fam, err = _need_family(con)
+        if err:
+            return None, None, None, None, err
+        child = _child_of_family(con, fam["id"], body.get("child_id") or request.args.get("child"))
+        if not child:
+            return None, None, None, None, (
+                jsonify(ok=False, code="no_child", message="아이를 먼저 등록해 주세요."),
+                400,
+            )
+        lesson = _lesson_row(con, body.get("lesson") or body.get("lesson_id"))
+        if not lesson:
+            return None, None, None, None, (
+                jsonify(ok=False, code="no_lesson", message="주일 자료가 아직 없습니다."),
+                400,
+            )
+        _touch(con, s, fam, child)
+        return fam, child, lesson, s, None
+
+    @bp.post("/api/nextgen/track")
+    def ng_track():
+        con = get_db()
+        _ensure(con)
+        d = body_json()
+        fam, child, lesson, s, err = _ctx(con, d)
+        if err:
+            return err
+        track = int(d.get("track") or 0)
+        if track not in (1, 2, 3):
+            return jsonify(ok=False, code="bad_track", message="트랙을 다시 골라 주세요."), 400
+        con.execute("UPDATE nextgen_children SET track=? WHERE id=?", (track, child["id"]))
+        con.commit()
+        child = con.execute("SELECT * FROM nextgen_children WHERE id=?", (child["id"],)).fetchone()
+        return jsonify(ok=True, data=_state(con, fam, child, s["token"]))
+
+    @bp.post("/api/nextgen/attend")
+    def ng_attend():
+        con = get_db()
+        _ensure(con)
+        d = body_json()
+        fam, child, lesson, s, err = _ctx(con, d)
+        if err:
+            return err
+        got = _award(
+            con,
+            child["id"],
+            "attend",
+            "주일 오후 출석·참여",
+            10,
+            dedupe="attend:%s:%s" % (child["id"], lesson["id"]),
+        )
+        con.commit()
+        return jsonify(ok=True, award=got, balance=_balance(con, child["id"]))
+
+    @bp.post("/api/nextgen/quiz/answer")
+    def ng_quiz_answer():
+        con = get_db()
+        _ensure(con)
+        d = body_json()
+        fam, child, lesson, s, err = _ctx(con, d)
+        if err:
+            return err
+        track = int(child["track"])
+        try:
+            quiz = json.loads(lesson["quiz_json"] or "{}")
+            items = quiz.get(str(track)) or []
+            qi = int(d.get("q_index"))
+            choice = int(d.get("choice"))
+            item = items[qi]
+        except Exception:
+            return jsonify(ok=False, code="bad_question", message="문제를 찾지 못했어요."), 400
+        if choice < 0 or choice >= len(item.get("opts") or []):
+            return jsonify(ok=False, code="bad_choice", message="보기를 다시 골라 주세요."), 400
+
+        correct = 1 if choice == int(item.get("a") or 0) else 0
+        prev = con.execute(
+            "SELECT * FROM nextgen_quiz_answers WHERE child_id=? AND lesson_id=? AND track=? AND q_index=?",
+            (child["id"], lesson["id"], track, qi),
+        ).fetchone()
+        award = 0
+        if prev is None:
+            con.execute(
+                "INSERT INTO nextgen_quiz_answers(child_id,lesson_id,track,q_index,choice,correct,created_at)"
+                " VALUES(?,?,?,?,?,?,?)",
+                (child["id"], lesson["id"], track, qi, choice, correct, iso()),
+            )
+            if correct:
+                award += _award(
+                    con,
+                    child["id"],
+                    "quiz",
+                    "말씀 퀴즈 정답",
+                    2,
+                    dedupe="quiz:%s:%s:%s:%s" % (child["id"], lesson["id"], track, qi),
+                )
+        elif not prev["correct"] and correct:
+            con.execute(
+                "UPDATE nextgen_quiz_answers SET choice=?, correct=1, created_at=? WHERE child_id=? AND lesson_id=?"
+                " AND track=? AND q_index=?",
+                (choice, iso(), child["id"], lesson["id"], track, qi),
+            )
+            award += _award(
+                con,
+                child["id"],
+                "quiz",
+                "말씀 퀴즈 정답",
+                2,
+                dedupe="quiz:%s:%s:%s:%s" % (child["id"], lesson["id"], track, qi),
+            )
+
+        # 콤보: 이 트랙에서 이어서 맞힌 문제 수로 계산합니다 (서버가 셈).
+        rows = con.execute(
+            "SELECT q_index, correct FROM nextgen_quiz_answers WHERE child_id=? AND lesson_id=? AND track=?"
+            " ORDER BY created_at, q_index",
+            (child["id"], lesson["id"], track),
+        ).fetchall()
+        combo = 0
+        for r in rows:
+            combo = combo + 1 if r["correct"] else 0
+        bonus = 0
+        if correct and combo >= 3 and prev is None:
+            bonus = _award(
+                con,
+                child["id"],
+                "combo",
+                "퀴즈 콤보 보너스",
+                1,
+                dedupe="combo:%s:%s:%s:%s" % (child["id"], lesson["id"], track, qi),
+            )
+        con.commit()
+        return jsonify(
+            ok=True,
+            correct=bool(correct),
+            answer=int(item.get("a") or 0),
+            why=item.get("why") or "",
+            award=award + bonus,
+            combo=combo,
+            balance=_balance(con, child["id"]),
+        )
+
+    @bp.post("/api/nextgen/course/done")
+    def ng_course_done():
+        con = get_db()
+        _ensure(con)
+        d = body_json()
+        fam, child, lesson, s, err = _ctx(con, d)
+        if err:
+            return err
+        course = (d.get("course") or "").strip()
+        if course not in COURSE_IDS:
+            return jsonify(ok=False, code="bad_course", message="코스를 찾지 못했어요."), 400
+
+        existing = con.execute(
+            "SELECT 1 FROM nextgen_course_done WHERE child_id=? AND lesson_id=? AND course=?",
+            (child["id"], lesson["id"], course),
+        ).fetchone()
+        if not existing:
+            con.execute(
+                "INSERT INTO nextgen_course_done(child_id,lesson_id,course,created_at) VALUES(?,?,?,?)",
+                (child["id"], lesson["id"], course, iso()),
+            )
+
+        award = 0
+        if course == "puzzle":
+            award += _award(
+                con,
+                child["id"],
+                "puzzle",
+                "말씀 순서 퍼즐 완성",
+                10,
+                dedupe="puzzle:%s:%s" % (child["id"], lesson["id"]),
+            )
+        if course == "buddy":
+            award += _award(
+                con,
+                child["id"],
+                "buddy",
+                "짝꿍 미션 완성",
+                10,
+                dedupe="buddy:%s:%s" % (child["id"], lesson["id"]),
+            )
+            try:
+                young = int(d.get("young_score") or 0)
+            except Exception:
+                young = 0
+            if young >= 2:
+                award += _award(
+                    con,
+                    child["id"],
+                    "buddy_help",
+                    "동생이 스스로 해냈어요",
+                    10,
+                    dedupe="buddyhelp:%s:%s" % (child["id"], lesson["id"]),
+                )
+
+        stamp_award = 0
+        complete = con.execute(
+            "SELECT COUNT(DISTINCT course) c FROM nextgen_course_done WHERE child_id=? AND lesson_id=?",
+            (child["id"], lesson["id"]),
+        ).fetchone()["c"]
+        stamps = _stamp_lessons(con, child["id"])
+        if complete >= 3:
+            stamp_award += _award(
+                con,
+                child["id"],
+                "stamp",
+                "오늘의 탐험 완주 스탬프",
+                5,
+                dedupe="stamp:%s:%s" % (child["id"], lesson["id"]),
+            )
+            if stamp_award and len(stamps) % 4 == 0:
+                stamp_award += _award(
+                    con,
+                    child["id"],
+                    "stamp4",
+                    "네 주일 개근 보너스",
+                    20,
+                    dedupe="stamp4:%s:%s" % (child["id"], len(stamps)),
+                )
+        con.commit()
+        return jsonify(
+            ok=True,
+            award=award + stamp_award,
+            course_award=award,
+            stamp_award=stamp_award,
+            done=complete,
+            stamps=len(stamps),
+            balance=_balance(con, child["id"]),
+        )
+
+    # ------------------------------------------------------------ 주중 미션
+
+    def _mission_row(con, child_id, lesson_id):
+        r = con.execute(
+            "SELECT * FROM nextgen_missions WHERE child_id=? AND lesson_id=?", (child_id, lesson_id)
+        ).fetchone()
+        if r:
+            return r
+        con.execute(
+            "INSERT INTO nextgen_missions(child_id,lesson_id,steps,note,created_at,updated_at)"
+            " VALUES(?,?,?,?,?,?)",
+            (child_id, lesson_id, "[false,false,false,false]", "", iso(), iso()),
+        )
+        return con.execute(
+            "SELECT * FROM nextgen_missions WHERE child_id=? AND lesson_id=?", (child_id, lesson_id)
+        ).fetchone()
+
+    @bp.post("/api/nextgen/mission/step")
+    def ng_mission_step():
+        con = get_db()
+        _ensure(con)
+        d = body_json()
+        fam, child, lesson, s, err = _ctx(con, d)
+        if err:
+            return err
+        r = _mission_row(con, child["id"], lesson["id"])
+        if r["verified_at"]:
+            return jsonify(ok=True, paid=True, mission=_mission_payload(r))
+        try:
+            steps = json.loads(r["steps"] or "[]")
+        except Exception:
+            steps = []
+        steps = (steps + [False, False, False, False])[:4]
+        try:
+            idx = int(d.get("step"))
+        except Exception:
+            idx = -1
+        if idx not in (0, 1, 2):
+            return jsonify(ok=False, code="bad_step", message="1~3단계만 직접 체크할 수 있어요."), 400
+        steps[idx] = bool(d.get("on"))
+        con.execute(
+            "UPDATE nextgen_missions SET steps=?, updated_at=? WHERE child_id=? AND lesson_id=?",
+            (json.dumps(steps), iso(), child["id"], lesson["id"]),
+        )
+        con.commit()
+        r = _mission_row(con, child["id"], lesson["id"])
+        return jsonify(ok=True, paid=False, mission=_mission_payload(r))
+
+    def _mission_payload(r):
+        try:
+            steps = json.loads(r["steps"] or "[]")
+        except Exception:
+            steps = []
+        return {
+            "steps": (steps + [False, False, False, False])[:4],
+            "note": r["note"] or "",
+            "paid": bool(r["verified_at"]),
+            "verified_at": r["verified_at"] or "",
+        }
+
+    @bp.post("/api/nextgen/mission/note")
+    def ng_mission_note():
+        con = get_db()
+        _ensure(con)
+        d = body_json()
+        fam, child, lesson, s, err = _ctx(con, d)
+        if err:
+            return err
+        note = (d.get("note") or "").strip()[:400]
+        _mission_row(con, child["id"], lesson["id"])
+        con.execute(
+            "UPDATE nextgen_missions SET note=?, updated_at=? WHERE child_id=? AND lesson_id=?",
+            (note, iso(), child["id"], lesson["id"]),
+        )
+        con.commit()
+        return jsonify(ok=True)
+
+    @bp.post("/api/nextgen/mission/verify")
+    def ng_mission_verify():
+        """마지막 4단계 — 함께한 부모님이 전화번호 + 가족 확인 코드로 인증하면 +15 달란트."""
+        con = get_db()
+        _ensure(con)
+        d = body_json()
+        fam, child, lesson, s, err = _ctx(con, d)
+        if err:
+            return err
+        phone = _phone_digits(d.get("phone"))
+        code = re.sub(r"[^0-9]", "", d.get("code") or "")
+        if not PHONE_RE.match(phone) or not CODE_RE.match(code):
+            return jsonify(
+                ok=False, code="bad_input", message="부모님 전화번호와 가족 확인 코드 4자리를 적어 주세요."
+            ), 400
+        key = "mission:%s" % phone
+        if _code_locked(key):
+            return jsonify(
+                ok=False, code="too_many", message="여러 번 맞지 않았어요. 10분 뒤에 다시 시도해 주세요."
+            ), 429
+        if phone != fam["phone"] or code != fam["code"]:
+            _code_fail(key)
+            return jsonify(
+                ok=False, code="wrong_code", message="이 가정의 전화번호와 가족 확인 코드가 맞지 않아요."
+            ), 403
+
+        r = _mission_row(con, child["id"], lesson["id"])
+        if r["verified_at"]:
+            return jsonify(ok=True, paid=True, award=0, balance=_balance(con, child["id"]), mission=_mission_payload(r))
+        steps = _mission_payload(r)["steps"]
+        if not (steps[0] and steps[1] and steps[2]):
+            return jsonify(
+                ok=False, code="steps_left", message="1~3단계를 먼저 마쳐 주세요."
+            ), 400
+        note = (r["note"] or "").strip()
+        if len(note) < 2:
+            return jsonify(
+                ok=False, code="need_note", message="4단계 — 오늘 나눈 감사·소감을 한 줄 적어 주세요."
+            ), 400
+        steps[3] = True
+        con.execute(
+            "UPDATE nextgen_missions SET steps=?, verified_at=?, updated_at=? WHERE child_id=? AND lesson_id=?",
+            (json.dumps(steps), iso(), iso(), child["id"], lesson["id"]),
+        )
+        award = _award(
+            con,
+            child["id"],
+            "mission",
+            "주중 말씀 미션 완료",
+            15,
+            dedupe="mission:%s:%s" % (child["id"], lesson["id"]),
+            actor="parent",
+        )
+        con.commit()
+        r = _mission_row(con, child["id"], lesson["id"])
+        return jsonify(ok=True, paid=True, award=award, balance=_balance(con, child["id"]), mission=_mission_payload(r))
+
+    # ------------------------------------------------------------ 담임목사 관리자
+
+    def _admin_token():
+        return (
+            request.headers.get("X-Nextgen-Admin")
+            or request.headers.get("X-Token")
+            or ""
+        ).strip()
+
+    def _admin_user(con):
+        tok = _admin_token()
+        if not tok:
+            return None
+        u = con.execute(
+            "SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?", (tok,)
+        ).fetchone()
+        if not u:
+            return None
+        if (u["role"] or "") != "pastor" and (u["username"] or "") != pastor_username:
+            return None
+        return u
+
+    def _need_admin(con):
+        u = _admin_user(con)
+        if not u:
+            return None, (
+                jsonify(ok=False, code="need_admin", message="담임목사 계정으로 로그인해 주세요."),
+                401,
+            )
+        return u, None
+
+    @bp.get("/api/nextgen/whoami")
+    def ng_whoami():
+        con = get_db()
+        _ensure(con)
+        u = _admin_user(con)
+        if not u:
+            return jsonify(ok=True, pastor=False)
+        return jsonify(ok=True, pastor=True, name=u["name"], username=u["username"])
+
+    @bp.post("/api/nextgen/admin/login")
+    def ng_admin_login():
+        con = get_db()
+        _ensure(con)
+        d = body_json()
+        ident = (d.get("username") or "").strip()
+        pw = (d.get("password") or "").strip()
+        if not ident or not pw:
+            return jsonify(ok=False, code="missing", message="아이디와 비밀번호를 적어 주세요."), 400
+        digits = _phone_digits(ident)
+        row = con.execute(
+            "SELECT * FROM users WHERE username=? OR (phone=? AND phone<>'')", (ident, digits)
+        ).fetchone()
+        if not row or not check_pw(pw, row["pw_hash"], row["pw_salt"]):
+            return jsonify(ok=False, code="bad_credentials", message="아이디 또는 비밀번호가 맞지 않아요."), 401
+        if (row["role"] or "") != "pastor" and (row["username"] or "") != pastor_username:
+            return jsonify(ok=False, code="not_admin", message="담임목사 계정만 관리할 수 있어요."), 403
+        tok = secrets.token_urlsafe(32)
+        con.execute("INSERT INTO sessions(token,user_id,created_at) VALUES(?,?,?)", (tok, row["id"], iso()))
+        con.commit()
+        return jsonify(ok=True, token=tok, name=row["name"], username=row["username"])
+
+    @bp.get("/api/nextgen/admin/overview")
+    def ng_admin_overview():
+        con = get_db()
+        _ensure(con)
+        u, err = _need_admin(con)
+        if err:
+            return err
+        fams = con.execute("SELECT * FROM nextgen_families ORDER BY id").fetchall()
+        out = []
+        total_kids = 0
+        for f in fams:
+            kids = []
+            for c in _children(con, f["id"]):
+                total_kids += 1
+                done = con.execute(
+                    "SELECT COUNT(*) c FROM nextgen_course_done WHERE child_id=?", (c["id"],)
+                ).fetchone()["c"]
+                missions = con.execute(
+                    "SELECT COUNT(*) c FROM nextgen_missions WHERE child_id=? AND verified_at IS NOT NULL",
+                    (c["id"],),
+                ).fetchone()["c"]
+                kids.append(
+                    {
+                        "id": c["id"],
+                        "name": c["name"],
+                        "track": c["track"],
+                        "track_name": TRACKS.get(c["track"], TRACKS[2])["full"],
+                        "balance": _balance(con, c["id"]),
+                        "courses_done": done,
+                        "stamps": len(_stamp_lessons(con, c["id"])),
+                        "missions_done": missions,
+                        "last_seen_at": c["last_seen_at"] or "",
+                    }
+                )
+            out.append(
+                {
+                    "id": f["id"],
+                    "phone_masked": _mask_phone(f["phone"]),
+                    "phone_digits": f["phone"],
+                    "church_linked": bool(f["parent_user_id"]),
+                    "created_at": f["created_at"],
+                    "children": kids,
+                }
+            )
+        lessons = [
+            {
+                "id": r["id"],
+                "iso": r["iso_date"],
+                "title": r["title"],
+                "passage": r["passage"],
+                "active": bool(r["active"]),
+            }
+            for r in con.execute("SELECT * FROM nextgen_lessons ORDER BY iso_date, sort_no").fetchall()
+        ]
+        recent = con.execute(
+            "SELECT t.id, t.child_id, c.name, t.kind, t.label, t.amount, t.created_at"
+            " FROM nextgen_talents t JOIN nextgen_children c ON c.id=t.child_id"
+            " ORDER BY t.created_at DESC, t.id DESC LIMIT 25"
+        ).fetchall()
+        return jsonify(
+            ok=True,
+            data={
+                "pastor": u["name"],
+                "families": out,
+                "family_count": len(out),
+                "child_count": total_kids,
+                "lessons": lessons,
+                "recent": [
+                    {
+                        "id": r["id"],
+                        "child_id": r["child_id"],
+                        "child_name": r["name"],
+                        "kind": r["kind"],
+                        "label": r["label"],
+                        "amount": r["amount"],
+                        "at": r["created_at"],
+                    }
+                    for r in recent
+                ],
+                "tracks": TRACKS,
+            },
+        )
+
+    @bp.post("/api/nextgen/admin/redeem")
+    def ng_admin_redeem():
+        """달란트를 상품으로 교환한 만큼 차감합니다 (담임목사만)."""
+        con = get_db()
+        _ensure(con)
+        u, err = _need_admin(con)
+        if err:
+            return err
+        d = body_json()
+        try:
+            child_id = int(d.get("child_id"))
+            amount = int(d.get("amount"))
+        except Exception:
+            return jsonify(ok=False, code="bad_input", message="아이와 차감할 달란트를 골라 주세요."), 400
+        reason = re.sub(r"\s+", " ", (d.get("reason") or "")).strip()[:60]
+        if amount <= 0:
+            return jsonify(ok=False, code="bad_amount", message="차감할 달란트는 1개 이상이어야 해요."), 400
+        if not reason:
+            return jsonify(ok=False, code="need_reason", message="교환 사유를 적어 주세요."), 400
+        child = con.execute("SELECT * FROM nextgen_children WHERE id=?", (child_id,)).fetchone()
+        if not child:
+            return jsonify(ok=False, code="no_child", message="아이를 찾지 못했어요."), 404
+        balance = _balance(con, child_id)
+        if amount > balance:
+            return jsonify(
+                ok=False,
+                code="insufficient",
+                message="%s 어린이의 남은 달란트는 %d개예요. 그보다 많이 차감할 수 없어요." % (child["name"], balance),
+                balance=balance,
+            ), 400
+        cur = con.execute(
+            "INSERT INTO nextgen_talents(child_id,kind,label,amount,dedupe,actor,created_at)"
+            " VALUES(?,?,?,?,?,?,?)",
+            (child_id, "exchange", reason, -amount, None, "admin:%s" % u["username"], iso()),
+        )
+        con.commit()
+        return jsonify(
+            ok=True,
+            id=cur.lastrowid,
+            balance=_balance(con, child_id),
+            message="%s 어린이 달란트 %d개를 「%s」로 차감했어요." % (child["name"], amount, reason),
+        )
+
+    @bp.post("/api/nextgen/admin/redeem/undo")
+    def ng_admin_redeem_undo():
+        con = get_db()
+        _ensure(con)
+        u, err = _need_admin(con)
+        if err:
+            return err
+        d = body_json()
+        try:
+            tid = int(d.get("id"))
+        except Exception:
+            return jsonify(ok=False, code="bad_input", message="되돌릴 기록을 골라 주세요."), 400
+        row = con.execute("SELECT * FROM nextgen_talents WHERE id=?", (tid,)).fetchone()
+        if not row or row["kind"] != "exchange":
+            return jsonify(ok=False, code="not_exchange", message="달란트 교환 기록만 되돌릴 수 있어요."), 400
+        con.execute("DELETE FROM nextgen_talents WHERE id=?", (tid,))
+        con.commit()
+        return jsonify(ok=True, balance=_balance(con, row["child_id"]), message="교환 기록을 되돌렸어요.")
+
+    @bp.post("/api/nextgen/admin/lesson")
+    def ng_admin_lesson():
+        """새 주간 본문을 더하거나 기존 주간을 고칩니다 (담임목사만)."""
+        con = get_db()
+        _ensure(con)
+        u, err = _need_admin(con)
+        if err:
+            return err
+        d = body_json()
+        title = (d.get("title") or "").strip()[:80]
+        passage = (d.get("passage") or "").strip()[:60]
+        iso_date = (d.get("iso") or "").strip()
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", iso_date):
+            return jsonify(ok=False, code="bad_date", message="주일 날짜를 2027-01-17 처럼 적어 주세요."), 400
+        if not title or not passage:
+            return jsonify(ok=False, code="missing", message="제목과 본문을 적어 주세요."), 400
+
+        lid = (d.get("id") or "").strip()
+        row = con.execute("SELECT * FROM nextgen_lessons WHERE id=?", (lid,)).fetchone() if lid else None
+        if row is None:
+            lid = "w" + iso_date.replace("-", "")
+            row = con.execute("SELECT * FROM nextgen_lessons WHERE id=?", (lid,)).fetchone()
+
+        base = None
+        if row is None and d.get("copy_from"):
+            base = con.execute("SELECT * FROM nextgen_lessons WHERE id=?", (d.get("copy_from"),)).fetchone()
+
+        def pick(key, default=""):
+            v = d.get(key)
+            return (v if isinstance(v, str) else default).strip()
+
+        verses = base["verses_json"] if base else "[]"
+        if isinstance(d.get("verses"), list):
+            verses = json.dumps(d["verses"], ensure_ascii=False)
+        elif pick("verses_text"):
+            arr = []
+            for line in pick("verses_text").split("\n"):
+                line = line.strip()
+                if not line:
+                    continue
+                m = re.match(r"^(\d+)\s*[|.)]?\s*(.+)$", line)
+                if m:
+                    arr.append({"n": m.group(1), "t": m.group(2)})
+                else:
+                    arr.append({"n": str(len(arr) + 1), "t": line})
+            verses = json.dumps(arr, ensure_ascii=False)
+        puzzle = base["puzzle_json"] if base else "{}"
+        quiz = base["quiz_json"] if base else "{}"
+        mission = base["mission_json"] if base else "{}"
+        if isinstance(d.get("quiz"), dict):
+            quiz = json.dumps(d["quiz"], ensure_ascii=False)
+        if isinstance(d.get("puzzle"), dict):
+            puzzle = json.dumps(d["puzzle"], ensure_ascii=False)
+        if isinstance(d.get("mission"), dict):
+            mission = json.dumps(d["mission"], ensure_ascii=False)
+        stage_n = d.get("stage_n")
+        try:
+            stage_n = int(stage_n)
+        except Exception:
+            stage_n = (base["stage_n"] if base else 4)
+        if stage_n not in range(1, 10):
+            stage_n = 4
+        stage_chip = pick("stage_chip") or (base["stage_chip"] if base else "")
+        stage_year = pick("stage_year") or iso_date[:4]
+
+        if row is None:
+            n = con.execute("SELECT COALESCE(MAX(sort_no),0)+1 s FROM nextgen_lessons").fetchone()["s"]
+            con.execute(
+                "INSERT INTO nextgen_lessons(id,iso_date,date_label,sunday,title,en,passage,stage_n,stage_chip,"
+                "stage_year,theme,verses_json,puzzle_json,quiz_json,mission_json,active,sort_no,created_at,updated_at)"
+                " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    lid,
+                    iso_date,
+                    pick("date_label") or "%s년 %s월 %s일 (주일)" % (iso_date[:4], int(iso_date[5:7]), int(iso_date[8:10])),
+                    pick("sunday") or (base["sunday"] if base else "주일"),
+                    title,
+                    pick("en") or (base["en"] if base else ""),
+                    passage,
+                    stage_n,
+                    stage_chip or "%d단계" % stage_n,
+                    stage_year,
+                    pick("theme") or (base["theme"] if base else ""),
+                    verses,
+                    puzzle,
+                    quiz,
+                    mission,
+                    1 if d.get("active", 1) else 0,
+                    n,
+                    iso(),
+                    iso(),
+                ),
+            )
+        else:
+            con.execute(
+                "UPDATE nextgen_lessons SET iso_date=?, title=?, passage=?, theme=?, stage_n=?, stage_chip=?,"
+                " verses_json=?, quiz_json=?, puzzle_json=?, updated_at=? WHERE id=?",
+                (
+                    iso_date,
+                    title,
+                    passage,
+                    pick("theme") or row["theme"],
+                    stage_n,
+                    stage_chip or row["stage_chip"],
+                    verses,
+                    quiz,
+                    puzzle,
+                    iso(),
+                    row["id"],
+                ),
+            )
+            lid = row["id"]
+        con.commit()
+        return jsonify(ok=True, id=lid)
+
+    @bp.post("/api/nextgen/admin/lesson/toggle")
+    def ng_admin_lesson_toggle():
+        con = get_db()
+        _ensure(con)
+        u, err = _need_admin(con)
+        if err:
+            return err
+        d = body_json()
+        lid = (d.get("id") or "").strip()
+        row = con.execute("SELECT * FROM nextgen_lessons WHERE id=?", (lid,)).fetchone()
+        if not row:
+            return jsonify(ok=False, code="no_lesson", message="주간 자료를 찾지 못했어요."), 404
+        con.execute("UPDATE nextgen_lessons SET active=? WHERE id=?", (0 if row["active"] else 1, lid))
+        con.commit()
+        return jsonify(ok=True, active=not bool(row["active"]))
+
+    # ------------------------------------------------------------ 페이지 · 폰트
+
+    @bp.get("/nextgen", strict_slashes=False)
+    def ng_page():
+        resp = send_from_directory(base_dir, "nextgen.html")
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
+    @bp.get("/nextgen/fonts/<filename>")
+    def ng_font(filename):
+        if filename not in NG_FONTS:
+            return jsonify(ok=False, code="not_found", message="글꼴을 찾지 못했습니다."), 404
+        resp = send_from_directory(font_dir, filename, mimetype="font/woff2")
+        resp.headers["Cache-Control"] = "public, max-age=2592000"
+        return resp
+
+    return bp

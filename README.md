@@ -162,6 +162,10 @@ mobile/                    Capacitor 안드로이드 앱 껍데기
   scripts/configure.mjs    서버 주소를 설정 파일에 써 넣는 스크립트
   www/index.html           서버에 연결이 안 될 때 보이는 안내 화면
   android-res/             앱 아이콘·스플래시 이미지 (mipmap/drawable)
+nextgen.py                 주일학교 「말씀 탐험대」 서버 (/nextgen · /api/nextgen/...)
+nextgen.html               주일학교 화면 (한 파일 — 제목 Jua · 본문 NanumSquareRound)
+nextgen_seed.json          주일학교 3주치 본문·퀴즈·퍼즐·주중 미션 초기 자료
+fonts/nextgen/             주일학교 글꼴 (Jua-Regular · NanumSquareRound Regular/Bold, woff2)
 tools/make_icons.py        logo.jpg 로 아이콘·스플래시를 다시 만드는 스크립트
 .github/workflows/build-apk.yml   GitHub Actions APK 빌드
 ```
@@ -207,6 +211,33 @@ tools/make_icons.py        logo.jpg 로 아이콘·스플래시를 다시 만드
 - 화면 파일은 저장소 루트의 `jubo.html` 입니다. 디자인·동작은 `work/jubo_viewer/template.html` 에서 왔고, 교인용이라 관리(파일 올리기) 화면은 뺐습니다.
 - 서버가 켜진 뒤 한 번, 사진 주소가 비어 있는 최근 주보 몇 편을 스마트처치에서 다시 읽어 주소만 채우는 보강 작업을 뒤에서 돌립니다(`backfill_bulletin_images`). 담임목사님이 `주보 새로 가져오기` 를 누를 때도 함께 채워집니다.
 - 검색 등록 순서: ① 네이버 서치어드바이저 / 구글 서치 콘솔에 사이트 추가 → ② 소유권 확인(환경변수) → ③ `sitemap.xml` 제출 → ④ `robots.txt` 확인.
+
+
+## 6-2. 주일학교 「말씀 탐험대」 (`/nextgen`)
+
+주일 오후 3코스(말씀 퀴즈 · 말씀 순서 퍼즐 · 짝꿍 미션)와 주중 말씀 미션을 서버 DB에 기록하는 아이들 화면입니다. 교인 앱 아래쪽 탭의 **🎒 주일학교** 로 들어갑니다.
+
+| 주소 | 하는 일 |
+| --- | --- |
+| `GET /nextgen` | 아이·가정 화면 (로그인 전에는 가정 시작 화면) |
+| `GET /nextgen/fonts/<파일>` | Jua · NanumSquareRound woff2 (서버가 직접 내려 줌) |
+| `POST /api/nextgen/start` | 아이 이름 + 부모님 전화번호 + 가족 확인 코드 4자리로 시작(처음이면 새 가정) |
+| `GET /api/nextgen/state` | 그 아이의 진행·달란트·주간 자료 |
+| `POST /api/nextgen/quiz/answer` | 퀴즈 정답 판정·달란트 (정답은 서버가 확인) |
+| `POST /api/nextgen/course/done` | 퍼즐·짝꿍 완료 (한 번만 적립) · 3코스 완주 스탬프 |
+| `POST /api/nextgen/mission/step` · `/mission/note` · `/mission/verify` | 주중 미션 1~3단계 · 한 줄 소감 · 부모님 인증(+15) |
+| `POST /api/nextgen/admin/login` | 담임목사(`yanghw`) 관리자 로그인 |
+| `GET /api/nextgen/admin/overview` | 가정·아이별 달란트·완주 현황, 최근 내역, 주간 자료 |
+| `POST /api/nextgen/admin/redeem` · `/admin/redeem/undo` | 상품 교환만큼 달란트 차감 · 차감 되돌리기 |
+| `POST /api/nextgen/admin/lesson` · `/admin/lesson/toggle` | 새 주간 본문 추가·수정 · 공개/숨김 |
+
+- **DB 표** : `nextgen_families`(전화번호·가족 확인 코드·연결된 교인 계정), `nextgen_children`, `nextgen_sessions`, `nextgen_lessons`, `nextgen_course_done`, `nextgen_quiz_answers`, `nextgen_missions`, `nextgen_talents` — 모두 `DATA_DIR/church.sqlite3` 안에 함께 저장됩니다.
+- **가정 묶음** : 같은 부모님 전화번호로 들어온 형제·자매는 한 가정으로 묶이고, 기기에서 아이를 바꿔 볼 수 있습니다. 어른 앱(`users`)에 같은 번호가 있으면 「교인 가정 연결」로 이어 줍니다.
+- **달란트** : `nextgen_talents` 한 통장에 적립(+)/차감(−)이 모두 남습니다. 상품 교환은 담임목사만 할 수 있고, 남은 달란트보다 큰 금액은 서버가 거절합니다. 아이 화면 「내 달란트」에는 `간식 교환 (-10 달란트)` 처럼 사유와 함께 보입니다.
+- **관리자** : 화면 오른쪽 위 🔒(관리자) → 담임목사 계정(`yanghw`)으로 로그인. 어른 앱에 이미 담임목사로 로그인되어 있으면 자동으로 인식합니다. 아이·부모 세션으로는 관리자 API가 401로 막힙니다.
+- **글꼴** : 제목·배지·큰 숫자는 Jua(배민 주아체), 본문·보기·버튼은 NanumSquareRound(나눔스퀘어라운드, fallback Pretendard) — 둘 다 상업용 무료입니다. 파일은 `fonts/nextgen/` 에 있고 `/nextgen/fonts/...` 로 내려 줍니다.
+- **초기 자료** : `nextgen_seed.json`(2026-12-20 벧전 1:3-4 · 2027-01-03 요한복음 8:31-32 · 2027-01-10 엡 1:13-14)는 `nextgen_lessons` 가 비어 있을 때 한 번 들어갑니다. 이후 새 주간은 관리자 화면에서 더합니다(퀴즈·퍼즐·주중 미션은 지난 주간에서 복사).
+- **방문 수** : `/nextgen` 은 교인 앱의 `Today N명` 방문 수에 세지 않습니다.
 
 ## 7. 한/영 (KO / EN) 화면
 

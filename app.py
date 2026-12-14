@@ -4308,6 +4308,27 @@ def _start_bulletin_image_backfill():
 _start_bulletin_image_backfill()
 
 
+# ---------------------------------------------------------------- 주일학교 「말씀 탐험대」 (/nextgen)
+#
+# 아이·가정 계정, 주일 3코스, 주중 말씀 미션, 달란트 통장, 담임목사 관리자 패널을
+# nextgen.py 한 파일에 모아 두고 여기서 붙입니다. 기존 화면(/, /jubo, /api/...)은 그대로 둡니다.
+from nextgen import make_blueprint as _nextgen_blueprint  # noqa: E402  (도우미 정의 뒤에 붙입니다)
+
+app.register_blueprint(
+    _nextgen_blueprint(
+        {
+            "get_db": get_db,
+            "body_json": body_json,
+            "iso": iso,
+            "hash_pw": hash_pw,
+            "check_pw": check_pw,
+            "pastor_username": PASTOR_USERNAME,
+            "base_dir": BASE_DIR,
+        }
+    )
+)
+
+
 if __name__ == "__main__":
     app.run(
         host=os.environ.get("HOST", "0.0.0.0"),

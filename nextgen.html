@@ -1,0 +1,2667 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF7F2">
+<title>말씀 탐험대 · 성현벧엘교회 주일학교 성경공부</title>
+<meta name="description" content="성현벧엘교회 주일학교 「말씀 탐험대」 — 아이 이름과 부모님 전화번호로 시작하는 주일 오후 3코스(말씀 퀴즈·순서 퍼즐·짝꿍 미션)와 주중 말씀 미션. 구원의 서정 9단계 3개년 주일 설교와 연동됩니다.">
+<meta property="og:title" content="말씀 탐험대 · 성현벧엘교회 주일학교">
+<meta property="og:description" content="유치부부터 고등학생까지, 한 자리에 모여 함께 하는 주일학교 성경공부 게임.">
+<meta property="og:type" content="website">
+<link rel="icon" href="/church.jpg">
+<style>
+
+/* 상업용 무료 글꼴을 서버에서 직접 내려 줍니다 (CDN 이 막힌 환경에서도 같은 모양).
+   · Jua (배민 주아체) — 제목·배지·큰 숫자
+   · NanumSquareRound (나눔스퀘어라운드) — 본문·보기·버튼·안내문, fallback Pretendard */
+@font-face{font-family:'Jua';font-style:normal;font-weight:400;font-display:swap;
+  src:url('/nextgen/fonts/Jua-Regular.woff2') format('woff2')}
+@font-face{font-family:'NanumSquareRound';font-style:normal;font-weight:400;font-display:swap;
+  src:url('/nextgen/fonts/NanumSquareRound-Regular.woff2') format('woff2')}
+@font-face{font-family:'NanumSquareRound';font-style:normal;font-weight:700 900;font-display:swap;
+  src:url('/nextgen/fonts/NanumSquareRound-Bold.woff2') format('woff2')}
+
+
+
+:root{
+  --cream:#FAF7F2; --paper:#FFFFFF; --paper2:#FFFCF6;
+  --ink:#1F2421; --ink-soft:#5E6862; --ink-faint:#8C968F;
+  --line:#E8E2D6; --line-soft:#F0EBE1;
+  --olive:#3B7A57; --olive-deep:#2B5C41; --olive-soft:#E9F1EA; --olive-line:#CFE0D3;
+  --gold:#C07A22; --gold-deep:#9A5F17; --gold-soft:#FBF0DA; --gold-line:#EBCFA0;
+  --sprout:#4E9A6A; --grow:#2E7D8C; --fruit:#AC682B;
+  --shadow-sm:0 1px 2px rgba(48,42,30,.06), 0 2px 8px rgba(48,42,30,.05);
+  --shadow:0 2px 6px rgba(48,42,30,.07), 0 12px 32px rgba(48,42,30,.08);
+  --r:18px;
+  --font:'Maru Buri','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1100px 520px at 8% -8%, #F3EFE3 0%, rgba(243,239,227,0) 62%),
+    radial-gradient(900px 480px at 104% 4%, #F6EEDD 0%, rgba(246,238,221,0) 60%),
+    var(--cream);
+  color:var(--ink);
+  font-family:var(--font);
+  font-size:16px;
+  line-height:1.62;
+  -webkit-font-smoothing:antialiased;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,textarea{font-family:inherit;font-size:inherit;color:inherit}
+h1,h2,h3,h4,p{margin:0}
+a{color:var(--olive-deep)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- 상단 ---------- */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  backdrop-filter:saturate(140%) blur(12px);
+  -webkit-backdrop-filter:saturate(140%) blur(12px);
+  background:rgba(250,247,242,.86);
+  border-bottom:1px solid var(--line-soft);
+}
+.topbar-in{display:flex;align-items:center;gap:14px;height:62px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand img{height:26px;width:auto;display:block;flex:none}
+.brand-txt{min-width:0}
+.brand-title{font-size:1.02rem;font-weight:700;letter-spacing:-.02em;white-space:nowrap;line-height:1.25}
+.brand-sub{font-size:.62rem;letter-spacing:.16em;color:var(--ink-faint);font-weight:700;white-space:nowrap;line-height:1.2}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.pill-talent{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--gold-soft);border:1px solid var(--gold-line);
+  color:var(--gold-deep);font-weight:700;font-size:.86rem;
+  padding:7px 13px;border-radius:999px;white-space:nowrap;
+  transition:transform .18s cubic-bezier(.34,1.56,.64,1);
+}
+.pill-talent.bump{transform:scale(1.12)}
+.pill-talent svg{flex:none}
+.icon-btn{
+  width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  border:1px solid var(--line);background:var(--paper);color:var(--ink-soft);
+}
+.icon-btn:hover{background:var(--paper2)}
+
+/* ---------- 탭 ---------- */
+.tabs{
+  position:sticky;top:62px;z-index:35;
+  background:rgba(250,247,242,.94);
+  border-bottom:1px solid var(--line-soft);
+}
+.tabs-in{display:flex;gap:4px;max-width:1080px;margin:0 auto;padding:8px 20px;overflow-x:auto;scrollbar-width:none}
+.tabs-in::-webkit-scrollbar{display:none}
+.tab{
+  flex:none;display:inline-flex;align-items:center;gap:7px;
+  padding:9px 15px;border-radius:11px;font-size:.9rem;font-weight:700;
+  color:var(--ink-soft);white-space:nowrap;border:1px solid transparent;
+}
+.tab:hover{background:var(--paper2);color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--paper);color:var(--olive-deep);border-color:var(--olive-line);box-shadow:var(--shadow-sm)}
+.tab .em{font-size:1rem;line-height:1}
+
+main{padding:26px 0 120px}
+section.view{display:none}
+section.view.on{display:block;animation:fade .34s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ---------- 공통 조각 ---------- */
+.eyebrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.76rem;font-weight:700;color:var(--ink-faint);letter-spacing:.02em}
+.chip-stage{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--olive-soft);border:1px solid var(--olive-line);color:var(--olive-deep);
+  padding:5px 11px;border-radius:999px;font-size:.76rem;font-weight:700;white-space:nowrap;
+}
+.chip-gold{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold-deep)}
+.card{
+  background:var(--paper);border:1px solid var(--line);border-radius:var(--r);
+  box-shadow:var(--shadow-sm);
+}
+.card-pad{padding:22px 22px}
+.card-h{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.card-h h2{font-size:1.06rem;font-weight:700;letter-spacing:-.01em}
+.card-h .sub{font-size:.8rem;color:var(--ink-faint);font-weight:700}
+.card-h .right{margin-left:auto;font-size:.8rem;color:var(--ink-faint);font-weight:700;white-space:nowrap}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:14px 22px;border-radius:14px;font-weight:700;font-size:1rem;
+  border:1px solid var(--line);background:var(--paper);color:var(--ink);
+  transition:transform .14s ease, box-shadow .2s ease, background .2s;
+  white-space:nowrap;
+}
+.btn:hover{transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+.btn:active{transform:translateY(0) scale(.99)}
+.btn-main{background:var(--olive);border-color:var(--olive);color:#fff;box-shadow:0 6px 18px rgba(59,122,87,.24)}
+.btn-main:hover{background:var(--olive-deep)}
+.btn-gold{background:var(--gold);border-color:var(--gold);color:#fff;box-shadow:0 6px 18px rgba(192,122,34,.22)}
+.btn-gold:hover{background:var(--gold-deep)}
+.btn-ghost{background:transparent;border-color:var(--line);color:var(--ink-soft)}
+.btn-sm{padding:9px 14px;font-size:.86rem;border-radius:11px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+
+/* ---------- 히어로 ---------- */
+.hero{
+  position:relative;overflow:hidden;
+  background:linear-gradient(152deg,#284C39 0%,#33604A 46%,#3E6E52 100%);
+  color:#F4F1E6;border-radius:26px;padding:34px 34px 30px;
+  box-shadow:0 18px 44px rgba(34,60,46,.24);
+}
+.hero::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(560px 260px at 88% -18%, rgba(233,206,150,.34), rgba(233,206,150,0) 70%),
+    radial-gradient(420px 220px at -6% 108%, rgba(160,208,176,.22), rgba(160,208,176,0) 72%);
+}
+.hero > *{position:relative}
+.hero-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.hero .chip-stage{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#F0EAD9}
+.hero .chip-gold{background:rgba(233,206,150,.2);border-color:rgba(233,206,150,.5);color:#F6E2B8}
+.hero-date{font-size:.8rem;font-weight:700;color:rgba(244,241,230,.78)}
+.hero h1{
+  font-size:clamp(1.62rem,3.5vw,2.28rem);line-height:1.28;letter-spacing:-.03em;
+  font-weight:700;margin-bottom:10px;
+}
+.hero-ref{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:.92rem;font-weight:700;color:#E4D8B6;margin-bottom:20px}
+.hero-ref .en{font-weight:700;color:rgba(244,241,230,.58);font-size:.84rem}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,.84fr);gap:26px;align-items:start}
+.verse{
+  background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.2);
+  border-radius:16px;padding:18px 20px;
+}
+.verse p{font-size:.98rem;line-height:1.86;color:#F2EEE1}
+.verse .vnum{font-size:.66rem;font-weight:700;color:#D9C79A;vertical-align:.24em;margin-right:5px;letter-spacing:.04em}
+.hero-side{display:flex;flex-direction:column;gap:12px}
+.track-pick{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:14px}
+.track-pick .lbl{font-size:.74rem;font-weight:700;color:rgba(244,241,230,.72);margin-bottom:9px;display:flex;align-items:center;gap:6px}
+.track-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.track-btn{
+  border-radius:11px;padding:9px 4px;border:1px solid rgba(255,255,255,.24);
+  background:rgba(255,255,255,.06);color:rgba(244,241,230,.9);
+  display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.78rem;font-weight:700;
+  transition:all .18s ease;
+}
+.track-btn .em{font-size:1.12rem;line-height:1.2}
+.track-btn[aria-pressed="true"]{background:#F6EFDC;border-color:#F6EFDC;color:#2B4A38;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.track-desc{font-size:.74rem;line-height:1.5;color:rgba(244,241,230,.76);margin-top:9px;min-height:2.2em}
+.hero-cta{display:flex;flex-direction:column;gap:8px}
+.hero-cta .btn{width:100%}
+.hero .btn-main{background:#F6EFDC;border-color:#F6EFDC;color:#2B4A38;box-shadow:0 8px 22px rgba(0,0,0,.2)}
+.hero .btn-main:hover{background:#FFF9EC}
+.hero-note{font-size:.72rem;color:rgba(244,241,230,.62);text-align:center;line-height:1.55}
+
+/* ---------- 현황 스트립 ---------- */
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:15px;padding:14px 16px;box-shadow:var(--shadow-sm)}
+.stat .k{font-size:.74rem;font-weight:700;color:var(--ink-faint);display:flex;align-items:center;gap:5px;white-space:nowrap}
+.stat .v{font-size:1.32rem;font-weight:700;letter-spacing:-.02em;line-height:1.3;margin-top:2px}
+.stat .v small{font-size:.72rem;font-weight:700;color:var(--ink-faint);margin-left:3px}
+
+/* ---------- 두 갈래 카드 ---------- */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}
+.path-card{padding:22px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+.path-card .tag{font-size:.72rem;font-weight:700;letter-spacing:.04em;display:inline-flex;align-items:center;gap:6px}
+.path-card .tag.sun{color:var(--olive-deep)}
+.path-card .tag.week{color:var(--gold-deep)}
+.path-card h3{font-size:1.14rem;line-height:1.4;letter-spacing:-.02em}
+.path-card p{font-size:.87rem;color:var(--ink-soft);line-height:1.7}
+.path-card .foot{margin-top:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.path-ico{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:1.3rem}
+.path-ico.sun{background:var(--olive-soft)}
+.path-ico.week{background:var(--gold-soft)}
+.bar{height:8px;border-radius:999px;background:var(--line-soft);overflow:hidden}
+.bar > i{display:block;height:100%;border-radius:999px;background:var(--olive);transition:width .5s cubic-bezier(.4,0,.2,1)}
+.bar.gold > i{background:var(--gold)}
+.mini-note{font-size:.76rem;color:var(--ink-faint);font-weight:700}
+
+/* ---------- 주일 3코스 ---------- */
+.courses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.course{
+  padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--paper);
+  display:flex;flex-direction:column;gap:9px;text-align:left;
+  transition:transform .16s ease, box-shadow .2s ease, border-color .2s;
+  box-shadow:var(--shadow-sm);
+}
+.course:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:var(--olive-line)}
+.course .course-top{display:flex;align-items:center;gap:8px}
+.course .cnum{
+  width:26px;height:26px;border-radius:9px;background:var(--olive-soft);color:var(--olive-deep);
+  display:grid;place-items:center;font-size:.78rem;font-weight:700;flex:none;
+}
+.course .done-mark{margin-left:auto;font-size:.72rem;font-weight:700;color:var(--olive);display:none;align-items:center;gap:4px}
+.course.is-done .done-mark{display:inline-flex}
+.course.is-done{border-color:var(--olive-line);background:linear-gradient(180deg,#FCFEFC,#FFFFFF)}
+.course h4{font-size:.98rem;font-weight:700;letter-spacing:-.01em}
+.course .desc{font-size:.8rem;color:var(--ink-soft);line-height:1.6}
+.course .meta{display:flex;align-items:center;gap:6px;font-size:.74rem;font-weight:700;color:var(--ink-faint);margin-top:2px;flex-wrap:wrap}
+.course .meta .dot{width:3px;height:3px;border-radius:50%;background:var(--ink-faint)}
+
+/* ---------- 배지 도감 ---------- */
+.badges{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px}
+.badge{
+  border-radius:12px;border:1px solid var(--line);background:var(--paper2);
+  padding:10px 6px;text-align:center;opacity:.52;
+}
+.badge.on{opacity:1;background:linear-gradient(180deg,#FFFDF6,#FFF9EE);border-color:var(--gold-line);box-shadow:0 2px 10px rgba(192,122,34,.12)}
+.badge .b-n{font-size:.62rem;font-weight:700;color:var(--ink-faint);letter-spacing:.02em}
+.badge .b-em{font-size:1.24rem;line-height:1.5;filter:grayscale(1)}
+.badge.on .b-em{filter:none}
+.badge .b-name{font-size:.7rem;font-weight:700;color:var(--ink-soft);line-height:1.32}
+.badge.on .b-name{color:var(--gold-deep)}
+
+/* ---------- 게임 ---------- */
+.game-shell{max-width:760px;margin:0 auto}
+.game-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.game-head .back{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;color:var(--ink-soft);flex:none}
+.game-head .t{min-width:0}
+.game-head .t b{display:block;font-size:1rem;letter-spacing:-.01em}
+.game-head .t span{font-size:.76rem;color:var(--ink-faint);font-weight:700}
+.combo{
+  margin-left:auto;display:none;align-items:center;gap:5px;font-weight:700;font-size:.82rem;
+  color:var(--gold-deep);background:var(--gold-soft);border:1px solid var(--gold-line);
+  padding:6px 12px;border-radius:999px;white-space:nowrap;
+}
+.combo.on{display:inline-flex}
+.combo.pop{animation:pop .34s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+
+.qcard{padding:26px;border-radius:20px;background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow)}
+.q-kicker{font-size:.74rem;font-weight:700;color:var(--ink-faint);display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.q-stem{font-size:clamp(1.08rem,2.2vw,1.24rem);line-height:1.6;font-weight:700;letter-spacing:-.02em;margin-bottom:6px}
+.q-hint{font-size:.82rem;color:var(--ink-soft);margin-bottom:16px;line-height:1.6}
+.opts{display:flex;flex-direction:column;gap:9px}
+.opt{
+  display:flex;align-items:center;gap:12px;text-align:left;
+  padding:14px 16px;border-radius:13px;border:1px solid var(--line);background:var(--paper2);
+  font-size:.95rem;font-weight:700;line-height:1.5;transition:all .16s ease;
+}
+.opt:hover{border-color:var(--olive-line);background:#fff;transform:translateX(2px)}
+.opt .k{
+  width:26px;height:26px;border-radius:8px;background:#fff;border:1px solid var(--line);
+  display:grid;place-items:center;font-size:.76rem;color:var(--ink-faint);flex:none;font-weight:700;
+}
+.opt.right{border-color:var(--olive);background:var(--olive-soft)}
+.opt.right .k{background:var(--olive);border-color:var(--olive);color:#fff}
+.opt.wrong{border-color:#D8A0A0;background:#FBEDED}
+.opt.wrong .k{background:#B45A5A;border-color:#B45A5A;color:#fff}
+.opt.quiet{opacity:.5}
+.q-fb{
+  margin-top:14px;border-radius:13px;padding:13px 15px;font-size:.87rem;line-height:1.7;
+  display:none;border:1px solid var(--line);background:var(--paper2);
+}
+.q-fb.on{display:block;animation:fade .25s ease}
+.q-fb.ok{background:var(--olive-soft);border-color:var(--olive-line);color:#274E38}
+.q-fb.no{background:#FBEDED;border-color:#EBC9C9;color:#7E3A3A}
+.q-fb b{font-weight:700}
+.q-foot{display:flex;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap}
+.q-foot .gain{
+  display:inline-flex;align-items:center;gap:5px;font-size:.8rem;font-weight:700;color:var(--gold-deep);
+  background:var(--gold-soft);border:1px solid var(--gold-line);padding:6px 11px;border-radius:999px;
+}
+.q-foot .btn{margin-left:auto}
+
+/* 퍼즐 */
+.pz-slot{
+  display:flex;flex-wrap:wrap;gap:7px;min-height:88px;padding:14px;
+  border:2px dashed var(--olive-line);border-radius:14px;background:#FBFDFB;align-content:flex-start;
+}
+.pz-slot.filled{border-style:solid;border-color:var(--olive);background:var(--olive-soft)}
+.pz-word{
+  padding:9px 13px;border-radius:10px;border:1px solid var(--line);background:#fff;
+  font-weight:700;font-size:.94rem;box-shadow:var(--shadow-sm);transition:all .16s ease;
+}
+.pz-word.picked{background:var(--olive);border-color:var(--olive);color:#fff;transform:scale(.96)}
+.pz-pool{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.pz-pool .pz-word:hover{border-color:var(--olive-line);transform:translateY(-1px)}
+.pz-word.used{opacity:.28;pointer-events:none}
+.pz-empty{font-size:.84rem;color:var(--ink-faint);font-weight:700;padding:6px 2px}
+
+/* 짝꿍 */
+.buddy-teams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.buddy-team{border-radius:15px;border:1px solid var(--line);background:var(--paper);padding:15px;text-align:center}
+.buddy-team.active{border-color:var(--olive);box-shadow:0 0 0 3px var(--olive-soft)}
+.buddy-team .who{font-size:.76rem;font-weight:700;color:var(--ink-faint)}
+.buddy-team .nm{font-size:1rem;font-weight:700;margin-top:2px}
+.buddy-team .sc{font-size:1.24rem;font-weight:700;color:var(--olive-deep);margin-top:4px}
+.buddy-team:nth-child(2) .sc{color:var(--gold-deep)}
+.buddy-team input{
+  width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-top:6px;
+  font-size:.9rem;font-weight:700;text-align:center;background:var(--paper2);
+}
+.buddy-team input:focus{outline:2px solid var(--olive-line);outline-offset:1px;background:#fff}
+
+/* ---------- 결과 ---------- */
+.result{text-align:center;padding:34px 24px}
+.result .big{font-size:3rem;line-height:1.1}
+.result h2{font-size:1.5rem;letter-spacing:-.02em;margin-top:10px}
+.result .lead{font-size:.94rem;color:var(--ink-soft);margin-top:8px;line-height:1.7}
+.result .rewards{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.reward{
+  display:inline-flex;align-items:center;gap:7px;padding:10px 16px;border-radius:999px;
+  background:var(--gold-soft);border:1px solid var(--gold-line);color:var(--gold-deep);font-weight:700;font-size:.92rem;
+}
+.reward.olive{background:var(--olive-soft);border-color:var(--olive-line);color:var(--olive-deep)}
+.result .acts{display:flex;justify-content:center;gap:10px;margin-top:24px;flex-wrap:wrap}
+
+/* ---------- 주중 미션 ---------- */
+.mission-hero{
+  border-radius:22px;padding:26px;color:#F6F1E4;
+  background:linear-gradient(150deg,#8A5A1C 0%,#A9711F 48%,#C08A2C 100%);
+  box-shadow:0 16px 40px rgba(122,80,24,.24);position:relative;overflow:hidden;
+}
+.mission-hero::before{content:"";position:absolute;inset:0;background:radial-gradient(460px 220px at 92% -20%,rgba(255,238,198,.34),rgba(255,238,198,0) 70%);pointer-events:none}
+.mission-hero > *{position:relative}
+.mission-hero h2{font-size:clamp(1.3rem,2.8vw,1.66rem);letter-spacing:-.02em;line-height:1.35}
+.mission-hero .day{margin-left:auto;font-size:.76rem;font-weight:700;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);padding:5px 11px;border-radius:999px;white-space:nowrap}
+.mission-hero p{font-size:.88rem;color:rgba(247,242,230,.86);line-height:1.75;margin-top:8px}
+.steps{display:flex;flex-direction:column;gap:9px;margin-top:20px}
+.step{
+  display:flex;align-items:flex-start;gap:12px;text-align:left;width:100%;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);
+  border-radius:14px;padding:14px 16px;transition:all .18s ease;
+}
+.step:hover{background:rgba(255,255,255,.16)}
+.step .box{
+  width:24px;height:24px;border-radius:8px;border:2px solid rgba(255,255,255,.55);flex:none;
+  display:grid;place-items:center;font-size:.8rem;color:#fff;margin-top:1px;transition:all .18s ease;
+}
+.step.on .box{background:#FFF3D6;border-color:#FFF3D6;color:#8A5A1C}
+.step .st{min-width:0}
+.step .st b{display:block;font-size:.94rem;font-weight:700;line-height:1.45}
+.step .st span{display:block;font-size:.79rem;color:rgba(247,242,230,.78);line-height:1.55;margin-top:2px}
+.step.on .st b{color:#FFF6E2}
+.note-box{margin-top:16px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px}
+.note-box label{display:block;font-size:.8rem;font-weight:700;color:var(--ink-soft);margin-bottom:8px}
+.note-box textarea{
+  width:100%;min-height:92px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+  background:var(--paper2);resize:vertical;line-height:1.7;font-size:.92rem;
+}
+.note-box textarea:focus{outline:2px solid var(--gold-line);outline-offset:1px;background:#fff}
+.mission-foot{display:flex;align-items:center;gap:12px;margin-top:18px;flex-wrap:wrap}
+.mission-foot .prog{flex:1;min-width:140px}
+
+/* ---------- 달란트 ---------- */
+.tal-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.tal-big{padding:26px;border-radius:20px;color:#F6F1E4;background:linear-gradient(150deg,#2B5C41,#3B7A57 60%,#4A8C63);box-shadow:0 14px 36px rgba(43,92,65,.22);position:relative;overflow:hidden}
+.tal-big::before{content:"";position:absolute;inset:0;background:radial-gradient(420px 200px at 90% -16%,rgba(238,214,160,.3),rgba(238,214,160,0) 70%);pointer-events:none}
+.tal-big > *{position:relative}
+.tal-big .k{font-size:.78rem;font-weight:700;color:rgba(246,241,228,.8)}
+.tal-big .v{font-size:2.6rem;font-weight:700;letter-spacing:-.03em;line-height:1.16;margin-top:4px}
+.tal-big .v small{font-size:.92rem;font-weight:700;margin-left:5px;color:rgba(246,241,228,.86)}
+.tal-big .wk{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:.8rem;font-weight:700;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);padding:5px 11px;border-radius:999px}
+.stamp-card{padding:22px;border-radius:20px;background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+.stamp-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-top:12px}
+.stamp{
+  aspect-ratio:1;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;
+  font-size:.68rem;font-weight:700;color:var(--ink-faint);background:var(--paper2);
+}
+.stamp.on{border:0;background:radial-gradient(circle at 34% 28%,#FFF2D4,#EBC98C);color:#7A4E14;box-shadow:inset 0 0 0 2px #F3DCA9, 0 2px 8px rgba(160,110,30,.18);font-size:.9rem}
+.log{display:flex;flex-direction:column}
+.log-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line-soft)}
+.log-row:last-child{border-bottom:0}
+.log-row .ic{width:34px;height:34px;border-radius:11px;background:var(--olive-soft);display:grid;place-items:center;font-size:.92rem;flex:none}
+.log-row .lbl{min-width:0;flex:1}
+.log-row .lbl b{display:block;font-size:.9rem;font-weight:700;line-height:1.45}
+.log-row .lbl span{display:block;font-size:.74rem;color:var(--ink-faint);font-weight:700}
+.log-row .amt{font-weight:700;color:var(--gold-deep);font-size:.92rem;white-space:nowrap}
+.rules{display:flex;flex-direction:column;gap:2px}
+.rule-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line-soft);font-size:.88rem}
+.rule-row:last-child{border-bottom:0}
+.rule-row .rn{flex:1;min-width:0;color:var(--ink-soft)}
+.rule-row b{color:var(--gold-deep);font-weight:700;white-space:nowrap}
+
+/* ---------- 가이드 ---------- */
+.flow{display:flex;flex-direction:column;gap:0;margin-top:6px}
+.flow-row{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line-soft)}
+.flow-row:last-child{border-bottom:0}
+.flow-time{
+  flex:none;width:74px;font-size:.78rem;font-weight:700;color:var(--olive-deep);
+  background:var(--olive-soft);border:1px solid var(--olive-line);border-radius:9px;
+  padding:5px 0;text-align:center;height:fit-content;font-variant-numeric:tabular-nums;
+}
+.flow-body{min-width:0}
+.flow-body > b{display:block;font-size:.94rem;font-weight:700;line-height:1.5}
+.flow-body p{font-size:.85rem;color:var(--ink-soft);line-height:1.72;margin-top:2px}
+.checklist{display:flex;flex-direction:column;gap:8px}
+.checklist div{display:flex;gap:9px;font-size:.88rem;color:var(--ink-soft);line-height:1.7}
+.checklist .ck{color:var(--olive);font-weight:700;flex:none}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:.86rem}
+.kv dt{color:var(--ink-faint);font-weight:700;white-space:nowrap}
+.kv dd{margin:0;color:var(--ink-soft)}
+
+/* ---------- 설정 시트 ---------- */
+.sheet-bg{position:fixed;inset:0;background:rgba(24,28,25,.42);z-index:60;display:none;align-items:flex-end;justify-content:center;padding:0}
+.sheet-bg.on{display:flex}
+.sheet{background:var(--paper);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:8px 22px 26px;box-shadow:0 -12px 40px rgba(0,0,0,.2);animation:up .26s cubic-bezier(.3,1.2,.5,1)}
+@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+.sheet .grip{width:38px;height:4px;border-radius:99px;background:var(--line);margin:8px auto 14px}
+.sheet h3{font-size:1.06rem;margin-bottom:14px}
+.set-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line-soft)}
+.set-row .sl{flex:1;min-width:0}
+.set-row .sl b{display:block;font-size:.92rem;font-weight:700}
+.set-row .sl span{display:block;font-size:.76rem;color:var(--ink-faint);line-height:1.5;margin-top:1px}
+.switch{width:48px;height:28px;border-radius:999px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.22);transition:transform .2s}
+.switch[aria-checked="true"]{background:var(--olive)}
+.switch[aria-checked="true"]::after{transform:translateX(20px)}
+
+/* ---------- 토스트 · 파티클 ---------- */
+#toast{
+  position:fixed;left:50%;bottom:34px;transform:translate(-50%,20px);
+  background:#22301F;color:#F6F1E4;padding:12px 20px;border-radius:999px;
+  font-size:.88rem;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.26);
+  opacity:0;pointer-events:none;transition:all .28s cubic-bezier(.3,1.2,.5,1);z-index:80;
+  max-width:calc(100vw - 40px);text-align:center;
+}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:70}
+.fly{
+  position:fixed;font-weight:700;color:var(--gold-deep);font-size:1rem;
+  background:var(--gold-soft);border:1px solid var(--gold-line);padding:6px 12px;border-radius:999px;
+  animation:fly 1.15s cubic-bezier(.2,.8,.3,1) forwards;pointer-events:none;z-index:75;
+}
+@keyframes fly{0%{opacity:0;transform:translateY(6px) scale(.9)}22%{opacity:1;transform:translateY(-8px) scale(1)}100%{opacity:0;transform:translateY(-64px) scale(.94)}}
+
+/* ---------- 주일 선택 · 보조 ---------- */
+.week-row{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.week-row::-webkit-scrollbar{display:none}
+.wchip{
+  flex:none;display:flex;flex-direction:column;gap:0;align-items:flex-start;
+  padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);
+  box-shadow:var(--shadow-sm);text-align:left;transition:all .16s ease;
+  overflow:hidden;min-width:0;
+}
+.wchip:hover{transform:translateY(-1px)}
+.wchip b{font-size:.86rem;font-weight:700;color:var(--ink-soft);font-variant-numeric:tabular-nums;line-height:1.4}
+.wchip span{
+  font-size:.73rem;color:var(--ink-faint);font-weight:700;line-height:1.4;
+  width:100%;max-width:12.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.wchip.on{border-color:var(--olive-line);background:var(--olive-soft)}
+.wchip.on b{color:var(--olive-deep)}
+.wchip.on span{color:var(--olive-deep);opacity:.82}
+.small{font-size:.82rem}
+.muted{color:var(--ink-soft)}
+.course .go{display:none;color:var(--ink-faint);font-weight:700;font-size:1.16rem;flex:none}
+@media (max-width:900px){ .course .go{display:inline} }
+
+/* ---------- 반응형 ---------- */
+@media (max-width:900px){
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:18px}
+  .hero-side{order:-1}
+  .hero{padding:28px 24px 26px;border-radius:22px}
+  .strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .courses{grid-template-columns:minmax(0,1fr)}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .tal-top{grid-template-columns:minmax(0,1fr)}
+  .badges{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .course{flex-direction:row;align-items:center;gap:13px}
+  .course .course-top{flex-direction:column;gap:2px;flex:none;width:34px}
+  .course .done-mark{display:none!important}
+  .course .body{min-width:0;flex:1}
+  .course .meta{margin-top:4px}
+  .course .go{flex:none;color:var(--ink-faint)}
+}
+@media (max-width:760px){
+  .wrap{padding:0 16px}
+  main{padding:18px 0 96px}
+  .topbar-in{height:56px;gap:10px}
+  .brand img{height:22px}
+  .brand-title{font-size:.94rem}
+  .brand-sub{display:none}
+  .tabs{top:56px}
+  /* 하단 탭바로 전환 */
+  .tabs{
+    position:fixed;left:0;right:0;bottom:0;top:auto;z-index:50;
+    border-top:1px solid var(--line);border-bottom:0;
+    background:rgba(252,250,246,.96);
+    padding-bottom:env(safe-area-inset-bottom);
+    box-shadow:0 -6px 22px rgba(48,42,30,.06);
+  }
+  .tabs-in{padding:7px 8px;gap:2px;overflow:visible}
+  .tab{
+    flex:1;flex-direction:column;gap:2px;padding:6px 2px;font-size:.66rem;
+    border-radius:10px;justify-content:center;min-width:0;
+  }
+  .tab .em{font-size:1.14rem}
+  .tab[aria-selected="true"]{box-shadow:none;background:var(--olive-soft);border-color:transparent}
+  .hero h1{font-size:1.52rem}
+  .verse{padding:15px 16px}
+  .verse p{font-size:.92rem}
+  .card-pad{padding:18px 16px}
+  .qcard{padding:20px 16px;border-radius:18px}
+  .stat{padding:12px 13px}
+  .stat .v{font-size:1.14rem}
+  .stat .k{font-size:.7rem}
+  .badges{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stamp-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+  .strip{gap:9px}
+  .two{gap:12px}
+  .path-card{padding:18px 16px}
+  .mission-hero{padding:22px 18px}
+  .tal-big{padding:22px 18px}
+  .tal-big .v{font-size:2.1rem}
+  #toast{bottom:calc(78px + env(safe-area-inset-bottom))}
+  .result{padding:28px 18px}
+  .buddy-teams{gap:8px}
+  .buddy-team{padding:12px 10px}
+  .week-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible}
+  .wchip{padding:7px 9px;border-radius:10px}
+  .wchip b{font-size:.8rem}
+  .wchip span{max-width:100%;font-size:.68rem;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}
+  .hero-ref .en{flex-basis:100%;margin-top:-2px}
+}
+@media (max-width:380px){
+  .brand-txt{display:none}
+  .hero-top{gap:6px}
+  .track-btn{font-size:.72rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001s!important;transition-duration:.001s!important}
+}
+
+/* ============================================================================
+   말씀 탐험대 (/nextgen) — 폰트 · 가정 시작 화면 · 관리자 패널 · 주중 미션 파스텔 테마
+   ========================================================================== */
+
+/* ---------- 글꼴: 제목·배지·큰 숫자는 Jua, 본문은 NanumSquareRound ---------- */
+:root{
+  --font:'NanumSquareRound','Pretendard','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',system-ui,sans-serif;
+  --font-title:'Jua','NanumSquareRound','Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+}
+body{font-family:var(--font)}
+h1,h2,h3,h4,.brand-title,.stat .v,.tal-big .v,.pill-talent .num,.badge .b-n,.badge .b-name,
+.chip-stage,.q-stem,.course h4,.path-card h3,.mission-hero h2,.result h2,.b-n,.vnum,
+.pz-word,.opt .k,.cnum,.stamp,.week-row .wchip b{font-family:var(--font-title);font-weight:400;letter-spacing:-.01em}
+.brand-title{font-size:1.06rem}
+strong,b{font-weight:700}
+
+/* ---------- 공통 조각 ---------- */
+.hidden{display:none !important}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.small-muted{font-size:.82rem;line-height:1.7;color:var(--ink-soft)}
+.field{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.field label{font-size:.82rem;font-weight:700;color:var(--ink-soft)}
+.field input,.field select,.field textarea{
+  width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+  background:var(--paper2);font-size:1rem;line-height:1.5;
+}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--olive-line);outline-offset:1px;background:#fff}
+.field .help{font-size:.76rem;color:var(--ink-faint);line-height:1.6}
+.field-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){ .field-2{grid-template-columns:1fr} }
+.form-msg{font-size:.85rem;line-height:1.6;border-radius:10px;padding:10px 12px;margin-top:12px;display:none}
+.form-msg.on{display:block}
+.form-msg.err{background:#FDECEC;border:1px solid #F3C9C9;color:#A33B3B}
+.form-msg.ok{background:var(--olive-soft);border:1px solid var(--olive-line);color:var(--olive-deep)}
+.form-msg.info{background:#EEF6FA;border:1px solid #CFE6F1;color:#28607A}
+.pill-code{display:inline-flex;align-items:center;gap:5px;background:#F1F6FB;border:1px solid #D6E6F1;color:#2E6B84;
+  font-weight:700;font-size:.78rem;padding:4px 10px;border-radius:999px}
+
+/* ---------- 가정 시작 화면 ---------- */
+#start{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:26px 18px 40px}
+.start-card{
+  width:100%;max-width:520px;background:var(--paper);border:1px solid var(--line);border-radius:26px;
+  box-shadow:0 18px 50px rgba(48,42,30,.12);overflow:hidden;
+}
+.start-art{background:linear-gradient(160deg,#EAF6FB 0%,#EDF8F1 46%,#FFF6E8 100%);padding:6px 0 0;line-height:0}
+.start-art svg{width:100%;height:auto;display:block}
+.start-body{padding:22px 24px 26px}
+.start-brand{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.start-brand img{height:24px;width:auto}
+.start-brand .t{font-family:var(--font-title);font-size:1.35rem;line-height:1.2}
+.start-brand .s{font-size:.6rem;letter-spacing:.16em;color:var(--ink-faint);font-weight:700}
+.start-body h1{font-size:1.5rem;line-height:1.35;letter-spacing:-.02em}
+.start-body .lead{font-size:.9rem;color:var(--ink-soft);line-height:1.75;margin-top:6px}
+.start-body .btn-start{width:100%;margin-top:20px;font-size:1.05rem;padding:16px}
+.start-body .foot{font-size:.76rem;color:var(--ink-faint);line-height:1.7;margin-top:14px;text-align:center}
+.start-body .foot a{font-weight:700}
+.switch-line{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:.84rem;color:var(--ink-soft)}
+.chip-pick{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.chip-pick button{
+  flex:1 1 30%;min-width:110px;border:1px solid var(--line);background:var(--paper2);border-radius:12px;
+  padding:10px 8px;font-size:.84rem;font-weight:700;color:var(--ink-soft);
+}
+.chip-pick button[aria-pressed="true"]{background:var(--olive-soft);border-color:var(--olive-line);color:var(--olive-deep)}
+
+/* ---------- 상단 가정 바 ---------- */
+.family-bar{display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;max-width:min(46vw,420px)}
+.family-bar::-webkit-scrollbar{display:none}
+.kid-chip{
+  flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--paper);
+  border-radius:999px;padding:6px 11px;font-size:.82rem;font-weight:700;color:var(--ink-soft);white-space:nowrap;
+}
+.kid-chip[aria-pressed="true"]{background:var(--olive);border-color:var(--olive);color:#fff}
+.kid-chip .tr{font-size:.72rem;opacity:.85}
+.kid-add{flex:none;border:1px dashed var(--line);background:transparent;border-radius:999px;padding:6px 11px;
+  font-size:.8rem;font-weight:700;color:var(--ink-faint)}
+@media (max-width:760px){
+  .family-bar{max-width:38vw}
+}
+/* 좁은 화면: 가정 칩을 두 번째 줄로 내려 상단이 겹치지 않게 합니다. */
+@media (max-width:720px){
+  .topbar-in{flex-wrap:wrap;height:auto;padding-top:9px;padding-bottom:8px;gap:8px 10px}
+  .brand-sub{display:none}
+  .brand img{height:22px}
+  .brand-title{font-size:.96rem}
+  .family-bar{order:5;flex:1 1 100%;max-width:none;padding-bottom:1px}
+  .top-right{margin-left:auto;gap:6px}
+  .top-right .pill-talent span.unit{display:none}
+  .lock-btn span{display:none}
+  .lock-btn{padding:8px 10px}
+  .tabs{position:static}
+  .tabs-in{padding:7px 14px}
+  .tab{font-size:.84rem;padding:8px 12px}
+}
+@media (max-width:430px){ .family-bar{max-width:100%} }
+
+/* ---------- 관리자 ---------- */
+.admin-card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow-sm);margin-top:16px}
+.admin-tbl{width:100%;border-collapse:collapse;font-size:.86rem}
+.admin-tbl th,.admin-tbl td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+.admin-tbl th{font-size:.74rem;color:var(--ink-faint);font-weight:800;letter-spacing:.02em}
+.admin-tbl td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.admin-tbl tr.fam-head td{background:var(--paper2);font-weight:800}
+.tag-mini{display:inline-block;font-size:.7rem;font-weight:800;border-radius:6px;padding:2px 6px;background:var(--olive-soft);color:var(--olive-deep)}
+.tag-mini.warn{background:#FDF0E4;color:#9A5F17}
+.adm-num{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.adm-num div{background:var(--paper2);border:1px solid var(--line-soft);border-radius:14px;padding:12px}
+.adm-num b{display:block;font-family:var(--font-title);font-size:1.4rem;line-height:1.2}
+.adm-num span{font-size:.74rem;color:var(--ink-faint);font-weight:700}
+.modal-bg{position:fixed;inset:0;background:rgba(24,28,25,.46);z-index:80;display:none;align-items:center;justify-content:center;padding:18px}
+.modal-bg.on{display:flex}
+.modal{width:100%;max-width:440px;background:var(--paper);border-radius:20px;padding:22px;box-shadow:0 24px 60px rgba(20,24,22,.28);max-height:90vh;overflow:auto}
+.modal h3{font-family:var(--font-title);font-weight:400;font-size:1.24rem;margin-bottom:4px}
+.modal .sub{font-size:.82rem;color:var(--ink-soft);line-height:1.65}
+.modal .acts{display:flex;gap:8px;margin-top:18px}
+.modal .acts .btn{flex:1}
+.redeem-bal{background:var(--gold-soft);border:1px solid var(--gold-line);color:var(--gold-deep);border-radius:12px;
+  padding:10px 12px;font-size:.86rem;font-weight:700;margin-top:12px}
+.reason-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.reason-chips button{border:1px solid var(--line);background:var(--paper2);border-radius:999px;padding:6px 10px;font-size:.78rem;font-weight:700;color:var(--ink-soft)}
+.reason-chips button:hover{border-color:var(--olive-line);color:var(--olive-deep)}
+.lock-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--paper);
+  border-radius:999px;padding:7px 12px;font-size:.8rem;font-weight:700;color:var(--ink-soft)}
+.lock-btn.on{background:var(--olive-soft);border-color:var(--olive-line);color:var(--olive-deep)}
+.mini-log{display:flex;flex-direction:column;gap:2px;max-height:240px;overflow:auto}
+
+/* ---------- 주중 미션 · 파스텔 ---------- */
+.mission-hero.pastel{
+  color:#2F4A44;
+  background:linear-gradient(150deg,#E9F6FB 0%,#EAF8F0 40%,#FFF4E6 76%,#FDEEEB 100%);
+  border:1px solid #E1EFF1;
+  box-shadow:0 14px 36px rgba(112,146,150,.18);
+}
+.mission-hero.pastel::before{
+  background:
+    radial-gradient(420px 200px at 96% -30%,rgba(255,224,168,.55),rgba(255,224,168,0) 70%),
+    radial-gradient(380px 190px at -10% 0%,rgba(178,226,236,.5),rgba(178,226,236,0) 72%);
+}
+.mission-hero.pastel h2{color:#2B4A42}
+.mission-hero.pastel p{color:#516B64}
+.mission-hero.pastel .day{background:rgba(255,255,255,.78);border-color:#D8EBE5;color:#3C7A5F}
+.mission-hero.pastel .chip-stage{background:rgba(255,255,255,.82);border-color:#D8EBE5;color:#357A63}
+.mission-hero.pastel .step{background:rgba(255,255,255,.8);border-color:#E2EFEA}
+.mission-hero.pastel .step:hover{background:#fff}
+.mission-hero.pastel .step .box{border-color:#BFDDD2;color:#3B7A57;background:#fff}
+.mission-hero.pastel .step .st b{color:#2F4A44}
+.mission-hero.pastel .step .st span{color:#6C8079}
+.mission-hero.pastel .step.on{background:linear-gradient(120deg,#E3F6EC 0%,#E7F2FB 100%);border-color:#BEDCCB}
+.mission-hero.pastel .step.on .box{background:#8AC9A5;border-color:#8AC9A5;color:#fff}
+.mission-hero.pastel .step.on .st b{color:#23553F}
+.mission-hero.pastel .step-art{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+  box-shadow:0 2px 6px rgba(90,120,110,.12)}
+.mission-hero.pastel .step-art svg{width:26px;height:26px;display:block}
+.mission-hero.pastel .step .st{flex:1}
+.mission-scene{margin:2px 0 14px;border-radius:18px;overflow:hidden;line-height:0;
+  background:linear-gradient(170deg,#F2FAFF,#F4FBF4 55%,#FFF8EE);border:1px solid #E6F1EF}
+.mission-scene svg{width:100%;height:auto;display:block}
+.mission-hero.pastel .fam-note{background:rgba(255,255,255,.72);border:1px solid #E4EFEA;border-radius:16px;padding:14px 16px;margin-top:16px}
+.mission-hero.pastel .fam-note .ck{background:#EAF4FB;color:#2E6B84;border:1px solid #D3E6F1}
+.pastel-badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.pastel-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.82);border:1px solid #DCEBE6;
+  border-radius:999px;padding:4px 10px;font-size:.74rem;font-weight:800;color:#437A63}
+.pastel-badge.sky{border-color:#D3E6F1;color:#2E6B84;background:#F4FAFE}
+.pastel-badge.apricot{border-color:#F7DFC8;color:#A2662A;background:#FFF8F0}
+.pastel-badge.lilac{border-color:#E2DAF3;color:#6A559A;background:#F8F5FF}
+.step-badge-ico{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:11px;flex:none}
+
+/* 「함께하는 가족께」 카드의 파스텔 아이콘 줄 */
+.fam-icons{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 14px}
+.fam-icons .fi{display:flex;align-items:center;gap:7px;background:var(--paper2);border:1px solid var(--line-soft);
+  border-radius:12px;padding:7px 10px;font-size:.78rem;font-weight:700;color:var(--ink-soft)}
+.fam-icons .fi .ic{width:26px;height:26px;border-radius:9px;display:grid;place-items:center}
+.fam-icons .fi svg{width:18px;height:18px;display:block}
+
+@media (max-width:520px){
+  .mission-hero.pastel{padding:20px 16px}
+  .mission-hero.pastel .step{padding:12px 12px;gap:9px}
+  .step-badge-ico{width:30px;height:30px}
+}
+
+</style>
+</head>
+<body>
+
+<!-- ============================ 가정 시작 / 로그인 ============================ -->
+<div id="start">
+  <div class="start-card">
+    <div class="start-art" id="startArt"></div>
+    <div class="start-body">
+      <div class="start-brand">
+        <img src="/church-wordmark.png" alt="성현벧엘교회">
+        <div>
+          <div class="t">말씀 탐험대</div>
+          <div class="s">SUNDAY SCHOOL · 성현벧엘교회</div>
+        </div>
+      </div>
+      <h1 id="startTitle">우리 가정으로 들어가요</h1>
+      <p class="lead" id="startLead">아이 이름과 부모님 전화번호만 있으면 시작할 수 있어요. 아이디·비밀번호는 없어요.</p>
+
+      <form id="startForm" autocomplete="off">
+        <div class="field">
+          <label for="fName">아이 이름</label>
+          <input id="fName" name="name" type="text" maxlength="12" placeholder="예: 하준" required>
+        </div>
+        <div class="field">
+          <label for="fPhone">부모님 전화번호</label>
+          <input id="fPhone" name="phone" type="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" required>
+          <span class="help">같은 번호로 들어온 형제·자매는 한 가정으로 묶여요.</span>
+        </div>
+        <div class="field">
+          <label for="fCode">가족 확인 코드 4자리</label>
+          <input id="fCode" name="code" type="tel" inputmode="numeric" maxlength="4" placeholder="0000" required>
+          <span class="help" id="codeHelp">우리 가정이 정하는 숫자 4자리예요. 처음 입력한 코드가 이 가정의 코드가 돼요.</span>
+        </div>
+        <div class="field">
+          <label>내 나이에 맞는 트랙</label>
+          <div class="chip-pick" id="trackPick">
+            <button type="button" data-tr="1" aria-pressed="false">🌱 새싹 · 유치~초2</button>
+            <button type="button" data-tr="2" aria-pressed="true">🌿 자람 · 초3~6</button>
+            <button type="button" data-tr="3" aria-pressed="false">🌾 열매 · 중·고등</button>
+          </div>
+        </div>
+        <div class="form-msg" id="startMsg"></div>
+        <button class="btn btn-main btn-start" id="startBtn" type="submit">탐험 시작하기 →</button>
+      </form>
+
+      <div class="switch-line">
+        <span id="startHint">처음 오셨나요? 그대로 적으면 새 가정이 만들어져요.</span>
+      </div>
+      <p class="foot">
+        <a href="/">← 성현벧엘교회 앱으로</a> · 담임목사님은 오른쪽 위 <b>관리자</b>에서 참여 현황을 볼 수 있어요.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ 앱 ============================ -->
+<div id="app" hidden>
+  <header class="topbar">
+    <div class="wrap topbar-in">
+      <div class="brand">
+        <a href="/" title="성현벧엘교회 앱"><img src="/church-wordmark.png" alt="성현벧엘교회"></a>
+        <div class="brand-txt">
+          <div class="brand-title">말씀 탐험대</div>
+          <div class="brand-sub">SUNDAY SCHOOL</div>
+        </div>
+      </div>
+      <div class="family-bar" id="familyBar"></div>
+      <div class="top-right">
+        <button class="pill-talent" id="pillTalent" title="내 달란트">
+          <span>🪙</span><span class="num" id="pillTalentNum">0</span><span class="unit">달란트</span>
+        </button>
+        <button class="lock-btn" id="btnAdmin" aria-label="관리자">🔒 <span>관리자</span></button>
+        <button class="icon-btn" id="btnSettings" aria-label="설정">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 2.6 14H2.5a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 7a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 2.6V2.5a2 2 0 1 1 4 0v.1A1.7 1.7 0 0 0 17 4.6a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21.4 9h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="화면 이동">
+    <div class="tabs-in">
+      <button class="tab" role="tab" data-tab="home" aria-selected="true"><span class="em">🏕️</span>오늘의 탐험</button>
+      <button class="tab" role="tab" data-tab="sunday" aria-selected="false"><span class="em">🎲</span>주일 오후 게임</button>
+      <button class="tab" role="tab" data-tab="week" aria-selected="false"><span class="em">📖</span>주중 말씀 미션</button>
+      <button class="tab" role="tab" data-tab="talent" aria-selected="false"><span class="em">🪙</span>내 달란트</button>
+      <button class="tab" role="tab" data-tab="guide" aria-selected="false"><span class="em">🧭</span>진행 가이드</button>
+      <button class="tab hidden" role="tab" data-tab="admin" id="tabAdmin" aria-selected="false"><span class="em">🔑</span>관리자</button>
+    </div>
+  </nav>
+
+  <main>
+    <div class="wrap">
+      <section class="view on" id="v-home" role="tabpanel"></section>
+      <section class="view" id="v-sunday" role="tabpanel"></section>
+      <section class="view" id="v-week" role="tabpanel"></section>
+      <section class="view" id="v-talent" role="tabpanel"></section>
+      <section class="view" id="v-guide" role="tabpanel"></section>
+      <section class="view" id="v-admin" role="tabpanel"></section>
+    </div>
+  </main>
+</div>
+
+<!-- ============================ 설정 시트 ============================ -->
+<div class="sheet-bg" id="sheetBg">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="설정">
+    <div class="grip"></div>
+    <h3>설정</h3>
+    <div class="set-row">
+      <div class="sl"><b>내 트랙</b><span>나이에 맞는 난이도를 골라요</span></div>
+      <div style="display:flex;gap:6px;flex:none">
+        <button class="btn btn-sm" data-sheet-tr="1" style="padding:7px 10px;font-size:.8rem">🌱 새싹</button>
+        <button class="btn btn-sm" data-sheet-tr="2" style="padding:7px 10px;font-size:.8rem">🌿 자람</button>
+        <button class="btn btn-sm" data-sheet-tr="3" style="padding:7px 10px;font-size:.8rem">🌾 열매</button>
+      </div>
+    </div>
+    <div class="set-row">
+      <div class="sl"><b>효과음</b><span>정답·달란트 소리를 냅니다</span></div>
+      <button class="switch" id="swSound" role="switch" aria-checked="true"></button>
+    </div>
+    <div class="set-row">
+      <div class="sl"><b>본문 읽어 주기</b><span>기기의 목소리로 말씀을 읽어 줍니다 (새싹 트랙에 좋아요)</span></div>
+      <button class="switch" id="swVoice" role="switch" aria-checked="true"></button>
+    </div>
+    <div class="set-row" style="border-bottom:0">
+      <div class="sl"><b id="setFamName">우리 가정</b><span id="setFamPhone">가족 확인 코드로 다른 기기에서도 들어올 수 있어요</span></div>
+      <button class="btn btn-sm" id="btnLogout">나가기</button>
+    </div>
+    <button class="btn btn-main" id="btnCloseSheet" style="width:100%;margin-top:18px">닫기</button>
+  </div>
+</div>
+
+<!-- ============================ 관리자 로그인 ============================ -->
+<div class="modal-bg" id="adminLogin">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="관리자 로그인">
+    <h3>관리자 로그인</h3>
+    <p class="sub">담임목사님 계정(<b>yanghw</b>)으로 로그인하면 가정별 달란트·완주 현황을 보고, 상품으로 교환한 달란트를 차감할 수 있어요.</p>
+    <form id="adminForm" autocomplete="off">
+      <div class="field">
+        <label for="aUser">아이디</label>
+        <input id="aUser" type="text" placeholder="yanghw" required>
+      </div>
+      <div class="field">
+        <label for="aPw">비밀번호</label>
+        <input id="aPw" type="password" placeholder="담임목사 계정 비밀번호" required>
+      </div>
+      <div class="form-msg" id="adminMsg"></div>
+      <div class="acts">
+        <button class="btn btn-ghost" type="button" id="adminCancel">닫기</button>
+        <button class="btn btn-main" type="submit">로그인</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============================ 달란트 차감 ============================ -->
+<div class="modal-bg" id="redeemBox">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="달란트 교환 차감">
+    <h3>달란트 교환 (차감)</h3>
+    <p class="sub" id="redeemWho">아이를 골라 주세요.</p>
+    <div class="redeem-bal" id="redeemBal">남은 달란트 —</div>
+    <form id="redeemForm" autocomplete="off">
+      <div class="field">
+        <label for="rAmount">차감할 달란트</label>
+        <input id="rAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="예: 20" required>
+      </div>
+      <div class="field">
+        <label for="rReason">교환 사유</label>
+        <input id="rReason" type="text" maxlength="60" placeholder="예: 간식 교환" required>
+        <div class="reason-chips" id="reasonChips">
+          <button type="button">간식 교환</button>
+          <button type="button">문구류 교환</button>
+          <button type="button">선물 교환</button>
+          <button type="button">행사 참여</button>
+        </div>
+      </div>
+      <div class="form-msg" id="redeemMsg"></div>
+      <div class="acts">
+        <button class="btn btn-ghost" type="button" id="redeemCancel">닫기</button>
+        <button class="btn btn-main" type="submit">차감하기</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============================ 새 주간 자료 ============================ -->
+<div class="modal-bg" id="lessonBox">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="새 주간 자료">
+    <h3>새 주간 본문</h3>
+    <p class="sub">주일 본문과 절을 적고, 퀴즈·퍼즐·주중 미션은 지난 주간에서 그대로 복사할 수 있어요.</p>
+    <form id="lessonForm" autocomplete="off">
+      <div class="field-2">
+        <div class="field"><label for="lIso">주일 날짜</label><input id="lIso" type="date" required></div>
+        <div class="field"><label for="lStage">구원의 서정 단계</label>
+          <select id="lStage">
+            <option value="1">1 · 소명 부르심</option><option value="2">2 · 중생 거듭남</option>
+            <option value="3">3 · 회심 돌이킴</option><option value="4" selected>4 · 신앙 믿음</option>
+            <option value="5">5 · 칭의 의로움</option><option value="6">6 · 수양 양자됨</option>
+            <option value="7">7 · 성화 거룩해짐</option><option value="8">8 · 견인 이끄심</option>
+            <option value="9">9 · 영화 영광</option>
+          </select></div>
+      </div>
+      <div class="field"><label for="lTitle">제목</label><input id="lTitle" type="text" maxlength="80" placeholder="예: 산 소망으로 거듭난 삶"></div>
+      <div class="field"><label for="lPassage">본문</label><input id="lPassage" type="text" maxlength="60" placeholder="예: 베드로전서 1:3-4"></div>
+      <div class="field"><label for="lVerses">절 본문 (한 줄에 한 절)</label>
+        <textarea id="lVerses" rows="4" placeholder="3 우리 주 예수 그리스도의 아버지 하나님을 찬송하리로다 …&#10;4 썩지 않고 더럽지 않고 …"></textarea>
+      </div>
+      <div class="field"><label for="lTheme">한 줄 주제</label><input id="lTheme" type="text" maxlength="160" placeholder="오늘 말씀을 한 문장으로"></div>
+      <div class="field"><label for="lCopy">퀴즈·퍼즐·주중 미션 복사</label>
+        <select id="lCopy"></select>
+        <span class="help">복사한 뒤에는 이어서 「관리자」 목록에서 확인할 수 있어요. 퀴즈 문항은 이전 주간 그대로 시작합니다.</span>
+      </div>
+      <div class="form-msg" id="lessonMsg"></div>
+      <div class="acts">
+        <button class="btn btn-ghost" type="button" id="lessonCancel">닫기</button>
+        <button class="btn btn-main" type="submit">저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="fx"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+</body>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ==========================================================================
+     말씀 탐험대 · 성현벧엘교회 주일학교 (/nextgen)
+     – 가정(부모님 전화번호 + 가족 확인 코드 4자리)으로 들어와, 주일 3코스와
+       주중 말씀 미션을 하고, 달란트를 서버(nextgen_talents)에 쌓습니다.
+     ========================================================================== */
+
+  var API = '/api/nextgen';
+  var LS = {
+    token: 'shbtc.nextgen.token',
+    child: 'shbtc.nextgen.child',
+    week: 'shbtc.nextgen.week.',
+    set: 'shbtc.nextgen.settings',
+    admin: 'shbtc.nextgen.admin'
+  };
+
+  var S = {
+    token: '', child: null, state: null, week: '', tab: 'home',
+    G: null, set: { sound: true, voice: true },
+    admin: '', adminName: '', adminData: null, busy: false
+  };
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  var num = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+  var g = function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
+  var st = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
+  var del = function (k) { try { localStorage.removeItem(k); } catch (e) {} };
+
+  /* ---------------------------------------------------------------- 서버 */
+
+  function api(path, opt) {
+    opt = opt || {};
+    var h = { 'Content-Type': 'application/json' };
+    if (S.token) h['X-Nextgen'] = S.token;
+    return fetch(API + path, {
+      method: opt.method || 'GET',
+      headers: h,
+      body: opt.body ? JSON.stringify(opt.body) : undefined,
+      credentials: 'same-origin'
+    }).then(function (r) {
+      return r.json().then(function (j) { return { status: r.status, ok: r.ok && j.ok !== false, json: j }; })
+        .catch(function () { return { status: r.status, ok: false, json: { ok: false, message: '서버 응답을 읽지 못했어요.' } }; });
+    }).catch(function () {
+      return { status: 0, ok: false, json: { ok: false, message: '연결이 잠시 끊겼어요. 다시 시도해 주세요.' } };
+    });
+  }
+
+  function adminApi(path, opt) {
+    opt = opt || {};
+    var h = { 'Content-Type': 'application/json' };
+    if (S.admin) h['X-Nextgen-Admin'] = S.admin;
+    return fetch(API + path, {
+      method: opt.method || 'GET', headers: h,
+      body: opt.body ? JSON.stringify(opt.body) : undefined, credentials: 'same-origin'
+    }).then(function (r) {
+      return r.json().then(function (j) { return { status: r.status, ok: r.ok && j.ok !== false, json: j }; })
+        .catch(function () { return { status: r.status, ok: false, json: { ok: false, message: '서버 응답을 읽지 못했어요.' } }; });
+    }).catch(function () {
+      return { status: 0, ok: false, json: { ok: false, message: '연결이 잠시 끊겼어요.' } };
+    });
+  }
+
+  /* ---------------------------------------------------------------- 그림 */
+
+  var SCENE =
+    '<svg viewBox="0 0 520 210" role="img" aria-label="예수님과 아이들, 펼친 성경 그림">' +
+    '<defs>' +
+    '<linearGradient id="ngSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9F7FF"/><stop offset="1" stop-color="#F3FBF3"/></linearGradient>' +
+    '<linearGradient id="ngHill1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D8F1E1"/><stop offset="1" stop-color="#C4E9D3"/></linearGradient>' +
+    '<linearGradient id="ngHill2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BEE7CC"/><stop offset="1" stop-color="#A9DDBB"/></linearGradient>' +
+    '<linearGradient id="ngRobe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF6"/><stop offset="1" stop-color="#FBF3E2"/></linearGradient>' +
+    '<radialGradient id="ngGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFEFC0" stop-opacity=".95"/><stop offset="1" stop-color="#FFEFC0" stop-opacity="0"/></radialGradient>' +
+    '</defs>' +
+    '<rect width="520" height="210" fill="url(#ngSky)"/>' +
+    '<circle cx="452" cy="42" r="52" fill="url(#ngGlow)"/>' +
+    '<circle cx="452" cy="42" r="21" fill="#FFE3A6"/>' +
+    '<g fill="#FFFFFF" opacity=".92">' +
+    '<ellipse cx="92" cy="46" rx="30" ry="14"/><ellipse cx="116" cy="40" rx="19" ry="12"/>' +
+    '<ellipse cx="332" cy="30" rx="24" ry="11"/><ellipse cx="352" cy="26" rx="15" ry="9"/>' +
+    '</g>' +
+    '<path d="M0 150 Q 96 100 196 138 T 372 138 T 520 128 V210 H0 Z" fill="url(#ngHill1)"/>' +
+    '<path d="M0 176 Q 140 144 286 176 T 520 166 V210 H0 Z" fill="url(#ngHill2)"/>' +
+    '<g stroke="#86C6A0" stroke-width="2" stroke-linecap="round" fill="none">' +
+    '<path d="M40 200 q2 -9 0 -14 M46 200 q5 -7 8 -10 M34 200 q-4 -7 -7 -10"/>' +
+    '<path d="M196 204 q2 -8 0 -13 M202 204 q5 -6 8 -9 M190 204 q-4 -6 -7 -9"/>' +
+    '<path d="M448 202 q2 -9 0 -14 M454 202 q5 -7 8 -10 M442 202 q-4 -7 -7 -10"/>' +
+    '</g>' +
+    '<g><circle cx="150" cy="196" r="3.4" fill="#F9C3D0"/><circle cx="150" cy="196" r="1.2" fill="#FFF3B0"/>' +
+    '<circle cx="312" cy="200" r="3.2" fill="#FFE3A6"/><circle cx="312" cy="200" r="1.1" fill="#F7A8B8"/></g>' +
+
+    /* 성경책 */
+    '<g>' +
+    '<rect x="84" y="162" width="44" height="7" rx="3.5" fill="#E2D2B2"/>' +
+    '<path d="M106 139 Q 84 131 66 137 L 66 160 Q 84 154 106 162 Q 128 154 146 160 L 146 137 Q 128 131 106 139 Z" fill="#FFFFFF" stroke="#DDD4C1" stroke-width="1.6"/>' +
+    '<path d="M106 139 V162" stroke="#DDD4C1" stroke-width="1.4"/>' +
+    '<g stroke="#E7E0D1" stroke-width="1.2" stroke-linecap="round"><path d="M74 145h24M74 151h22M114 145h24M114 151h22"/></g>' +
+    '<path d="M106 128c-3.4-3.4-9-1.6-9 3 0 4.4 6 8 9 10 3-2 9-5.6 9-10 0-4.6-5.6-6.4-9-3Z" fill="#F6B7C2"/>' +
+    '</g>' +
+
+    /* 예수님 */
+    '<g>' +
+    '<circle cx="248" cy="52" r="31" fill="url(#ngGlow)"/>' +
+    '<path d="M248 73 C 224 74 212 89 209 109 L 201 174 Q 248 186 295 174 L 287 109 C 284 89 272 74 248 73 Z" fill="url(#ngRobe)" stroke="#EADFC6" stroke-width="1.6"/>' +
+    '<path d="M209 129 Q 248 143 287 129 L 285 141 Q 248 155 211 141 Z" fill="#BFDCEF"/>' +
+    '<path d="M228 79 C 213 84 201 92 193 103 C 188 109 183 114 181 120 C 180 124 182 127 186 128 C 189 129 192 127 194 124 C 199 116 204 110 210 105 C 218 98 228 93 236 90 Z" fill="url(#ngRobe)" stroke="#EADFC6" stroke-width="1.5"/>' +
+    '<path d="M268 79 C 283 84 295 92 303 103 C 308 109 313 114 315 120 C 316 124 314 127 310 128 C 307 129 304 127 302 124 C 297 116 292 110 286 105 C 278 98 268 93 260 90 Z" fill="url(#ngRobe)" stroke="#EADFC6" stroke-width="1.5"/>' +
+    '<circle cx="184" cy="124" r="5.4" fill="#F7DAC0"/>' +
+    '<circle cx="312" cy="124" r="5.4" fill="#F7DAC0"/>' +
+    '<ellipse cx="239" cy="178" rx="7" ry="3.4" fill="#D8B896"/>' +
+    '<ellipse cx="257" cy="178" rx="7" ry="3.4" fill="#D8B896"/>' +
+    '<circle cx="248" cy="55" r="17.5" fill="#F7DAC0"/>' +
+    '<path d="M230 54 Q 231 34 248 34 Q 265 34 266 54 Q 261 43 248 43 Q 235 43 230 54 Z" fill="#6A4527"/>' +
+    '<path d="M232 52 q-3 12 1 19 q-6-9-4-20 Z" fill="#6A4527"/>' +
+    '<path d="M264 52 q3 12-1 19 q6-9 4-20 Z" fill="#6A4527"/>' +
+    '<circle cx="242" cy="55" r="1.6" fill="#4A342A"/><circle cx="254" cy="55" r="1.6" fill="#4A342A"/>' +
+    '<path d="M243 62 q5 4 10 0" stroke="#C08A6A" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
+    '<circle cx="236" cy="61" r="2.6" fill="#F4B9A8" opacity=".55"/><circle cx="260" cy="61" r="2.6" fill="#F4B9A8" opacity=".55"/>' +
+    '</g>' +
+
+    /* 아이들 */
+    '<g>' +
+    '<path d="M352 118 q-4-16 0-22 q3-4 8-4 q7 0 9 6 q2 8 0 20" fill="#4B3226"/>' +
+    '<circle cx="352" cy="122" r="10" fill="#F9DCC4"/>' +
+    '<path d="M352 132 L 337 168 Q 352 174 367 168 Z" fill="#F8CFDC"/>' +
+    '<path d="M345 168 v8 M359 168 v8" stroke="#F9DCC4" stroke-width="4.4" stroke-linecap="round"/>' +
+    '<path d="M344 138 q-8 5-9 12 M360 138 q8 5 9 12" stroke="#F8CFDC" stroke-width="4" stroke-linecap="round" fill="none"/>' +
+    '<circle cx="349" cy="122" r="1.3" fill="#4B3226"/><circle cx="355" cy="122" r="1.3" fill="#4B3226"/>' +
+    '<path d="M349 127 q3 2.6 6 0" stroke="#C08A6A" stroke-width="1.2" fill="none" stroke-linecap="round"/>' +
+    '<circle cx="345" cy="126" r="1.7" fill="#F4B9A8" opacity=".6"/><circle cx="359" cy="126" r="1.7" fill="#F4B9A8" opacity=".6"/>' +
+
+    '<path d="M398 118 q-6-8-1-13 q4-4 8-2 q5 2 5 8 q0 4-2 9" fill="#3F2C22"/>' +
+    '<circle cx="399" cy="124" r="9.2" fill="#F7D6BA"/>' +
+    '<rect x="390" y="133" width="18" height="22" rx="6" fill="#CFE7F6"/>' +
+    '<path d="M390 155 h18 l-2 8 h-14 Z" fill="#9EC9DD"/>' +
+    '<path d="M392 161 v9 M406 161 v9" stroke="#F7D6BA" stroke-width="4.2" stroke-linecap="round"/>' +
+    '<path d="M390 137 q-6 4-7 10 M408 137 q6 4 7 10" stroke="#CFE7F6" stroke-width="3.8" stroke-linecap="round" fill="none"/>' +
+    '<circle cx="396" cy="124" r="1.2" fill="#3F2C22"/><circle cx="402" cy="124" r="1.2" fill="#3F2C22"/>' +
+    '<path d="M396 129 q3 2.4 6 0" stroke="#C08A6A" stroke-width="1.1" fill="none" stroke-linecap="round"/>' +
+    '</g>' +
+
+    /* 반짝임 */
+    '<g fill="#FFE9B0"><path d="M300 52 l2.4 5.4 5.4 2.4 -5.4 2.4 -2.4 5.4 -2.4-5.4 -5.4-2.4 5.4-2.4Z"/>' +
+    '<path d="M196 86 l1.8 4 4 1.8 -4 1.8 -1.8 4 -1.8-4 -4-1.8 4-1.8Z"/></g>' +
+    '</svg>';
+
+  var IC = {
+    book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.6C10.4 5.2 8.3 4.5 5.4 4.5v13.2c2.9 0 5 .7 6.6 2.1 1.6-1.4 3.7-2.1 6.6-2.1V4.5c-2.9 0-5 .7-6.6 2.1Z"/><path d="M12 6.6v13.2"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h10.5v7.6H9.2L6 16v-2.9H4z"/><path d="M13.8 10.4h6.2v6.4h-2.2L15.6 19v-2.2h-1.8z"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.3-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.7-7 9-7 9Z"/></svg>',
+    pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4.5-1 9-9a2.1 2.1 0 0 0-3-3l-9 9z"/><path d="M14.5 6.5l3 3M4 20h6"/></svg>',
+    house: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.2 12 4l8 7.2V20H4z"/><path d="M12 16.6c-2-1.3-3.2-2.5-3.2-3.9A1.9 1.9 0 0 1 12 11.5a1.9 1.9 0 0 1 3.2 1.2c0 1.4-1.2 2.6-3.2 3.9Z"/></svg>',
+    hands: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 12.4 6 9.8a1.9 1.9 0 0 1 2.7-2.7l2.4 2.4"/><path d="M15.4 12.4 18 9.8a1.9 1.9 0 0 0-2.7-2.7l-2.4 2.4"/><path d="M8.6 12.4c0 3 1.5 5 3.4 5s3.4-2 3.4-5"/></svg>',
+    calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="14" rx="3"/><path d="M8 4v4M16 4v4M4 11h16"/><path d="M9 15l2 2 4-4"/></svg>',
+    coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.6 9.6h3.6a2 2 0 1 1 0 4H9.6"/></svg>',
+    star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8Z"/></svg>',
+    sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg>'
+  };
+
+  var PASTEL = {
+    mint: ['#E7F6ED', '#2F7A57'],
+    sky: ['#E4F1FA', '#2E6B84'],
+    apricot: ['#FDEFE0', '#A2662A'],
+    lilac: ['#F1ECFB', '#6A559A'],
+    rose: ['#FCE9EC', '#A34B60']
+  };
+
+  function badge(color, icon, size) {
+    var p = PASTEL[color] || PASTEL.mint;
+    var s = size || 40;
+    return '<span class="step-badge-ico" style="background:' + p[0] + ';color:' + p[1] + ';width:' + s + 'px;height:' + s + 'px">' +
+      '<span style="display:block;width:' + Math.round(s * 0.58) + 'px;height:' + Math.round(s * 0.58) + 'px">' + icon + '</span></span>';
+  }
+
+  /* ---------------------------------------------------------------- 소리 */
+
+  var actx = null;
+  function audio() {
+    if (!S.set.sound) return null;
+    if (actx) { if (actx.state === 'suspended') { try { actx.resume(); } catch (e) {} } return actx; }
+    try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; }
+    return actx;
+  }
+  function beep(freq, delay, dur, type, vol) {
+    var c = audio(); if (!c) return;
+    try {
+      var t0 = c.currentTime + (delay || 0);
+      var o = c.createOscillator(), gn = c.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t0);
+      gn.gain.setValueAtTime(0.0001, t0);
+      gn.gain.exponentialRampToValueAtTime(vol || 0.1, t0 + 0.02);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(gn); gn.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.05);
+    } catch (e) {}
+  }
+  var sfx = {
+    tap: function () { beep(520, 0, .07, 'triangle', .05); },
+    correct: function () { beep(784, 0, .13, 'triangle', .09); beep(1047, .08, .18, 'triangle', .07); },
+    wrong: function () { beep(240, 0, .16, 'sine', .07); beep(190, .1, .2, 'sine', .05); },
+    coin: function () { beep(1180, 0, .07, 'square', .045); beep(1560, .06, .1, 'square', .035); },
+    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { beep(f, i * .11, .3, 'triangle', .075); }); },
+    stamp: function () { beep(330, 0, .1, 'sine', .08); beep(220, .09, .24, 'sine', .07); }
+  };
+  function vibe(ms) { if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } }
+  var toastT = null;
+  function toast(msg) {
+    var t = $('#toast'); if (!t) return;
+    t.textContent = msg; t.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 2400);
+  }
+  function speak(text) {
+    if (!S.set.voice) return;
+    if (!('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR'; u.rate = .92; u.pitch = 1.02;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  var fxCanvas = null, fxCtx = null, fxRun = false;
+  function confetti(n) {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (fxRun) return;
+    if (!fxCanvas) {
+      var c = document.createElement('canvas');
+      c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:70';
+      $('#fx').appendChild(c); fxCanvas = c; fxCtx = c.getContext('2d');
+    }
+    var W = fxCanvas.width = window.innerWidth * (window.devicePixelRatio || 1);
+    var H = fxCanvas.height = window.innerHeight * (window.devicePixelRatio || 1);
+    fxCtx.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0);
+    var cols = ['#7FC8A0', '#F2C07A', '#F7DCE4', '#9CCBE4', '#C3B6E8', '#FFE3A6'];
+    var ps = [];
+    for (var i = 0; i < (n || 70); i++) {
+      ps.push({
+        x: Math.random() * window.innerWidth, y: -20 - Math.random() * 160,
+        vx: (Math.random() - .5) * 2.4, vy: 2 + Math.random() * 3.4,
+        s: 4 + Math.random() * 6, r: Math.random() * Math.PI, vr: (Math.random() - .5) * .22,
+        c: cols[Math.floor(Math.random() * cols.length)]
+      });
+    }
+    var t0 = performance.now();
+    fxRun = true;
+    (function loop(now) {
+      var el = now - t0;
+      fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      ps.forEach(function (p) {
+        p.x += p.vx; p.y += p.vy; p.vy += .045; p.r += p.vr;
+        fxCtx.save(); fxCtx.translate(p.x, p.y); fxCtx.rotate(p.r);
+        fxCtx.fillStyle = p.c; fxCtx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * .62); fxCtx.restore();
+      });
+      if (el < 1900) { requestAnimationFrame(loop); }
+      else { fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight); fxRun = false; }
+    })(t0);
+  }
+
+  function flyTalent(amount) {
+    var pill = $('#pillTalent'); if (!pill) return;
+    var r = pill.getBoundingClientRect();
+    var el = document.createElement('div');
+    el.className = 'fly';
+    el.textContent = (amount > 0 ? '+' : '') + amount + ' 달란트';
+    el.style.left = Math.max(12, Math.min(window.innerWidth - 140, r.left - 30)) + 'px';
+    el.style.top = (r.top + r.height / 2 - 14) + 'px';
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 1200);
+    pill.classList.add('bump'); setTimeout(function () { pill.classList.remove('bump'); }, 220);
+  }
+
+  /* ---------------------------------------------------------------- 데이터 접근 */
+
+  function CUR() {
+    var ls = S.state.lessons || [];
+    for (var i = 0; i < ls.length; i++) if (ls[i].id === S.week) return ls[i];
+    return ls[0] || null;
+  }
+  function prog(w) {
+    if (!w) return { courses: {}, quiz: {} };
+    var p = S.state.progress[w.id];
+    if (!p) { p = {}; S.state.progress[w.id] = p; }
+    if (!p.courses) p.courses = {};
+    if (!p.quiz) p.quiz = {};
+    return p;
+  }
+  function doneOf(w) { return prog(w).courses || {}; }
+  function doneCount(w) {
+    var d = doneOf(w), n = 0;
+    ['quiz', 'puzzle', 'buddy'].forEach(function (k) { if (d[k]) n++; });
+    return n;
+  }
+  function mis(w) {
+    var m = prog(w).mission;
+    if (!m) { m = { steps: [false, false, false, false], note: '', paid: false }; prog(w).mission = m; }
+    if (!m.steps) m.steps = [false, false, false, false];
+    return m;
+  }
+  function misCount(w) {
+    var m = mis(w), n = 0;
+    for (var i = 0; i < 3; i++) if (m.steps[i]) n++;
+    if (m.paid || (m.note || '').trim()) n++;
+    return Math.min(4, n);
+  }
+  function balance() { return (S.state && S.state.talents) ? S.state.talents.balance : 0; }
+  function stampCount() { return (S.state && S.state.stamps) ? S.state.stamps.count : 0; }
+  function track() { return (S.state && S.state.child) ? S.state.child.track : 2; }
+
+  function renderPill() {
+    var n = $('#pillTalentNum'); if (n) n.textContent = num(balance());
+  }
+
+  function credit(amount, label, ic) {
+    if (!amount || !S.state) return;
+    S.state.talents.balance += amount;
+    S.state.talents.log.unshift({
+      id: 'local-' + Date.now(), kind: 'local', label: label, amount: amount,
+      ic: ic || '🪙', at: new Date().toISOString()
+    });
+    if (S.state.talents.log.length > 60) S.state.talents.log.length = 60;
+    renderPill(); flyTalent(amount); sfx.coin();
+  }
+
+  function nearestLessonId() {
+    var ls = S.state.lessons || [];
+    if (!ls.length) return '';
+    var t = new Date(); t.setHours(0, 0, 0, 0);
+    var best = null;
+    ls.forEach(function (w) {
+      var d = new Date((w.iso || '') + 'T00:00:00');
+      var diff = d - t;
+      if (!isNaN(diff) && diff >= -86400000) {
+        if (!best || diff < best.diff) best = { id: w.id, diff: diff };
+      }
+    });
+    return best ? best.id : ls[ls.length - 1].id;
+  }
+
+  /* ---------------------------------------------------------------- 시작 화면 */
+
+  var startMode = 'start'; // start | add
+
+  function showStart(mode) {
+    startMode = mode || 'start';
+    $('#app').hidden = true;
+    $('#start').classList.remove('hidden');
+    $('#startArt').innerHTML = SCENE;
+    if (startMode === 'add') {
+      $('#startTitle').textContent = '아이를 한 명 더 추가해요';
+      $('#startLead').textContent = '같은 부모님 전화번호와 가족 확인 코드로 들어오면 형제·자매가 한 가정에 나란히 묶여요.';
+      $('#startHint').textContent = '전화번호와 가족 확인 코드는 그대로 두고, 아이 이름만 적어 주세요.';
+      $('#fPhone').value = (S.state && S.state.family) ? S.state.family.phone_digits : $('#fPhone').value;
+      $('#fCode').value = '';
+    } else {
+      $('#startTitle').textContent = '우리 가정으로 들어가요';
+      $('#startLead').textContent = '아이 이름과 부모님 전화번호만 있으면 시작할 수 있어요. 아이디·비밀번호는 없어요.';
+      $('#startHint').textContent = '처음 오셨나요? 그대로 적으면 새 가정이 만들어져요.';
+      $('#fName').value = '';
+      $('#fPhone').value = '';
+      $('#fCode').value = '';
+    }
+    var msg = $('#startMsg'); msg.className = 'form-msg'; msg.textContent = '';
+    setTimeout(function () { $('#fName').focus(); }, 60);
+  }
+
+  function showApp() {
+    $('#start').classList.add('hidden');
+    $('#app').hidden = false;
+  }
+
+  function startMsg(text, kind) {
+    var m = $('#startMsg');
+    m.className = 'form-msg on ' + (kind || 'err');
+    m.innerHTML = text;
+  }
+
+  function fmtPhoneInput(el) {
+    el.addEventListener('input', function () {
+      var d = el.value.replace(/[^0-9]/g, '').slice(0, 11);
+      var out = d;
+      if (d.length > 7) out = d.slice(0, 3) + '-' + d.slice(3, d.length - 4) + '-' + d.slice(d.length - 4);
+      else if (d.length > 3) out = d.slice(0, 3) + '-' + d.slice(3);
+      el.value = out;
+    });
+  }
+
+  function bindStart() {
+    fmtPhoneInput($('#fPhone'));
+    $('#fCode').addEventListener('input', function () {
+      this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4);
+    });
+    $$('#trackPick button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        $$('#trackPick button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
+        b.setAttribute('aria-pressed', 'true');
+      });
+    });
+    $('#startForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (S.busy) return;
+      var name = $('#fName').value.trim();
+      var phone = $('#fPhone').value.replace(/[^0-9]/g, '');
+      var code = $('#fCode').value.replace(/[^0-9]/g, '');
+      var tr = 2;
+      var pick = $('#trackPick button[aria-pressed="true"]');
+      if (pick) tr = parseInt(pick.dataset.tr, 10);
+      if (name.length < 1) { startMsg('아이 이름을 적어 주세요.'); return; }
+      if (phone.length < 9) { startMsg('부모님 전화번호를 정확히 적어 주세요.'); return; }
+      if (code.length !== 4) { startMsg('가족 확인 코드 4자리(숫자)를 정해 주세요.'); return; }
+      S.busy = true;
+      var btn = $('#startBtn'); btn.disabled = true; btn.textContent = '들어가는 중…';
+      api('/start', { method: 'POST', body: { name: name, phone: phone, code: code, track: tr } }).then(function (r) {
+        S.busy = false; btn.disabled = false; btn.textContent = '탐험 시작하기 →';
+        if (!r.ok) { startMsg(esc(r.json.message || '시작하지 못했어요.')); return; }
+        S.token = r.json.token; st(LS.token, S.token);
+        S.state = r.json.data;
+        S.child = S.state.child.id; st(LS.child, String(S.child));
+        S.week = g(LS.week + S.child, '') || nearestLessonId();
+        st(LS.week + S.child, S.week);
+        showApp(); boot();
+        if (startMode === 'add') toast(S.state.child.name + ' 어린이를 더했어요.');
+        else if (S.state.family.church_linked) toast(S.state.family.parent_name + ' 님 가정과 이어졌어요.');
+      });
+    });
+  }
+
+  /* ---------------------------------------------------------------- 상태 */
+
+  function applyState(data) {
+    S.state = data;
+    S.child = data.child.id; st(LS.child, String(S.child));
+    var ls = data.lessons || [];
+    var has = ls.some(function (w) { return w.id === S.week; });
+    if (!has) S.week = g(LS.week + S.child, '') || nearestLessonId();
+    st(LS.week + S.child, S.week);
+  }
+
+  function refreshState(then) {
+    return api('/state?child=' + encodeURIComponent(S.child || '')).then(function (r) {
+      if (r.ok) { applyState(r.json.data); renderChrome(); if (then) then(); }
+      else if (r.status === 401) { signOutLocal(); showStart('start'); }
+      return r;
+    });
+  }
+
+  function switchChild(id) {
+    api('/select', { method: 'POST', body: { child_id: id } }).then(function (r) {
+      if (!r.ok) { toast(r.json.message || '아이를 바꾸지 못했어요.'); return; }
+      applyState(r.json.data);
+      S.G = null; S.week = g(LS.week + S.child, '') || nearestLessonId();
+      st(LS.week + S.child, S.week);
+      renderChrome(); go(S.tab === 'admin' ? 'home' : S.tab);
+      toast(S.state.child.name + ' 어린이 화면이에요.');
+      sfx.tap();
+    });
+  }
+
+  function signOutLocal() {
+    S.token = ''; S.state = null; S.child = null; S.G = null;
+    del(LS.token);
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  }
+
+  /* ---------------------------------------------------------------- 상단 크롬 */
+
+  function renderChrome() {
+    if (!S.state) return;
+    renderPill();
+    var fam = S.state.family;
+    var html = fam.children.map(function (k) {
+      var t = TRACK[k.track] || TRACK[2];
+      return '<button class="kid-chip" data-kid="' + k.id + '" aria-pressed="' + (k.id === S.state.child.id) + '">' +
+        '<span>' + t.em + '</span>' + esc(k.name) + '</button>';
+    }).join('');
+    html += '<button class="kid-add" id="kidAdd">＋ 아이</button>';
+    $('#familyBar').innerHTML = html;
+    $$('#familyBar [data-kid]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = parseInt(b.dataset.kid, 10);
+        if (id !== S.state.child.id) switchChild(id);
+      });
+    });
+    var add = $('#kidAdd');
+    if (add) add.addEventListener('click', function () { showStart('add'); });
+    $('#setFamName').textContent = (fam.church_linked ? fam.parent_name + ' 님 가정' : '우리 가정');
+    $('#setFamPhone').textContent = fam.phone_masked + ' · 가족 확인 코드 4자리';
+    syncSwitches();
+    var btn = $('#btnAdmin');
+    if (S.admin) { btn.classList.add('on'); btn.innerHTML = '🔓 <span>관리</span>'; }
+    else { btn.classList.remove('on'); btn.innerHTML = '🔒 <span>관리자</span>'; }
+  }
+
+  var TRACK = {
+    1: { id: 1, name: '새싹', full: '새싹 · 유치부~초등 1·2학년', short: '유치·저학년', em: '🌱', opts: 2, color: '#4E9A6A', desc: '그림 힌트와 두 개의 보기로, 소리 내어 읽으며 시작해요.' },
+    2: { id: 2, name: '자람', full: '자람 · 초등 3~6학년', short: '초등 고학년', em: '🌿', opts: 3, color: '#2E7D8C', desc: '세 개의 보기에서 고르고, 왜 그런지 한 줄로 설명해요.' },
+    3: { id: 3, name: '열매', full: '열매 · 중·고등부', short: '중·고등', em: '🌾', opts: 4, color: '#AC682B', desc: '네 개의 보기에서 고르고, 본문의 논리를 따라가요.' }
+  };
+
+  var COURSES = [
+    { id: 'quiz', em: '🎯', name: '말씀 퀴즈', desc: '오늘 본문에서 배운 진리와 기초 성경 상식을 풀어요.', meta: ['4문제', '콤보 보너스'], reward: '정답마다 +2' },
+    { id: 'puzzle', em: '🧩', name: '말씀 순서 퍼즐', desc: '흩어진 어절 카드를 본문 순서대로 놓아요.', meta: ['어절 카드', '소리 듣기'], reward: '완성 +10' },
+    { id: 'buddy', em: '🤝', name: '짝꿍 미션', desc: '형·누나와 동생이 짝을 이뤄 번갈아 답하고, 팀으로 완성해요.', meta: ['2명 협동', '팀 달란트'], reward: '완성 +10' }
+  ];
+
+  var STAGES = [
+    { n: 1, key: '소명', name: '부르심', em: '🕯️', past: true }, { n: 2, key: '중생', name: '거듭남', em: '🌱', past: true },
+    { n: 3, key: '회심', name: '돌이킴', em: '🔄', past: true }, { n: 4, key: '신앙', name: '믿음', em: '✝️', past: false },
+    { n: 5, key: '칭의', name: '의로움', em: '⚖️', past: false }, { n: 6, key: '수양', name: '양자됨', em: '🫂', past: false },
+    { n: 7, key: '성화', name: '거룩해짐', em: '🌿', past: false }, { n: 8, key: '견인', name: '이끄심', em: '🤝', past: false },
+    { n: 9, key: '영화', name: '영광', em: '👑', past: false }
+  ];
+
+  /* ---------------------------------------------------------------- 탭 이동 */
+
+  function go(tab) {
+    if (tab === 'admin' && !S.admin) { openAdminLogin(); return; }
+    S.tab = tab;
+    $$('.tab').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
+    $$('section.view').forEach(function (v) { v.classList.toggle('on', v.id === 'v-' + tab); });
+    if (tab === 'home') renderHome();
+    if (tab === 'sunday') renderSunday();
+    if (tab === 'week') renderWeek();
+    if (tab === 'talent') renderTalent();
+    if (tab === 'guide') renderGuide();
+    if (tab === 'admin') renderAdmin();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ---------------------------------------------------------------- 홈 */
+
+  function verseHTML(w) {
+    return (w.verses || []).map(function (v) {
+      return '<p><span class="vnum">' + esc(v.n) + '</span>' + esc(v.t) + '</p>';
+    }).join('');
+  }
+  function stat(ic, k, v, unit) {
+    return '<div class="stat"><div class="k">' + ic + ' ' + esc(k) + '</div>' +
+      '<div class="v">' + esc(v) + '<small>' + esc(unit) + '</small></div></div>';
+  }
+
+  function renderHome() {
+    var w = CUR();
+    var host = $('#v-home');
+    if (!w) {
+      host.innerHTML = '<div class="card card-pad" style="margin-top:24px"><h2>주일 자료를 준비하고 있어요</h2>' +
+        '<p class="small-muted" style="margin-top:8px">담임목사님이 주간 본문을 올리면 여기에 나타나요.</p></div>';
+      return;
+    }
+    var tr = TRACK[track()], dc = doneCount(w), mc = misCount(w);
+    var weekChips = (S.state.lessons || []).map(function (x) {
+      return '<button class="wchip' + (x.id === w.id ? ' on' : '') + '" data-w="' + x.id + '">' +
+        '<b>' + esc((x.iso || '').slice(5).replace('-', '/')) + '</b><span>' + esc(x.title) + '</span></button>';
+    }).join('');
+
+    host.innerHTML =
+      '<div class="week-row">' + weekChips + '</div>' +
+      '<div class="hero">' +
+      '<div class="hero-top">' +
+      '<span class="chip-stage">' + esc(w.stage.chip) + '</span>' +
+      '<span class="chip-stage chip-gold">' + esc(w.sunday) + '</span>' +
+      '<span class="hero-date">' + esc(w.dateLabel) + '</span>' +
+      '</div>' +
+      '<h1>' + esc(w.title) + '</h1>' +
+      '<div class="hero-ref"><span>📖 ' + esc(w.passage) + '</span><span class="en">' + esc(w.en) + '</span></div>' +
+      '<div class="hero-grid">' +
+      '<div class="verse">' + verseHTML(w) +
+      '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">' +
+      '<button class="btn btn-sm" id="btnRead" style="background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.3);color:#F4F1E6">🔊 본문 읽어 주기</button>' +
+      '</div></div>' +
+      '<div class="hero-side">' +
+      '<div class="track-pick"><div class="lbl">🙋 내 나이에 맞는 트랙을 골라요</div>' +
+      '<div class="track-btns">' +
+      [1, 2, 3].map(function (i) {
+        var t = TRACK[i];
+        return '<button class="track-btn" data-tr="' + i + '" aria-pressed="' + (track() === i) + '">' +
+          '<span class="em">' + t.em + '</span>' + esc(t.name) + '</button>';
+      }).join('') +
+      '</div><div class="track-desc">' + esc(tr.desc) + '</div></div>' +
+      '<div class="hero-cta"><button class="btn btn-main" id="btnStart">🎲 ' + (dc > 0 ? '이어서 탐험하기' : '지금 탐험 시작') + '</button>' +
+      '<div class="hero-note">같은 말씀, 다른 난이도 · 한 자리에 모여 함께</div></div>' +
+      '</div></div></div>' +
+
+      '<div class="strip">' +
+      stat('🪙', '내 달란트', num(balance()), '개') +
+      stat('✅', '이번 주일 탐험', dc + '', '/3') +
+      stat('🗓️', '완주 스탬프', stampCount() + '', '/12') +
+      stat('📖', '주중 말씀 미션', mc + '', '/4') +
+      '</div>' +
+
+      '<div class="two">' +
+      '<div class="card path-card"><div style="display:flex;align-items:center;gap:12px">' +
+      '<div class="path-ico sun">🎲</div><div><div class="tag sun">주일 오후 · 오후 1시 10분 모임</div><h3>오늘의 말씀 탐험</h3></div></div>' +
+      '<p>' + esc(w.theme) + '</p>' +
+      '<div class="bar"><i style="width:' + Math.round(dc / 3 * 100) + '%"></i></div>' +
+      '<div class="foot"><span class="mini-note">3개 코스 중 ' + dc + '개 완료</span>' +
+      '<button class="btn btn-main btn-sm" data-go="sunday">' + (dc > 0 ? '이어서' : '시작하기') + '</button></div></div>' +
+
+      '<div class="card path-card"><div style="display:flex;align-items:center;gap:12px">' +
+      '<div class="path-ico week">📖</div><div><div class="tag week">주중 1가지 · 월~토 중 하루</div><h3>말씀 한 절 따라 읽기 &amp; 생활 미션</h3></div></div>' +
+      '<p>가정에서 10분이면 충분해요. 가족과 함께 말씀 앞에 서고, 주일 아침까지 마쳐요.</p>' +
+      '<div class="bar gold"><i style="width:' + Math.round(mc / 4 * 100) + '%"></i></div>' +
+      '<div class="foot"><span class="mini-note">4단계 중 ' + mc + '단계 완료 · +15 달란트</span>' +
+      '<button class="btn btn-gold btn-sm" data-go="week">' + (mc > 0 ? '이어서' : '미션 보기') + '</button></div></div>' +
+      '</div>' +
+
+      '<div class="card card-pad" style="margin-top:22px">' +
+      '<div class="card-h"><h2>말씀 배지 도감</h2><span class="sub">구원의 서정 9단계</span>' +
+      '<span class="right">' + STAGES.filter(function (s) { return s.past; }).length + ' / 9</span></div>' +
+      '<div class="badges">' +
+      STAGES.map(function (s) {
+        var on = s.past || s.n <= w.stage.n;
+        return '<div class="badge' + (on ? ' on' : '') + '"><div class="b-n">' + s.n + '단계</div>' +
+          '<div class="b-em">' + s.em + '</div><div class="b-name">' + esc(s.key) + '</div></div>';
+      }).join('') +
+      '</div><p class="small muted" style="margin-top:12px;margin-bottom:0">2026년에 ①②③을 함께 걸었고, 지금은 <b>' + esc(w.stage.chip) + '</b>이에요. 주일이 지날수록 배지가 하나씩 채워져요.</p></div>' +
+
+      '<p class="small muted" style="text-align:center;margin-top:22px;line-height:1.8">' +
+      '성현벧엘교회 · 2026~2028 3개년 목회 계획 「구원의 길을 함께 걷다」 연동<br>' +
+      '유치부부터 고등학생까지, 분반 없이 한 자리에 모여 함께 하는 주일학교 성경공부</p>';
+
+    $('#btnRead').addEventListener('click', function () {
+      speak((w.verses || []).map(function (v) { return v.n + '절 ' + v.t; }).join(' '));
+      toast('본문을 읽어 드려요. 소리를 켜 주세요.');
+    });
+    $('#btnStart').addEventListener('click', function () { sfx.tap(); go('sunday'); });
+    $$('.track-btn', host).forEach(function (b) {
+      b.addEventListener('click', function () { setTrack(parseInt(b.dataset.tr, 10)); });
+    });
+    $$('.wchip', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        sfx.tap(); S.week = b.dataset.w; st(LS.week + S.child, S.week); renderHome();
+      });
+    });
+    $$('[data-go]', host).forEach(function (b) {
+      b.addEventListener('click', function () { go(b.dataset.go); });
+    });
+  }
+
+  function setTrack(n) {
+    if (n === track()) return;
+    api('/track', { method: 'POST', body: { track: n } }).then(function (r) {
+      if (!r.ok) { toast(r.json.message || '트랙을 바꾸지 못했어요.'); return; }
+      applyState(r.json.data);
+      toast(TRACK[n].full + ' 트랙으로 바꿨어요.');
+      sfx.tap();
+      if (S.G) { S.G = null; }
+      if (S.tab === 'home') renderHome(); else if (S.tab === 'sunday') renderSunday();
+      syncSwitches();
+    });
+  }
+
+  /* ---------------------------------------------------------------- 주일 오후 게임 */
+
+  function renderSunday() {
+    var host = $('#v-sunday');
+    if (S.G) { renderGame(); return; }
+    var w = CUR();
+    if (!w) { host.innerHTML = '<p class="small muted" style="padding:24px 0">주일 자료를 준비하고 있어요.</p>'; return; }
+    var d = doneOf(w), tr = TRACK[track()];
+
+    host.innerHTML = '<div class="game-shell">' +
+      '<div class="eyebrow" style="margin-bottom:10px"><span class="chip-stage">' + esc(w.stage.chip) + '</span>' +
+      '<span>' + esc(w.dateLabel) + ' · ' + esc(w.passage) + '</span></div>' +
+      '<h1 style="font-size:1.5rem;letter-spacing:-.02em;line-height:1.35">오늘의 말씀 탐험 <span style="font-size:.9rem;color:var(--ink-faint);font-weight:700">' + doneCount(w) + ' / 3 코스</span></h1>' +
+      '<p class="small muted" style="margin-top:6px">' + esc(w.title) + ' — 세 코스를 모두 마치면 오늘의 완주 스탬프를 받아요.</p>' +
+
+      '<div class="card card-pad" style="margin-top:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">' +
+      '<div class="path-ico sun" style="font-size:1.2rem">' + tr.em + '</div>' +
+      '<div style="min-width:0"><b style="font-size:.95rem">' + esc(tr.full) + '</b>' +
+      '<div class="small muted">' + esc(tr.desc) + '</div></div>' +
+      '<button class="btn btn-sm btn-ghost" id="btnSwitchTrack" style="margin-left:auto">트랙 바꾸기</button></div>' +
+
+      '<div class="courses" style="margin-top:14px">' +
+      COURSES.map(function (c, i) {
+        var on = !!d[c.id];
+        return '<button class="course' + (on ? ' is-done' : '') + '" data-course="' + c.id + '">' +
+          '<div class="course-top"><span class="cnum">' + (i + 1) + '</span><span class="done-mark">✓ 완료</span></div>' +
+          '<div class="body"><h4>' + c.em + ' ' + esc(c.name) + '</h4>' +
+          '<div class="desc">' + esc(c.desc) + '</div>' +
+          '<div class="meta">' + c.meta.map(function (m) { return esc(m); }).join('<span class="dot"></span>') +
+          '<span class="dot"></span><span style="color:var(--gold-deep)">' + esc(c.reward) + '</span></div></div>' +
+          '<span class="go">›</span></button>';
+      }).join('') + '</div>' +
+
+      '<div class="card card-pad" style="margin-top:16px">' +
+      '<div class="card-h"><h2>함께 하는 방법</h2><span class="right">분반 없이 한 자리에서</span></div>' +
+      '<div class="checklist">' +
+      '<div><span class="ck">1</span><span>먼저 다 같이 본문을 소리 내어 읽어요. (첫 화면의 <b>본문 읽어 주기</b>를 함께 들으며)</span></div>' +
+      '<div><span class="ck">2</span><span>각자 자기 트랙으로 <b>말씀 퀴즈</b>와 <b>말씀 순서 퍼즐</b>을 풀어요. 같은 본문, 다른 난이도예요.</span></div>' +
+      '<div><span class="ck">3</span><span>마지막 <b>짝꿍 미션</b>은 형·누나(열매)와 동생(새싹)이 짝을 이뤄요. 동생이 먼저 답하고, 형·누나는 <b>정답을 알려 주지 않고 힌트만</b> 줘요.</span></div>' +
+      '</div></div></div>';
+
+    $$('[data-course]', host).forEach(function (b) {
+      b.addEventListener('click', function () { sfx.tap(); startCourse(b.dataset.course); });
+    });
+    var sw = $('#btnSwitchTrack');
+    if (sw) sw.addEventListener('click', openSettings);
+  }
+
+  function startCourse(id) {
+    var w = CUR();
+    S.G = {
+      id: id, qi: 0, pos: 0, answered: false, correct: 0, combo: 0, best: 0, earned: 0,
+      placed: 0, miss: 0, items: [], order: [], turns: [], turn: 0, sc: [0, 0], names: ['', '']
+    };
+    if (!doneOf(w).attend) {
+      api('/attend', { method: 'POST', body: { lesson: w.id } }).then(function (r) {
+        if (r.ok && r.json.award) {
+          prog(w).courses.attend = new Date().toISOString();
+          credit(r.json.award, '주일 오후 출석·참여', '🏕️');
+        }
+      });
+    }
+    if (id === 'quiz') {
+      var q = (w.quiz && (w.quiz[String(track())] || w.quiz[String(2)])) || [];
+      S.G.items = q.slice();
+      S.G.order = shuffle(q.map(function (_, i) { return i; }));
+    }
+    if (id === 'puzzle') {
+      var line = (w.puzzle && (w.puzzle[String(track())] || w.puzzle[String(2)])) || '';
+      S.G.target = line.split(/\s+/).filter(Boolean);
+      S.G.pool = shuffle(S.G.target.map(function (t, i) { return { t: t, i: i }; }));
+    }
+    if (id === 'buddy') {
+      var easy = ((w.quiz && w.quiz['1']) || []).slice();
+      var hard = ((w.quiz && w.quiz['3']) || []).slice();
+      easy = shuffle(easy); hard = shuffle(hard);
+      var items = [];
+      for (var i = 0; i < 2; i++) {
+        if (easy[i]) items.push({ who: 0, q: easy[i], qi: (w.quiz['1'] || []).indexOf(easy[i]) });
+        if (hard[i]) items.push({ who: 1, q: hard[i], qi: (w.quiz['3'] || []).indexOf(hard[i]) });
+      }
+      S.G.items = items;
+    }
+    renderGame();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  function gameHead(title, sub) {
+    return '<div class="game-head">' +
+      '<button class="back" id="btnBack" aria-label="코스 목록으로">‹</button>' +
+      '<div class="t"><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></div>' +
+      '<div class="combo' + (S.G.combo > 1 ? ' on' : '') + '" id="comboPill">🔥 콤보 <b style="margin-left:2px">×' + Math.max(1, S.G.combo) + '</b></div></div>';
+  }
+
+  function renderGame() {
+    var host = $('#v-sunday');
+    if (!S.G) { renderSunday(); return; }
+    if (S.G.id === 'quiz') return renderQuiz(host);
+    if (S.G.id === 'puzzle') return renderPuzzle(host);
+    if (S.G.id === 'buddy') return renderBuddy(host);
+  }
+
+  function renderQuiz(host) {
+    var w = CUR(), tr = TRACK[track()];
+    if (!S.G.items.length) { host.innerHTML = '<p class="small muted" style="padding:24px 0">이 트랙의 퀴즈가 아직 없어요. 트랙을 바꾸거나 선생님께 알려 주세요.</p>'; return; }
+    if (S.G.qi >= S.G.items.length) {
+      if (!S.G.finished) { S.G.finished = true; finishCourse('quiz'); }
+      return renderResult(host, 'quiz');
+    }
+    var q = S.G.items[S.G.order[S.G.qi]];
+    var keys = ['1', '2', '3', '4'];
+
+    host.innerHTML = '<div class="game-shell">' +
+      gameHead('말씀 퀴즈', w.passage + ' · ' + tr.full) +
+      '<div class="qcard">' +
+      '<div class="q-kicker"><span class="chip-stage">' + tr.em + ' ' + esc(tr.name) + ' 트랙</span>' +
+      '<span>문제 ' + (S.G.qi + 1) + ' / ' + S.G.items.length + '</span>' +
+      '<span style="margin-left:auto;color:var(--gold-deep)">정답 +2</span></div>' +
+      '<div class="q-stem">' + q.q + '</div>' +
+      (q.hint ? '<div class="q-hint">💬 ' + q.hint + '</div>' : '') +
+      '<div class="opts" id="opts">' +
+      q.opts.map(function (o, i) {
+        return '<button class="opt" data-opt="' + i + '"><span class="k">' + keys[i] + '</span><span>' + esc(o) + '</span></button>';
+      }).join('') +
+      '</div><div class="q-fb" id="fb"></div>' +
+      '<div class="q-foot"><span class="gain" id="gain" style="visibility:hidden">+0 달란트</span>' +
+      '<button class="btn btn-main btn-sm" id="btnNext" style="display:none">다음 문제 →</button></div>' +
+      '</div></div>';
+
+    $('#btnBack').addEventListener('click', function () { sfx.tap(); S.G = null; renderSunday(); });
+    $$('[data-opt]', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        answerQuiz(parseInt(b.dataset.opt, 10), q, S.G.order[S.G.qi]);
+      });
+    });
+  }
+
+  function answerQuiz(i, q, qIndex) {
+    if (S.G.answered) return;
+    S.G.answered = true;
+    var w = CUR();
+    var opts = $$('#opts .opt');
+    var fb = $('#fb'), gain = $('#gain'), next = $('#btnNext');
+    next.style.display = 'none';
+
+    api('/quiz/answer', { method: 'POST', body: { lesson: w.id, q_index: qIndex, choice: i } }).then(function (r) {
+      var right = r.ok ? !!r.json.correct : (i === q.a);
+      var a = r.ok ? r.json.answer : q.a;
+      opts.forEach(function (b, idx) {
+        if (idx === a) b.classList.add('right');
+        else if (idx === i) b.classList.add('wrong');
+        else b.classList.add('quiet');
+      });
+      var award = r.ok ? (r.json.award || 0) : 0;
+      if (right) {
+        S.G.correct++; S.G.combo = r.ok ? (r.json.combo || S.G.combo + 1) : S.G.combo + 1;
+        S.G.best = Math.max(S.G.best, S.G.combo);
+        S.G.earned += award;
+        credit(award, '말씀 퀴즈 정답', '🎯');
+        sfx.correct(); vibe(18); confetti(26);
+        fb.className = 'q-fb ok on';
+        fb.innerHTML = '🎉 <b>정답이에요!</b><br>' + (q.why || '') +
+          (r.ok && r.json.combo >= 3 ? '<br><b style="color:var(--gold-deep)">🔥 ' + r.json.combo + '연속! 콤보 보너스</b>' : '');
+        if (award) { gain.textContent = '+' + award + ' 달란트'; gain.style.visibility = 'visible'; }
+        speak(String(q.why || '').replace(/<[^>]+>/g, ''));
+      } else {
+        S.G.combo = 0;
+        sfx.wrong();
+        fb.className = 'q-fb no on';
+        fb.innerHTML = '💬 <b>괜찮아요, 함께 알아가요.</b> 정답은 <b>' + esc(q.opts[a]) + '</b>예요.<br>' + (q.why || '');
+        gain.style.visibility = 'hidden';
+      }
+      var pill = $('#comboPill');
+      if (pill) {
+        pill.classList.toggle('on', S.G.combo > 1);
+        pill.innerHTML = '🔥 콤보 <b style="margin-left:2px">×' + Math.max(1, S.G.combo) + '</b>';
+        pill.classList.add('pop'); setTimeout(function () { pill.classList.remove('pop'); }, 360);
+      }
+      next.style.display = 'inline-flex';
+      next.textContent = (S.G.qi + 1 >= S.G.items.length) ? '결과 보기 →' : '다음 문제 →';
+      next.onclick = function () {
+        sfx.tap(); S.G.qi++; S.G.answered = false; renderGame();
+      };
+    });
+  }
+
+  function renderPuzzle(host) {
+    var w = CUR(), tr = TRACK[track()];
+    if (!S.G.target || !S.G.target.length) { host.innerHTML = '<p class="small muted" style="padding:24px 0">이 트랙의 퍼즐이 아직 없어요.</p>'; return; }
+    if (S.G.placed >= S.G.target.length) { finishCourse('puzzle'); return renderResult(host, 'puzzle'); }
+    var placedWords = S.G.target.slice(0, S.G.placed);
+
+    host.innerHTML = '<div class="game-shell">' +
+      gameHead('말씀 순서 퍼즐', w.passage + ' · 어절 ' + S.G.target.length + '개') +
+      '<div class="qcard">' +
+      '<div class="q-kicker"><span class="chip-stage">' + tr.em + ' ' + esc(tr.name) + ' 트랙</span>' +
+      '<span>' + S.G.placed + ' / ' + S.G.target.length + ' 놓았어요</span>' +
+      '<span style="margin-left:auto;color:var(--gold-deep)">완성 +10</span></div>' +
+      '<div class="q-stem" style="font-size:1.06rem">흩어진 어절 카드를 말씀 순서대로 놓아 보세요.</div>' +
+      '<div class="q-hint">카드를 누르면 소리로도 들려줘요' + (S.G.miss ? ' · 다시 살펴봐요 (' + S.G.miss + '번)' : '') + '</div>' +
+      '<div class="pz-slot' + (S.G.placed ? ' filled' : '') + '" id="slot">' +
+      (S.G.placed ? placedWords.map(function (t) { return '<span class="pz-word">' + esc(t) + '</span>'; }).join('')
+        : '<span class="pz-empty">여기에 말씀이 차례대로 쌓여요</span>') +
+      '</div><div class="pz-pool" id="pool">' +
+      S.G.pool.map(function (c, i) {
+        var used = c.i < S.G.placed;
+        return '<button class="pz-word' + (used ? ' used' : '') + '" data-pool="' + i + '">' + esc(c.t) + '</button>';
+      }).join('') +
+      '</div><div class="q-foot">' +
+      '<button class="btn btn-sm btn-ghost" id="btnUndo" ' + (S.G.placed ? '' : 'disabled') + '>↩ 한 장 되돌리기</button>' +
+      '<button class="btn btn-sm btn-ghost" id="btnHint">🔊 본문 듣기</button></div>' +
+      '</div></div>';
+
+    $('#btnBack').addEventListener('click', function () { sfx.tap(); S.G = null; renderSunday(); });
+    $('#btnHint').addEventListener('click', function () {
+      speak(S.G.target.slice(0, S.G.placed + 1).join(' '));
+      toast('다음에 올 말씀을 들려드려요.');
+    });
+    $('#btnUndo').addEventListener('click', function () {
+      if (S.G.placed > 0) { S.G.placed--; sfx.tap(); renderGame(); }
+    });
+    $$('[data-pool]', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var c = S.G.pool[parseInt(b.dataset.pool, 10)];
+        if (c.i < S.G.placed) return;
+        var want = S.G.target[S.G.placed];
+        if (c.t === want) {
+          S.G.placed++; sfx.correct(); speak(c.t);
+          renderGame();
+        } else {
+          S.G.miss++; sfx.wrong();
+          if (b.animate) b.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], { duration: 260 });
+          toast('순서가 조금 달라요. 다음에 올 말씀을 들어 보세요.');
+        }
+      });
+    });
+  }
+
+  function renderBuddy(host) {
+    var w = CUR();
+    if (!S.G.items.length) { host.innerHTML = '<p class="small muted" style="padding:24px 0">짝꿍 미션 문제가 아직 없어요.</p>'; return; }
+    if (S.G.turn >= S.G.items.length) { finishCourse('buddy'); return renderResult(host, 'buddy'); }
+    var item = S.G.items[S.G.turn], q = item.q, who = item.who;
+    var keys = ['1', '2', '3', '4'];
+
+    host.innerHTML = '<div class="game-shell">' +
+      gameHead('짝꿍 미션', '동생 + 형·누나 · ' + S.G.items.length + '문제 함께') +
+      '<div class="buddy-teams">' +
+      '<div class="buddy-team' + (who === 0 ? ' active' : '') + '"><div class="who">🌱 동생 (새싹)</div>' +
+      '<input id="nm0" value="' + esc(S.G.names[0]) + '" placeholder="이름" maxlength="8" aria-label="동생 이름"><div class="sc">' + S.G.sc[0] + '</div></div>' +
+      '<div class="buddy-team' + (who === 1 ? ' active' : '') + '"><div class="who">🌾 형·누나 (열매)</div>' +
+      '<input id="nm1" value="' + esc(S.G.names[1]) + '" placeholder="이름" maxlength="8" aria-label="형 누나 이름"><div class="sc">' + S.G.sc[1] + '</div></div>' +
+      '</div>' +
+      '<div class="qcard">' +
+      '<div class="q-kicker"><span class="chip-stage">' + (who === 0 ? '🌱 동생 차례' : '🌾 형·누나 차례') + '</span>' +
+      '<span>' + (S.G.turn + 1) + ' / ' + S.G.items.length + '</span>' +
+      '<span style="margin-left:auto;color:var(--gold-deep)">팀 완성 +10</span></div>' +
+      '<div class="q-stem">' + q.q + '</div>' +
+      (q.hint ? '<div class="q-hint">💬 ' + q.hint + '</div>' : '') +
+      '<div class="opts" id="opts">' + q.opts.map(function (o, i) {
+        return '<button class="opt" data-opt="' + i + '"><span class="k">' + keys[i] + '</span><span>' + esc(o) + '</span></button>';
+      }).join('') + '</div>' +
+      '<div class="q-fb" id="fb"></div>' +
+      '<div class="q-foot"><button class="btn btn-main btn-sm" id="btnNext" style="display:none;margin-left:auto">다음 →</button></div>' +
+      '</div>' +
+      '<p class="small muted" style="margin-top:12px;line-height:1.75">형·누나는 <b>정답을 알려 주지 말고 힌트만</b> 주세요. 동생이 스스로 고를 때까지 기다려 주는 것이 이 미션의 목적이에요.</p>' +
+      '</div>';
+
+    $('#btnBack').addEventListener('click', function () { sfx.tap(); S.G = null; renderSunday(); });
+    ['nm0', 'nm1'].forEach(function (id, k) {
+      var el = $('#' + id);
+      if (el) el.addEventListener('input', function () { S.G.names[k] = el.value.slice(0, 8); });
+    });
+    $$('[data-opt]', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (S.G.answered) return;
+        S.G.answered = true;
+        var i = parseInt(b.dataset.opt, 10);
+        var right = (i === q.a);
+        $$('#opts .opt').forEach(function (x, idx) {
+          if (idx === q.a) x.classList.add('right');
+          else if (idx === i) x.classList.add('wrong');
+          else x.classList.add('quiet');
+        });
+        var fb = $('#fb'), next = $('#btnNext');
+        if (right) {
+          S.G.sc[who]++; sfx.correct(); confetti(24); vibe(16);
+          fb.className = 'q-fb ok on'; fb.innerHTML = '🎉 <b>맞았어요!</b> ' + (q.why || '');
+        } else {
+          sfx.wrong();
+          fb.className = 'q-fb no on'; fb.innerHTML = '💬 정답은 <b>' + esc(q.opts[q.a]) + '</b>예요. ' + (q.why || '');
+        }
+        next.style.display = 'inline-flex';
+        next.textContent = (S.G.turn + 1 >= S.G.items.length) ? '결과 보기 →' : '다음 →';
+        next.onclick = function () {
+          sfx.tap(); S.G.turn++; S.G.answered = false; renderGame();
+        };
+      });
+    });
+  }
+
+  function finishCourse(course) {
+    var w = CUR();
+    if (!w || !S.G || S.G.saved) return;
+    S.G.saved = true;
+    var body = { lesson: w.id, course: course };
+    if (course === 'buddy') body.young_score = S.G.sc[0];
+    api('/course/done', { method: 'POST', body: body }).then(function (r) {
+      if (!r.ok) return;
+      prog(w).courses[course] = new Date().toISOString();
+      if (r.json.course_award) credit(r.json.course_award, course === 'puzzle' ? '말씀 순서 퍼즐 완성' : (course === 'buddy' ? '짝꿍 미션 완성' : '말씀 퀴즈 완주'), course === 'puzzle' ? '🧩' : (course === 'buddy' ? '🤝' : '🎯'));
+      if (r.json.stamp_award) {
+        setTimeout(function () {
+          credit(r.json.stamp_award, '완주 스탬프 · 개근 보너스', '🗓️');
+          sfx.stamp(); toast('오늘의 탐험 완주! 스탬프를 받았어요.');
+        }, 700);
+      }
+      S.state.stamps.count = r.json.stamps;
+      S.G.earned += (r.json.course_award || 0) + (r.json.stamp_award || 0);
+    });
+  }
+
+  function renderResult(host, kind) {
+    var w = CUR(), tr = TRACK[track()];
+    var em = '🎉', title = '', lead = '', rewards = '', acts = '';
+
+    if (kind === 'quiz') {
+      var total = S.G.items.length;
+      var rate = total ? S.G.correct / total : 0;
+      em = rate === 1 ? '🏆' : rate >= .6 ? '🎉' : '🌱';
+      title = rate === 1 ? '전부 맞혔어요!' : '오늘의 퀴즈 완주!';
+      lead = total + '문제 중 <b>' + S.G.correct + '문제</b>를 맞혔어요. 가장 길게 이어진 콤보는 <b>×' + S.G.best + '</b>예요.<br>' + esc(w.title) + ' — ' + esc(w.passage);
+      rewards = '<span class="reward">🪙 +' + S.G.earned + ' 달란트</span>' + (rate === 1 ? '<span class="reward olive">🏆 만점 배지</span>' : '');
+      acts = '<button class="btn btn-main" data-again="quiz">다시 풀기</button><button class="btn btn-ghost" data-list="1">코스 목록으로</button>';
+      sfx.win(); confetti(rate === 1 ? 120 : 70);
+    }
+    if (kind === 'puzzle') {
+      em = '🧩'; title = '말씀을 완성했어요!';
+      lead = '어절 ' + S.G.target.length + '개를 순서대로 놓았어요.' + (S.G.miss ? ' 다시 살펴본 ' + S.G.miss + '번이 말씀을 더 기억하게 해 줬어요.' : ' 한 번에 해냈어요!');
+      rewards = '<span class="reward">🪙 +10 달란트</span>';
+      acts = '<button class="btn btn-main" data-read="1">🔊 완성된 말씀 듣기</button><button class="btn btn-ghost" data-list="1">코스 목록으로</button>';
+      sfx.win(); confetti(80);
+    }
+    if (kind === 'buddy') {
+      var n0 = S.G.names[0] || '동생', n1 = S.G.names[1] || '형·누나';
+      em = '🤝'; title = '짝꿍 미션 완성!';
+      lead = esc(n0) + ' <b>' + S.G.sc[0] + '</b> · ' + esc(n1) + ' <b>' + S.G.sc[1] + '</b> — 둘이 함께 ' + S.G.items.length + '문제를 끝냈어요.' +
+        (S.G.sc[0] === 2 ? '<br>동생이 두 문제를 <b>스스로</b> 맞혔어요. 형·누나의 기다림이 큰 힘이 되었어요.' : '<br>다음에는 정답 대신 질문으로 힌트를 주면 동생이 더 스스로 하게 돼요.');
+      rewards = '<span class="reward">🪙 +10 달란트</span>' + (S.G.sc[0] === 2 ? '<span class="reward olive">💛 형·누나 도움 달란트 +10</span>' : '');
+      acts = '<button class="btn btn-main" data-list="1">코스 목록으로</button>';
+      sfx.win(); confetti(100);
+    }
+
+    var dc = doneCount(w);
+    host.innerHTML = '<div class="game-shell"><div class="card result">' +
+      '<div class="big">' + em + '</div><h2>' + title + '</h2><p class="lead">' + lead + '</p>' +
+      '<div class="rewards">' + rewards + '</div><div class="acts">' + acts + '</div>' +
+      '<p class="small muted" style="margin-top:22px">이번 주일 탐험 ' + dc + ' / 3 코스' +
+      (dc === 3 ? ' · 완주 스탬프를 받았어요 🗓️' : ' · 남은 코스를 마치면 스탬프를 받아요') + '</p></div></div>';
+
+    var again = $('[data-again]', host);
+    if (again) again.addEventListener('click', function () { startCourse(again.dataset.again); });
+    var list = $('[data-list]', host);
+    if (list) list.addEventListener('click', function () { sfx.tap(); S.G = null; go('sunday'); });
+    var rd = $('[data-read]', host);
+    if (rd) rd.addEventListener('click', function () {
+      speak((w.puzzle && (w.puzzle[String(track())] || w.puzzle[String(2)])) || '');
+      toast('말씀을 읽어 드려요.');
+    });
+  }
+
+  /* ---------------------------------------------------------------- 주중 말씀 미션 (파스텔) */
+
+  var STEP_ART = [
+    { c: 'mint', ic: IC.book, label: '읽기' },
+    { c: 'sky', ic: IC.chat, label: '가족 나눔' },
+    { c: 'apricot', ic: IC.heart, label: '생활 미션' },
+    { c: 'lilac', ic: IC.pencil, label: '감사 소감' }
+  ];
+
+  function renderWeek() {
+    var w = CUR(), host = $('#v-week');
+    if (!w) { host.innerHTML = '<p class="small muted" style="padding:24px 0">주간 자료를 준비하고 있어요.</p>'; return; }
+    var m = mis(w), n = misCount(w);
+    var steps = (w.mission && w.mission.steps) || [];
+
+    host.innerHTML = '<div class="game-shell">' +
+      '<div class="mission-hero pastel">' +
+      '<div class="mission-scene">' + SCENE + '</div>' +
+      '<div class="eyebrow" style="margin-bottom:10px">' +
+      '<span class="chip-stage">주중 1가지 특별 성경공부</span>' +
+      '<span class="day">월~토 중 하루 · 주일 아침까지</span></div>' +
+      '<h2>말씀 한 절 따라 읽기<br>&amp; 생활 미션</h2>' +
+      '<p>' + esc(w.passage) + ' — “' + esc(w.mission && w.mission.verseLine || '') + '”<br>' +
+      '가정에서 10분, 가족과 함께 말씀 앞에 서요. 네 단계를 모두 마치면 <b style="color:#2F7A57">+15 달란트</b>를 받아요.</p>' +
+      '<div class="pastel-badges">' +
+      '<span class="pastel-badge">⏱ 10분</span>' +
+      '<span class="pastel-badge sky">🏠 가족과 함께</span>' +
+      '<span class="pastel-badge apricot">🪙 +15 달란트</span>' +
+      '<span class="pastel-badge lilac">🔑 부모님 인증</span>' +
+      '</div>' +
+      '<div class="steps">' +
+      steps.map(function (s, i) {
+        var on = i < 3 ? !!m.steps[i] : (m.paid || !!(m.note || '').trim());
+        var art = STEP_ART[i] || STEP_ART[0];
+        return '<button class="step' + (on ? ' on' : '') + '" data-step="' + i + '">' +
+          badge(art.c, art.ic, 38) +
+          '<span class="st"><b>' + (i + 1) + '단계 · ' + esc(s.t) + '</b><span>' + esc(s.s) + '</span></span>' +
+          '<span class="box" style="margin-left:auto">' + (on ? '✓' : '') + '</span></button>';
+      }).join('') +
+      '</div></div>' +
+
+      '<div class="note-box">' +
+      '<label for="noteArea" style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:.9rem">' +
+      badge('lilac', IC.pencil, 32) + '4단계 · 한 줄 감사·소감</label>' +
+      '<textarea id="noteArea" style="margin-top:8px" placeholder="오늘 읽은 말씀에서 마음에 남은 것 한 줄을 적어 보세요.">' + esc(m.note) + '</textarea>' +
+      '<div class="mission-foot">' +
+      '<div class="prog"><div class="bar gold"><i id="misBar" style="width:' + Math.round(n / 4 * 100) + '%"></i></div>' +
+      '<div class="mini-note" id="misTxt" style="margin-top:6px">' + n + ' / 4 단계 완료</div></div>' +
+      (m.paid
+        ? '<span class="pill-code">✓ 부모님 인증 완료 · +15 달란트</span>'
+        : '<button class="btn btn-sm btn-ghost" id="btnToVerify">부모님 인증으로 이동 ↓</button>') +
+      '</div></div>' +
+
+      (!m.paid ? '<div class="admin-card" id="verifyCard" style="background:linear-gradient(160deg,#F4FAFF,#F3FBF4);border-color:#DDEDEA">' +
+        '<div class="card-h" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
+        badge('sky', IC.hands, 36) +
+        '<h2 style="font-family:var(--font-title);font-size:1.1rem;font-weight:400">부모님 인증하고 미션 완료</h2>' +
+        '<span class="right" style="margin-left:auto;color:var(--gold-deep);font-weight:800">+15 달란트</span></div>' +
+        '<p class="small-muted" style="margin-top:8px">함께한 부모님이 <b>부모님 전화번호</b>와 <b>가족 확인 코드 4자리</b>를 넣으면 미션이 최종 완료되고 +15 달란트가 쌓여요.</p>' +
+        '<div class="field-2">' +
+        '<div class="field"><label for="vPhone">부모님 전화번호</label>' +
+        '<input id="vPhone" type="tel" inputmode="numeric" placeholder="' + esc(S.state.family.phone_masked) + '"></div>' +
+        '<div class="field"><label for="vCode">가족 확인 코드 4자리</label>' +
+        '<input id="vCode" type="tel" inputmode="numeric" maxlength="4" placeholder="0000"></div>' +
+        '</div>' +
+        '<div class="form-msg" id="verifyMsg"></div>' +
+        '<button class="btn btn-main" id="btnVerify" style="width:100%;margin-top:14px">부모님 인증하고 미션 완료</button>' +
+        '</div>' : '') +
+
+      '<div class="card card-pad" style="margin-top:16px">' +
+      '<div class="card-h" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
+      badge('rose', IC.house, 36) +
+      '<h2 style="font-family:var(--font-title);font-size:1.1rem;font-weight:400">함께하는 가족께</h2>' +
+      '<span class="right" style="margin-left:auto">' + esc(w.dateLabel) + '</span></div>' +
+      '<div class="fam-icons" style="margin-top:12px">' +
+      '<span class="fi"><span class="ic" style="background:' + PASTEL.mint[0] + ';color:' + PASTEL.mint[1] + '">' + IC.book + '</span>같이 읽기</span>' +
+      '<span class="fi"><span class="ic" style="background:' + PASTEL.sky[0] + ';color:' + PASTEL.sky[1] + '">' + IC.chat + '</span>한 단어 나눔</span>' +
+      '<span class="fi"><span class="ic" style="background:' + PASTEL.apricot[0] + ';color:' + PASTEL.apricot[1] + '">' + IC.heart + '</span>생활 약속</span>' +
+      '<span class="fi"><span class="ic" style="background:' + PASTEL.lilac[0] + ';color:' + PASTEL.lilac[1] + '">' + IC.pencil + '</span>한 줄 기록</span>' +
+      '</div>' +
+      '<div class="checklist">' +
+      '<div><span class="ck">·</span><span>이 미션은 <b>아이의 숙제가 아니라 가족이 함께 말씀 앞에 서는 시간</b>이에요. 요일을 정해 두면(예: 수요일 저녁) 온 가족의 거룩한 습관이 돼요.</span></div>' +
+      '<div><span class="ck">·</span><span>가족이 먼저 <b>신앙의 양육자이자 동반자</b>로 함께 앉아 주세요. 아이의 읽기를 다듬어 주기보다, 같은 말씀을 함께 읽고 가족의 생각을 먼저 들려주시면 아이도 책임감을 느끼며 참여하게 돼요.</span></div>' +
+      '<div><span class="ck">·</span><span>생활 미션은 <b>이번 주 우리 가족의 공동 약속</b>이에요. 가족이 먼저 작은 실천을 보여 주시고, 아이가 스스로 지켜 낸 것을 서로 격려해 주세요.</span></div>' +
+      '<div><span class="ck">·</span><span>달란트는 <b>「내 달란트」 통장</b>에 쌓여요. 교회에서 상품으로 교환할 때 담임목사님이 그만큼 차감해 주세요.</span></div>' +
+      '</div></div>' +
+      '</div>';
+
+    $$('[data-step]', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var i = parseInt(b.dataset.step, 10);
+        if (i === 3) {
+          if (m.paid) return;
+          toast('4단계는 부모님 인증으로 완성돼요. 아래에서 전화번호와 코드를 넣어 주세요.');
+          var vc = $('#verifyCard');
+          if (vc) vc.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+        if (m.paid) { toast('이미 부모님 인증까지 마친 미션이에요.'); return; }
+        var on = !m.steps[i];
+        m.steps[i] = on;
+        sfx.tap();
+        api('/mission/step', { method: 'POST', body: { lesson: w.id, step: i, on: on } }).then(function (r) {
+          if (!r.ok) { m.steps[i] = !on; toast(r.json.message || '저장하지 못했어요.'); }
+          renderWeek();
+        });
+        renderWeek();
+      });
+    });
+
+    var ta = $('#noteArea');
+    if (ta) {
+      var tmo = null;
+      ta.addEventListener('input', function () {
+        var v = ta.value.slice(0, 400);
+        m.note = v;
+        var k = misCount(w);
+        $('#misBar').style.width = Math.round(k / 4 * 100) + '%';
+        $('#misTxt').textContent = k + ' / 4 단계 완료';
+        clearTimeout(tmo);
+        tmo = setTimeout(function () {
+          api('/mission/note', { method: 'POST', body: { lesson: w.id, note: v } });
+        }, 700);
+      });
+    }
+
+    var toV = $('#btnToVerify');
+    if (toV) toV.addEventListener('click', function () {
+      var vc = $('#verifyCard');
+      if (vc) { vc.scrollIntoView({ behavior: 'smooth', block: 'center' }); var p = $('#vPhone'); if (p) p.focus(); }
+    });
+
+    var vp = $('#vPhone');
+    if (vp) {
+      fmtPhoneInput(vp);
+      $('#vCode').addEventListener('input', function () { this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4); });
+      $('#btnVerify').addEventListener('click', function () {
+        var vmsg = $('#verifyMsg');
+        var phone = vp.value.replace(/[^0-9]/g, '');
+        var code = $('#vCode').value.replace(/[^0-9]/g, '');
+        vmsg.className = 'form-msg on err';
+        if (phone.length < 9) { vmsg.textContent = '부모님 전화번호를 적어 주세요.'; return; }
+        if (code.length !== 4) { vmsg.textContent = '가족 확인 코드 4자리를 적어 주세요.'; return; }
+        vmsg.className = 'form-msg';
+        var btn = $('#btnVerify'); btn.disabled = true; btn.textContent = '확인하는 중…';
+        api('/mission/verify', { method: 'POST', body: { lesson: w.id, phone: phone, code: code } }).then(function (r) {
+          btn.disabled = false; btn.textContent = '부모님 인증하고 미션 완료';
+          if (!r.ok) {
+            vmsg.className = 'form-msg on err';
+            vmsg.textContent = r.json.message || '인증하지 못했어요.';
+            return;
+          }
+          m.paid = true; m.steps[3] = true;
+          if (r.json.award) credit(r.json.award, '주중 말씀 미션 완료', '📖');
+          sfx.win(); confetti(90);
+          toast('주중 미션 완료! +' + (r.json.award || 0) + ' 달란트');
+          renderWeek(); renderPill();
+        });
+      });
+    }
+  }
+
+  /* ---------------------------------------------------------------- 내 달란트 */
+
+  function timeAgo(isoStr) {
+    var t = Date.parse(isoStr);
+    if (isNaN(t)) return '';
+    var d = Date.now() - t;
+    if (d < 60000) return '방금';
+    if (d < 3600000) return Math.floor(d / 60000) + '분 전';
+    if (d < 86400000) return Math.floor(d / 3600000) + '시간 전';
+    if (d < 86400000 * 7) return Math.floor(d / 86400000) + '일 전';
+    var dt = new Date(t);
+    return (dt.getMonth() + 1) + '월 ' + dt.getDate() + '일';
+  }
+
+  function renderTalent() {
+    var w = CUR(), host = $('#v-talent');
+    var stn = stampCount();
+    var filled = stn === 0 ? 0 : (stn % 12 === 0 ? 12 : stn % 12);
+    var log = (S.state.talents.log || []).slice(0, 40);
+
+    host.innerHTML = '<div class="game-shell">' +
+      '<div class="tal-top">' +
+      '<div class="tal-big"><div class="k">🪙 내 달란트</div>' +
+      '<div class="v">' + num(balance()) + '<small>달란트</small></div>' +
+      '<div class="wk">이번 주 +' + num(S.state.talents.week_total) + '</div>' +
+      '<p style="margin-top:16px;font-size:.78rem;line-height:1.7;color:rgba(246,241,228,.74)">주일 3코스와 주중 미션으로 쌓여요.<br>교회에서 상품으로 교환할 때 담임목사님이 차감해 주세요.</p></div>' +
+      '<div class="stamp-card"><div class="card-h" style="margin-bottom:8px"><h2 style="font-size:.98rem">완주 스탬프</h2>' +
+      '<span class="right">' + stn + ' / 12</span></div>' +
+      '<div class="stamp-grid">' +
+      Array.apply(null, Array(12)).map(function (_, i) {
+        var on = i < filled;
+        return '<div class="stamp' + (on ? ' on' : '') + '">' + (on ? '✓' : (i + 1)) + '</div>';
+      }).join('') +
+      '</div><p class="small muted" style="margin-top:12px;margin-bottom:0">주일 3코스를 모두 마치면 스탬프 1개. <b>네 개</b>를 모으면 개근 보너스 +20 달란트예요.</p></div>' +
+      '</div>' +
+
+      '<div class="card card-pad" style="margin-top:16px">' +
+      '<div class="card-h"><h2>달란트 적립·사용 내역</h2><span class="right">최근 40건</span></div>' +
+      '<div class="log">' +
+      (log.length ? log.map(function (r) {
+        var neg = r.amount < 0;
+        return '<div class="log-row"><span class="ic">' + (r.ic || '🪙') + '</span>' +
+          '<span class="lbl"><b>' + esc(r.label) + (neg ? ' <span style="color:#A34B60">(-' + num(Math.abs(r.amount)) + ' 달란트)</span>' : '') + '</b>' +
+          '<span>' + timeAgo(r.at) + '</span></span>' +
+          '<span class="amt" style="' + (neg ? 'color:#A34B60' : '') + '">' + (neg ? '-' : '+') + num(Math.abs(r.amount)) + '</span></div>';
+      }).join('') : '<p class="small muted" style="padding:12px 0;margin:0">아직 적립 내역이 없어요. 주일 오후 게임이나 주중 미션을 시작해 보세요.</p>') +
+      '</div></div>' +
+
+      '<div class="card card-pad" style="margin-top:16px">' +
+      '<div class="card-h"><h2>달란트 적립 기준</h2><span class="sub">주일학교</span></div>' +
+      '<div class="rules">' +
+      (S.state.rules || []).map(function (r) {
+        return '<div class="rule-row"><span style="width:1.4em;flex:none">' + r.ic + '</span><span class="rn">' + esc(r.k) + '</span><b>+' + r.v + '</b></div>';
+      }).join('') +
+      '</div><p class="small muted" style="margin-top:14px;line-height:1.75;margin-bottom:0">모은 달란트는 교회에서 상품으로 교환하세요. 문의: 성현벧엘교회 카카오채널</p></div>' +
+
+      (w ? '<div class="card card-pad" style="margin-top:16px">' +
+        '<div class="card-h"><h2>이번 주 내 기록</h2><span class="right">' + esc((w.iso || '').slice(5).replace('-', '/')) + ' 주일</span></div>' +
+        '<div class="rules">' +
+        '<div class="rule-row"><span style="width:1.4em">🎯</span><span class="rn">말씀 퀴즈</span><b>' + (doneOf(w).quiz ? '완료' : '—') + '</b></div>' +
+        '<div class="rule-row"><span style="width:1.4em">🧩</span><span class="rn">말씀 순서 퍼즐</span><b>' + (doneOf(w).puzzle ? '완료' : '—') + '</b></div>' +
+        '<div class="rule-row"><span style="width:1.4em">🤝</span><span class="rn">짝꿍 미션</span><b>' + (doneOf(w).buddy ? '완료' : '—') + '</b></div>' +
+        '<div class="rule-row"><span style="width:1.4em">📖</span><span class="rn">주중 말씀 미션</span><b>' + (mis(w).paid ? '완료' : misCount(w) + '/4') + '</b></div>' +
+        '<div class="rule-row"><span style="width:1.4em">🗓️</span><span class="rn">완주 스탬프</span><b>' + ((S.state.stamps.lessons || []).indexOf(w.id) >= 0 ? '받음' : '—') + '</b></div>' +
+        '</div></div>' : '') +
+      '</div>';
+  }
+
+  /* ---------------------------------------------------------------- 진행 가이드 */
+
+  var PLAN = [
+    { n: 1, key: '소명 · 부르심', p: '2026년 1~4월', m: '초청 · 회복 · 거룩 · 생명' },
+    { n: 2, key: '중생 · 거듭남', p: '2026년 5~8월', m: '새 창조 · 성령 · 변화 · 자유' },
+    { n: 3, key: '회심 · 돌이킴', p: '2026년 9~12월', m: '회개 · 돌이킴 · 항복 · 고백' },
+    { n: 4, key: '신앙 · 믿음', p: '2027년 1~4월', m: '진리 · 영접 · 신뢰 · 확신' },
+    { n: 5, key: '칭의 · 의로움', p: '2027년 5~8월', m: '은혜 · 전가 · 선언 · 화평' },
+    { n: 6, key: '수양 · 양자됨', p: '2027년 9~12월', m: '자녀 · 상속 · 친밀함 · 상속자' },
+    { n: 7, key: '성화 · 거룩해짐', p: '2028년 1~4월', m: '구별 · 영적 전투 · 성장 · 열매' },
+    { n: 8, key: '견인 · 이끄심', p: '2028년 5~8월', m: '붙드심 · 연단 · 인내 · 승리' },
+    { n: 9, key: '영화 · 영광', p: '2028년 9~12월', m: '부활 · 온전함 · 영광 · 완성' }
+  ];
+
+  function renderGuide() {
+    var w = CUR(), host = $('#v-guide');
+    host.innerHTML = '<div class="game-shell">' +
+      '<div class="eyebrow" style="margin-bottom:8px"><span class="chip-stage">🧭 진행 가이드</span><span>담임목사님 · 교사용</span></div>' +
+      '<h1 style="font-size:1.44rem;letter-spacing:-.02em;line-height:1.35">주일 오후 20분, 이렇게 진행해요</h1>' +
+      '<p class="small muted" style="margin-top:6px">주일 오후 모임(오후 1시 10분) 뒤, 한 자리에 모여 20분이면 끝나요. 분반 교사 없이도 진행할 수 있게 짰어요.</p>' +
+
+      '<div class="card card-pad" style="margin-top:16px">' +
+      '<div class="card-h"><h2>한 주일의 흐름</h2><span class="right">총 20분</span></div>' +
+      '<div class="flow">' +
+      '<div class="flow-row"><div class="flow-time">0~5분</div><div class="flow-body"><b>함께 읽기 (전 세대 한 자리)</b><p>화면에 본문을 띄우고 다 같이 소리 내어 읽어요. 새싹은 <b>본문 읽어 주기</b>를 들으며 따라 읽어요. 오늘의 한 문장을 정해 모두 함께 외쳐 봐요.</p></div></div>' +
+      '<div class="flow-row"><div class="flow-time">5~13분</div><div class="flow-body"><b>트랙별 코스 (같은 본문, 다른 난이도)</b><p>각자 자기 트랙으로 <b>말씀 퀴즈</b>와 <b>말씀 순서 퍼즐</b>을 풀어요. 기기가 모자라면 한 기기를 둘이 함께 봐도 괜찮아요.</p></div></div>' +
+      '<div class="flow-row"><div class="flow-time">13~20분</div><div class="flow-body"><b>짝꿍 미션 (형·누나 + 동생)</b><p>열매(중·고등)와 새싹(유치·저학년)이 1:1로 짝을 이뤄요. 동생이 먼저 답하고, 형·누나는 <b>정답 대신 힌트</b>를 줘요. 동생이 스스로 맞히면 형·누나에게도 도움 달란트가 쌓여요.</p></div></div>' +
+      '<div class="flow-row"><div class="flow-time">마침</div><div class="flow-body"><b>달란트 확인 &amp; 주중 미션 안내</b><p>「내 달란트」 화면을 함께 보고, 이번 주 <b>주중 말씀 미션</b> 카드를 가정에 안내해요. 미션은 주일 아침까지 마치면 돼요.</p></div></div>' +
+      '</div></div>' +
+
+      '<div class="card card-pad" style="margin-top:16px">' +
+      '<div class="card-h"><h2>준비물</h2><span class="right">가볍게</span></div>' +
+      '<div class="checklist">' +
+      '<div><span class="ck">□</span><span>화면 하나(빔·TV·태블릿) — 본문 띄우기용</span></div>' +
+      '<div><span class="ck">□</span><span>아이들 손에 기기 3~5대 (핸드폰·태블릿, 2~3명이 한 대씩 봐도 됨)</span></div>' +
+      '<div><span class="ck">□</span><span>짝꿍 정하기 — 열매 + 새싹으로 1:1, 자람은 자람끼리</span></div>' +
+      '<div><span class="ck">□</span><span>가족 확인 코드 안내 쪽지 (가정마다 4자리)</span></div>' +
+      '</div></div>' +
+
+      '<div class="card card-pad" style="margin-top:16px">' +
+      '<div class="card-h"><h2>트랙 설계</h2><span class="sub">같은 본문 · 다른 난이도</span></div>' +
+      '<div class="rules">' +
+      [1, 2, 3].map(function (i) {
+        var t = TRACK[i];
+        return '<div class="rule-row"><span style="width:1.5em;flex:none">' + t.em + '</span>' +
+          '<span class="rn"><b style="color:var(--ink)">' + esc(t.name) + '</b> · ' + esc(t.short) + '<br>' +
+          '<span class="small muted">' + esc(t.desc) + '</span></span><b>' + t.opts + '지선다</b></div>';
+      }).join('') +
+      '</div><p class="small muted" style="margin-top:12px;line-height:1.75;margin-bottom:0">세 트랙이 <b>같은 본문·같은 주제</b>를 다뤄요. 그래서 마지막에 한 자리로 모였을 때 같은 이야기를 나눌 수 있어요.</p></div>' +
+
+      '<div class="card card-pad" style="margin-top:16px">' +
+      '<div class="card-h"><h2>3개년 구원의 서정 9단계</h2><span class="right">2026~2028</span></div>' +
+      '<div class="rules">' +
+      PLAN.map(function (p) {
+        var cur = w && p.n === w.stage.n;
+        return '<div class="rule-row"' + (cur ? ' style="background:var(--olive-soft);border-radius:10px;padding-left:10px;padding-right:10px;margin:2px 0"' : '') + '>' +
+          '<span style="width:1.5em;flex:none;color:var(--ink-faint);font-weight:700">' + p.n + '</span>' +
+          '<span class="rn"><b style="color:' + (cur ? 'var(--olive-deep)' : 'var(--ink)') + '">' + esc(p.key) + '</b>' +
+          '<br><span class="small muted">' + esc(p.m) + '</span></span>' +
+          '<b style="color:var(--ink-faint)">' + esc(p.p) + '</b></div>';
+      }).join('') +
+      '</div></div></div>';
+  }
+
+  /* ---------------------------------------------------------------- 관리자 */
+
+  function openAdminLogin() {
+    var box = $('#adminLogin');
+    box.classList.add('on');
+    var m = $('#adminMsg'); m.className = 'form-msg'; m.textContent = '';
+    $('#aUser').value = $('#aUser').value || 'yanghw';
+    setTimeout(function () { $('#aPw').focus(); }, 80);
+  }
+  function closeAdminLogin() { $('#adminLogin').classList.remove('on'); }
+
+  function adminMsg(text, kind) {
+    var m = $('#adminMsg'); m.className = 'form-msg on ' + (kind || 'err'); m.textContent = text;
+  }
+
+  function bindAdminLogin() {
+    $('#adminCancel').addEventListener('click', closeAdminLogin);
+    $('#adminLogin').addEventListener('click', function (e) { if (e.target === this) closeAdminLogin(); });
+    $('#adminForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var u = $('#aUser').value.trim(), p = $('#aPw').value;
+      if (!u || !p) { adminMsg('아이디와 비밀번호를 적어 주세요.'); return; }
+      adminApi('/admin/login', { method: 'POST', body: { username: u, password: p } }).then(function (r) {
+        if (!r.ok) { adminMsg(r.json.message || '로그인하지 못했어요.'); return; }
+        S.admin = r.json.token; S.adminName = r.json.name;
+        st(LS.admin, S.admin);
+        $('#aPw').value = '';
+        closeAdminLogin();
+        toast(r.json.name + ' 담임목사님, 관리자로 들어왔어요.');
+        $('#tabAdmin').classList.remove('hidden');
+        renderChrome();
+        go('admin');
+      });
+    });
+  }
+
+  function tryAdminAuto() {
+    var candidates = [];
+    var saved = g(LS.admin, '');
+    if (saved) candidates.push(saved);
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (/^shbtc\.token\./.test(k)) {
+          var v = localStorage.getItem(k);
+          if (v && candidates.indexOf(v) < 0) candidates.push(v);
+        }
+      }
+    } catch (e) {}
+    if (!candidates.length) return;
+    (function next(idx) {
+      if (idx >= candidates.length) return;
+      fetch(API + '/whoami', { headers: { 'X-Token': candidates[idx] }, credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (j && j.ok && j.pastor) {
+            S.admin = candidates[idx]; S.adminName = j.name;
+            st(LS.admin, S.admin);
+            $('#tabAdmin').classList.remove('hidden');
+            renderChrome();
+            toast(j.name + ' 담임목사님으로 인식했어요. 「관리자」에서 참여 현황을 볼 수 있어요.');
+          } else { next(idx + 1); }
+        })
+        .catch(function () { next(idx + 1); });
+    })(0);
+  }
+
+  function renderAdmin() {
+    var host = $('#v-admin');
+    if (!S.admin) {
+      host.innerHTML = '<div class="admin-card"><h2>관리자 로그인</h2><p class="small-muted" style="margin-top:8px">담임목사 계정으로 들어오면 가정별 달란트·완주 현황을 보고, 달란트를 차감할 수 있어요.</p>' +
+        '<button class="btn btn-main" id="admLoginBtn" style="margin-top:14px">관리자 로그인</button></div>';
+      $('#admLoginBtn').addEventListener('click', openAdminLogin);
+      return;
+    }
+    host.innerHTML = '<div class="admin-card"><div class="row"><h2 style="font-size:1.2rem">주일학교 참여 현황</h2>' +
+      '<span class="sp"></span><span class="pill-code">🔑 ' + esc(S.adminName) + ' 담임목사</span></div>' +
+      '<p class="small-muted" style="margin-top:6px">불러오는 중…</p></div>';
+    adminApi('/admin/overview').then(function (r) {
+      if (!r.ok) {
+        if (r.status === 401) {
+          S.admin = ''; del(LS.admin); $('#tabAdmin').classList.add('hidden'); renderChrome();
+          host.innerHTML = '<div class="admin-card"><p class="small-muted">관리자 세션이 끝났어요. 다시 로그인해 주세요.</p>' +
+            '<button class="btn btn-main" id="admLoginBtn" style="margin-top:12px">관리자 로그인</button></div>';
+          $('#admLoginBtn').addEventListener('click', openAdminLogin);
+          return;
+        }
+        host.innerHTML = '<div class="admin-card"><p class="small-muted">' + esc(r.json.message || '현황을 불러오지 못했어요.') + '</p></div>';
+        return;
+      }
+      S.adminData = r.json.data;
+      paintAdmin(host);
+    });
+  }
+
+  function paintAdmin(host) {
+    var d = S.adminData;
+    var totalDone = 0, totalTal = 0;
+    d.families.forEach(function (f) { f.children.forEach(function (k) { totalDone += k.courses_done; totalTal += k.balance; }); });
+
+    var rows = d.families.map(function (f) {
+      var head = '<tr class="fam-head"><td colspan="6">' +
+        '<span style="font-size:.86rem">' + esc(f.phone_masked) + ' 가정</span> ' +
+        (f.church_linked ? '<span class="tag-mini">교인 가정 연결</span>' : '<span class="tag-mini warn">앱 미가입 번호</span>') +
+        '</td></tr>';
+      var kids = f.children.map(function (k) {
+        return '<tr><td><b>' + esc(k.name) + '</b></td>' +
+          '<td><span class="tag-mini">' + esc((d.tracks[String(k.track)] || {}).name || '') + '</span></td>' +
+          '<td class="n">' + num(k.balance) + '</td>' +
+          '<td class="n">' + k.courses_done + '</td>' +
+          '<td class="n">' + k.stamps + '</td>' +
+          '<td style="text-align:right"><button class="btn btn-sm" data-redeem="' + k.id + '" data-name="' + esc(k.name) + '" data-bal="' + k.balance + '" style="padding:6px 10px;font-size:.78rem">달란트 차감</button></td></tr>';
+      }).join('');
+      return head + kids;
+    }).join('');
+
+    var recent = (d.recent || []).map(function (r) {
+      return '<div class="log-row" style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line-soft)">' +
+        '<span>' + (r.amount < 0 ? '🎁' : '🪙') + '</span>' +
+        '<span style="flex:1;min-width:0"><b style="font-size:.84rem">' + esc(r.child_name) + '</b> · ' + esc(r.label) +
+        '<span class="small-muted" style="display:block;font-size:.72rem">' + timeAgo(r.at) + '</span></span>' +
+        '<b style="font-size:.86rem;color:' + (r.amount < 0 ? '#A34B60' : 'var(--olive-deep)') + '">' + (r.amount < 0 ? '-' : '+') + num(Math.abs(r.amount)) + '</b>' +
+        (r.amount < 0 ? '<button class="btn btn-sm" data-undo="' + r.id + '" style="padding:4px 8px;font-size:.72rem">되돌리기</button>' : '') +
+        '</div>';
+    }).join('');
+
+    var lessons = (d.lessons || []).map(function (l) {
+      return '<div class="log-row" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line-soft)">' +
+        '<span style="flex:1;min-width:0"><b style="font-size:.84rem">' + esc(l.title) + '</b>' +
+        '<span class="small-muted" style="display:block;font-size:.74rem">' + esc(l.iso) + ' · ' + esc(l.passage) + '</span></span>' +
+        '<span class="tag-mini' + (l.active ? '' : ' warn') + '">' + (l.active ? '공개' : '숨김') + '</span>' +
+        '<button class="btn btn-sm" data-toggle="' + l.id + '" style="padding:4px 8px;font-size:.72rem">' + (l.active ? '숨기기' : '공개') + '</button>' +
+        '</div>';
+    }).join('');
+
+    host.innerHTML =
+      '<div class="admin-card"><div class="row"><h2 style="font-size:1.22rem">주일학교 참여 현황</h2>' +
+      '<span class="sp"></span><span class="pill-code">🔑 ' + esc(S.adminName) + ' 담임목사</span>' +
+      '<button class="btn btn-sm" id="admOut" style="padding:6px 10px;font-size:.76rem">나가기</button></div>' +
+      '<div class="adm-num" style="margin-top:12px">' +
+      '<div><b>' + d.family_count + '</b><span>가정</span></div>' +
+      '<div><b>' + d.child_count + '</b><span>아이</span></div>' +
+      '<div><b>' + num(totalTal) + '</b><span>모인 달란트</span></div>' +
+      '</div>' +
+      '<p class="small-muted" style="margin-top:10px;margin-bottom:0">코스 완료 ' + totalDone + '회 · 가정별로 아이를 누르면 달란트를 차감(상품 교환)할 수 있어요.</p>' +
+      '</div>' +
+
+      '<div class="admin-card"><div class="card-h"><h2 style="font-size:1.02rem">가정 · 아이별 현황</h2><span class="right">' + d.child_count + '명</span></div>' +
+      (d.family_count ? '<div style="overflow-x:auto"><table class="admin-tbl" style="margin-top:8px">' +
+        '<thead><tr><th>아이</th><th>트랙</th><th class="n" style="text-align:right">달란트</th><th class="n" style="text-align:right">코스</th><th class="n" style="text-align:right">스탬프</th><th></th></tr></thead>' +
+        '<tbody>' + rows + '</tbody></table></div>'
+        : '<p class="small-muted" style="margin-top:10px">아직 등록한 가정이 없어요. 아이들이 /nextgen 에서 시작하면 여기에 나타나요.</p>') +
+      '</div>' +
+
+      '<div class="admin-card"><div class="card-h"><h2 style="font-size:1.02rem">최근 달란트 내역</h2><span class="right">최근 25건</span></div>' +
+      '<div class="mini-log" style="margin-top:6px">' + (recent || '<p class="small-muted">내역이 없어요.</p>') + '</div></div>' +
+
+      '<div class="admin-card"><div class="card-h"><h2 style="font-size:1.02rem">주간 자료</h2>' +
+      '<button class="btn btn-sm" id="admNewLesson" style="margin-left:auto;padding:6px 10px;font-size:.78rem">＋ 새 주간</button></div>' +
+      '<div style="margin-top:6px">' + (lessons || '<p class="small-muted">자료가 없어요.</p>') + '</div></div>';
+
+    $$('[data-redeem]', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        openRedeem(parseInt(b.dataset.redeem, 10), b.dataset.name, parseInt(b.dataset.bal, 10));
+      });
+    });
+    $$('[data-undo]', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (!window.confirm('이 달란트 교환(차감) 기록을 되돌릴까요? 차감했던 달란트가 다시 채워집니다.')) return;
+        adminApi('/admin/redeem/undo', { method: 'POST', body: { id: parseInt(b.dataset.undo, 10) } }).then(function (r) {
+          if (!r.ok) { toast(r.json.message || '되돌리지 못했어요.'); return; }
+          toast('교환 기록을 되돌렸어요.');
+          renderAdmin(); refreshState(function () { if (S.tab === 'talent') renderTalent(); });
+        });
+      });
+    });
+    $$('[data-toggle]', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        adminApi('/admin/lesson/toggle', { method: 'POST', body: { id: b.dataset.toggle } }).then(function (r) {
+          if (!r.ok) { toast(r.json.message || '바꾸지 못했어요.'); return; }
+          renderAdmin();
+          refreshState(function () { if (S.tab === 'home') renderHome(); });
+        });
+      });
+    });
+    var nl = $('#admNewLesson');
+    if (nl) nl.addEventListener('click', openLesson);
+    var out = $('#admOut');
+    if (out) out.addEventListener('click', function () {
+      S.admin = ''; del(LS.admin); $('#tabAdmin').classList.add('hidden'); renderChrome(); go('home');
+      toast('관리자에서 나왔어요.');
+    });
+  }
+
+  var redeemTarget = null;
+  function openRedeem(childId, name, bal) {
+    redeemTarget = childId;
+    $('#redeemWho').innerHTML = '<b>' + esc(name) + '</b> 어린이의 달란트를 상품 교환으로 차감해요.';
+    $('#redeemBal').textContent = '남은 달란트 ' + num(bal) + '개';
+    $('#rAmount').value = ''; $('#rReason').value = '';
+    var m = $('#redeemMsg'); m.className = 'form-msg'; m.textContent = '';
+    $('#redeemBox').classList.add('on');
+    setTimeout(function () { $('#rAmount').focus(); }, 80);
+  }
+  function closeRedeem() { $('#redeemBox').classList.remove('on'); }
+
+  function bindRedeem() {
+    $('#redeemCancel').addEventListener('click', closeRedeem);
+    $('#redeemBox').addEventListener('click', function (e) { if (e.target === this) closeRedeem(); });
+    $$('#reasonChips button').forEach(function (b) {
+      b.addEventListener('click', function () { $('#rReason').value = b.textContent; });
+    });
+    $('#redeemForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var amount = parseInt($('#rAmount').value, 10);
+      var reason = $('#rReason').value.trim();
+      var m = $('#redeemMsg');
+      m.className = 'form-msg on err';
+      if (!amount || amount <= 0) { m.textContent = '차감할 달란트를 1개 이상 적어 주세요.'; return; }
+      if (!reason) { m.textContent = '교환 사유를 적어 주세요.'; return; }
+      var btn = e.target.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      adminApi('/admin/redeem', { method: 'POST', body: { child_id: redeemTarget, amount: amount, reason: reason } }).then(function (r) {
+        btn.disabled = false;
+        if (!r.ok) { m.textContent = r.json.message || '차감하지 못했어요.'; return; }
+        closeRedeem();
+        toast(r.json.message || '달란트를 차감했어요.');
+        if (S.state && S.state.child.id === redeemTarget) {
+          refreshState(function () { if (S.tab === 'talent') renderTalent(); });
+        }
+        renderAdmin();
+      });
+    });
+  }
+
+  function openLesson() {
+    var sel = $('#lCopy');
+    sel.innerHTML = (S.adminData.lessons || []).map(function (l) {
+      return '<option value="' + l.id + '">' + esc(l.iso + ' · ' + l.title) + '</option>';
+    }).join('');
+    var today = new Date();
+    var sunday = new Date(today.getTime() + ((7 - today.getDay()) % 7) * 86400000);
+    $('#lIso').value = sunday.toISOString().slice(0, 10);
+    $('#lTitle').value = ''; $('#lPassage').value = ''; $('#lVerses').value = ''; $('#lTheme').value = '';
+    var m = $('#lessonMsg'); m.className = 'form-msg'; m.textContent = '';
+    $('#lessonBox').classList.add('on');
+  }
+  function closeLesson() { $('#lessonBox').classList.remove('on'); }
+
+  function bindLesson() {
+    $('#lessonCancel').addEventListener('click', closeLesson);
+    $('#lessonBox').addEventListener('click', function (e) { if (e.target === this) closeLesson(); });
+    $('#lessonForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var body = {
+        iso: $('#lIso').value,
+        title: $('#lTitle').value.trim(),
+        passage: $('#lPassage').value.trim(),
+        verses_text: $('#lVerses').value,
+        theme: $('#lTheme').value.trim(),
+        stage_n: parseInt($('#lStage').value, 10),
+        copy_from: $('#lCopy').value
+      };
+      var m = $('#lessonMsg');
+      m.className = 'form-msg on err';
+      if (!body.iso || !body.title || !body.passage) { m.textContent = '날짜·제목·본문을 적어 주세요.'; return; }
+      var btn = e.target.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      adminApi('/admin/lesson', { method: 'POST', body: body }).then(function (r) {
+        btn.disabled = false;
+        if (!r.ok) { m.textContent = r.json.message || '저장하지 못했어요.'; return; }
+        closeLesson();
+        toast('새 주간 자료를 저장했어요.');
+        renderAdmin();
+        refreshState(function () { if (S.tab === 'home') renderHome(); });
+      });
+    });
+  }
+
+  /* ---------------------------------------------------------------- 설정 */
+
+  function openSettings() { $('#sheetBg').classList.add('on'); }
+  function closeSettings() { $('#sheetBg').classList.remove('on'); }
+
+  function syncSwitches() {
+    var s = $('#swSound'), v = $('#swVoice');
+    if (s) s.setAttribute('aria-checked', S.set.sound ? 'true' : 'false');
+    if (v) v.setAttribute('aria-checked', S.set.voice ? 'true' : 'false');
+    $$('[data-sheet-tr]').forEach(function (b) {
+      var on = parseInt(b.dataset.sheetTr, 10) === track();
+      b.style.background = on ? 'var(--olive)' : 'var(--paper2)';
+      b.style.color = on ? '#fff' : 'var(--ink-soft)';
+      b.style.borderColor = on ? 'var(--olive)' : 'var(--line)';
+    });
+  }
+
+  function saveSet() { st(LS.set, JSON.stringify(S.set)); }
+
+  function bindChrome() {
+    $$('.tab').forEach(function (b) {
+      b.addEventListener('click', function () { sfx.tap(); go(b.dataset.tab); });
+    });
+    $('#pillTalent').addEventListener('click', function () { go('talent'); });
+    $('#btnSettings').addEventListener('click', function () { sfx.tap(); openSettings(); });
+    $('#btnAdmin').addEventListener('click', function () {
+      if (S.admin) go('admin'); else openAdminLogin();
+    });
+    $('#btnCloseSheet').addEventListener('click', closeSettings);
+    $('#sheetBg').addEventListener('click', function (e) { if (e.target === this) closeSettings(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { closeSettings(); closeAdminLogin(); closeRedeem(); closeLesson(); }
+    });
+    $('#swSound').addEventListener('click', function () {
+      S.set.sound = !S.set.sound; saveSet(); syncSwitches();
+      if (S.set.sound) sfx.correct();
+    });
+    $('#swVoice').addEventListener('click', function () {
+      S.set.voice = !S.set.voice; saveSet(); syncSwitches();
+      if (!S.set.voice && window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    });
+    $$('[data-sheet-tr]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var n = parseInt(b.dataset.sheetTr, 10);
+        if (n === track()) { toast('이미 이 트랙이에요.'); return; }
+        setTrack(n);
+      });
+    });
+    $('#btnLogout').addEventListener('click', function () {
+      if (!window.confirm('이 기기에서 가정 화면을 나갈까요? 달란트 기록은 서버에 그대로 남아요.')) return;
+      api('/logout', { method: 'POST' }).then(function () {
+        signOutLocal(); closeSettings(); showStart('start');
+      });
+    });
+  }
+
+  /* ---------------------------------------------------------------- 시작 */
+
+  function boot() {
+    S.week = g(LS.week + S.child, '') || nearestLessonId();
+    renderChrome();
+    go('home');
+  }
+
+  function init() {
+    var raw = g(LS.set, '');
+    if (raw) { try { var o = JSON.parse(raw); if (o && typeof o === 'object') { S.set.sound = !!o.sound; S.set.voice = !!o.voice; } } catch (e) {} }
+    S.token = g(LS.token, '');
+    bindStart(); bindChrome(); bindAdminLogin(); bindRedeem(); bindLesson(); syncSwitches();
+    tryAdminAuto();
+    if (S.token) {
+      api('/state').then(function (r) {
+        if (r.ok) { applyState(r.json.data); showApp(); boot(); }
+        else { signOutLocal(); showStart('start'); if (r.status !== 401) toast(r.json.message || ''); }
+      });
+    } else {
+      showStart('start');
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+
+</script>
+</html>
