@@ -1415,7 +1415,7 @@ def make_blueprint(helpers):
 
     @bp.get("/nextgen/assets/<filename>")
     def ng_asset(filename):
-        if filename not in ("nextgen-jesus-kids.webp",):
+        if filename not in ("nextgen-jesus-kids.webp", "nextgen-mascot-banner.webp"):
             return jsonify(ok=False, code="not_found", message="파일을 찾지 못했습니다."), 404
         resp = send_from_directory(asset_dir, filename, mimetype="image/webp")
         resp.headers["Cache-Control"] = "public, max-age=2592000"
