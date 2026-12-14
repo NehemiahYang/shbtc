@@ -15,9 +15,10 @@ import json
 import os
 import re
 import secrets
+import sqlite3
 import threading
 
-from flask import Blueprint, jsonify, request, send_from_directory
+from flask import Blueprint, current_app, jsonify, request, send_from_directory
 
 # ---------------------------------------------------------------- 상수
 
@@ -176,6 +177,22 @@ def make_blueprint(helpers):
 
     def _ensure(con):
         con.executescript(SCHEMA)
+        # 달란트 표에 dedupe UNIQUE 가 없는 옛 DB(이 표를 처음 만든 그대로 올라간 경우)도
+        # 같은 적립이 두 번 들어가지 않도록 한 번 더 잠급니다.
+        #  · 이미 중복 적립이 쌓여 있어 인덱스를 만들 수 없으면 조용히 넘어가고(아래 try),
+        #    _award 의 IntegrityError 방어가 그 자리를 대신합니다.
+        try:
+            con.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS idx_nextgen_talents_dedupe"
+                " ON nextgen_talents(dedupe) WHERE dedupe IS NOT NULL AND dedupe != ''"
+            )
+            con.commit()
+        except Exception as exc:  # noqa: BLE001 — 서버는 그대로 뜨고 적립만 SELECT 로 막습니다.
+            try:
+                con.rollback()
+            except Exception:
+                pass
+            current_app.logger.warning("nextgen talents dedupe index skipped: %s", exc)
         # seed 파일은 「처음 한 번」이 아니라 「서버가 뜰 때마다」 한 번 읽어,
         # 아직 DB에 없는 주간만 INSERT OR IGNORE 로 더합니다.
         # (이미 있는 주간과 관리자 화면에서 고친 자료는 건드리지 않습니다.)
@@ -275,16 +292,28 @@ def make_blueprint(helpers):
             "SELECT COALESCE(SUM(amount),0) s FROM nextgen_talents WHERE child_id=?", (child_id,)
         ).fetchone()["s"]
 
-    def _award(con, child_id, kind, label, amount, dedupe=None, actor=""):
-        """달란트 적립/차감. 같은 dedupe 가 이미 있으면 아무것도 하지 않고 0을 돌려줍니다."""
+    def _award(con, child_id, kind, label, amount, dedupe=None, actor="", also=None):
+        """달란트 적립/차감. 같은 dedupe 가 이미 있으면 아무것도 하지 않고 0을 돌려줍니다.
+
+        also: 예전에 쓰던 dedupe 모양(LIKE 패턴) 목록 — 코드를 고치기 전에 이미 적립된
+              이력이 있어도 같은 달란트가 다시 쌓이지 않게 함께 확인합니다.
+        동시에 같은 요청이 두 번 들어와도 UNIQUE(dedupe) 에 걸리므로 0을 돌려줍니다.
+        """
         if dedupe:
             if con.execute("SELECT 1 FROM nextgen_talents WHERE dedupe=?", (dedupe,)).fetchone():
                 return 0
-        con.execute(
-            "INSERT INTO nextgen_talents(child_id,kind,label,amount,dedupe,actor,created_at)"
-            " VALUES(?,?,?,?,?,?,?)",
-            (child_id, kind, label, amount, dedupe, actor, iso()),
-        )
+        for pattern in also or ():
+            if con.execute("SELECT 1 FROM nextgen_talents WHERE dedupe LIKE ?", (pattern,)).fetchone():
+                return 0
+        try:
+            con.execute(
+                "INSERT INTO nextgen_talents(child_id,kind,label,amount,dedupe,actor,created_at)"
+                " VALUES(?,?,?,?,?,?,?)",
+                (child_id, kind, label, amount, dedupe, actor, iso()),
+            )
+        except sqlite3.IntegrityError:
+            # 같은 순간에 같은 적립이 먼저 들어갔습니다 — 이미 쌓였으니 이번 것은 없던 일로 합니다.
+            return 0
         return amount
 
     # ------------------------------------------------------------ 주간 노출 규칙
@@ -735,21 +764,34 @@ def make_blueprint(helpers):
             "SELECT * FROM nextgen_quiz_answers WHERE child_id=? AND lesson_id=? AND track=? AND q_index=?",
             (child["id"], lesson["id"], track, qi),
         ).fetchone()
+        # 퀴즈·콤보 달란트는 「아이 + 주일 + 문제 번호」로 한 번만 쌓습니다.
+        # (예전에는 키에 트랙이 들어가, 트랙을 바꿔 같은 주일을 다시 풀면 또 쌓였습니다.)
+        quiz_key = "quiz:%s:%s:%s" % (child["id"], lesson["id"], qi)
+        quiz_old = ("quiz:%s:%s:%%:%s" % (child["id"], lesson["id"], qi),)
+        combo_key = "combo:%s:%s:%s" % (child["id"], lesson["id"], qi)
+        combo_old = ("combo:%s:%s:%%:%s" % (child["id"], lesson["id"], qi),)
         award = 0
+        first_time = False
         if prev is None:
-            con.execute(
-                "INSERT INTO nextgen_quiz_answers(child_id,lesson_id,track,q_index,choice,correct,created_at)"
-                " VALUES(?,?,?,?,?,?,?)",
-                (child["id"], lesson["id"], track, qi, choice, correct, iso()),
-            )
-            if correct:
+            try:
+                con.execute(
+                    "INSERT INTO nextgen_quiz_answers(child_id,lesson_id,track,q_index,choice,correct,created_at)"
+                    " VALUES(?,?,?,?,?,?,?)",
+                    (child["id"], lesson["id"], track, qi, choice, correct, iso()),
+                )
+                first_time = True
+            except sqlite3.IntegrityError:
+                # 같은 순간 두 번 눌러 다른 요청이 먼저 기록했습니다.
+                first_time = False
+            if first_time and correct:
                 award += _award(
                     con,
                     child["id"],
                     "quiz",
                     "말씀 퀴즈 정답",
                     2,
-                    dedupe="quiz:%s:%s:%s:%s" % (child["id"], lesson["id"], track, qi),
+                    dedupe=quiz_key,
+                    also=quiz_old,
                 )
         elif not prev["correct"] and correct:
             con.execute(
@@ -763,7 +805,8 @@ def make_blueprint(helpers):
                 "quiz",
                 "말씀 퀴즈 정답",
                 2,
-                dedupe="quiz:%s:%s:%s:%s" % (child["id"], lesson["id"], track, qi),
+                dedupe=quiz_key,
+                also=quiz_old,
             )
 
         # 콤보: 이 트랙에서 이어서 맞힌 문제 수로 계산합니다 (서버가 셈).
@@ -776,14 +819,15 @@ def make_blueprint(helpers):
         for r in rows:
             combo = combo + 1 if r["correct"] else 0
         bonus = 0
-        if correct and combo >= 3 and prev is None:
+        if correct and combo >= 3 and first_time:
             bonus = _award(
                 con,
                 child["id"],
                 "combo",
                 "퀴즈 콤보 보너스",
                 1,
-                dedupe="combo:%s:%s:%s:%s" % (child["id"], lesson["id"], track, qi),
+                dedupe=combo_key,
+                also=combo_old,
             )
         con.commit()
         return jsonify(
@@ -813,10 +857,14 @@ def make_blueprint(helpers):
             (child["id"], lesson["id"], course),
         ).fetchone()
         if not existing:
-            con.execute(
-                "INSERT INTO nextgen_course_done(child_id,lesson_id,course,created_at) VALUES(?,?,?,?)",
-                (child["id"], lesson["id"], course, iso()),
-            )
+            try:
+                con.execute(
+                    "INSERT INTO nextgen_course_done(child_id,lesson_id,course,created_at) VALUES(?,?,?,?)",
+                    (child["id"], lesson["id"], course, iso()),
+                )
+            except sqlite3.IntegrityError:
+                # 같은 순간 두 번 눌러 다른 요청이 먼저 기록했습니다.
+                pass
 
         award = 0
         if course == "puzzle":
@@ -895,7 +943,7 @@ def make_blueprint(helpers):
         if r:
             return r
         con.execute(
-            "INSERT INTO nextgen_missions(child_id,lesson_id,steps,note,created_at,updated_at)"
+            "INSERT OR IGNORE INTO nextgen_missions(child_id,lesson_id,steps,note,created_at,updated_at)"
             " VALUES(?,?,?,?,?,?)",
             (child_id, lesson_id, "[false,false,false,false]", "", iso(), iso()),
         )
@@ -1162,6 +1210,90 @@ def make_blueprint(helpers):
                     for r in recent
                 ],
                 "tracks": TRACKS,
+            },
+        )
+
+    @bp.get("/api/nextgen/admin/talent-audit")
+    def ng_admin_talent_audit():
+        """달란트 이중 적립 점검 (읽기만 — 담임목사만).
+
+        예전 코드는 퀴즈·콤보 적립 키에 트랙(새싹·줄기·열매)이 들어 있어,
+        트랙을 바꿔 같은 주일을 다시 풀면 달란트가 한 번 더 쌓일 수 있었습니다.
+        여기서는 그렇게 같은 자리에 두 번 이상 쌓인 기록이 있는지 보여 줍니다.
+        (아무것도 고치거나 지우지 않습니다.)
+        """
+        con = get_db()
+        _ensure(con)
+        u, err = _need_admin(con)
+        if err:
+            return err
+
+        def norm(kind, key):
+            """quiz:5:w12:2:0(예전 키)과 quiz:5:w12:0(지금 키)을 같은 자리로 묶습니다."""
+            parts = (key or "").split(":")
+            if kind in ("quiz", "combo") and parts and parts[0] == kind:
+                if len(parts) == 5:  # 아이:주일:트랙:문제 -> 아이:주일:문제
+                    return ":".join([parts[0], parts[1], parts[2], parts[4]])
+            return key or ""
+
+        groups = {}
+        rows = con.execute(
+            "SELECT t.child_id, c.name, t.kind, t.dedupe, t.amount, t.created_at"
+            " FROM nextgen_talents t JOIN nextgen_children c ON c.id=t.child_id"
+            " WHERE t.dedupe IS NOT NULL AND t.dedupe != '' AND t.amount > 0"
+            " ORDER BY t.id"
+        ).fetchall()
+        for r in rows:
+            k = (r["child_id"], r["kind"], norm(r["kind"], r["dedupe"]))
+            g = groups.setdefault(k, {"count": 0, "total": 0, "name": r["name"], "keys": [], "at": []})
+            g["count"] += 1
+            g["total"] += r["amount"]
+            g["keys"].append(r["dedupe"])
+            g["at"].append(r["created_at"])
+        duplicates = []
+        for (child_id, kind, key), g in groups.items():
+            if g["count"] > 1:
+                duplicates.append(
+                    {
+                        "child_id": child_id,
+                        "child_name": g["name"],
+                        "kind": kind,
+                        "key": key,
+                        "count": g["count"],
+                        "total": g["total"],
+                        "extra": g["total"] - (g["total"] // g["count"]),
+                        "at": g["at"],
+                    }
+                )
+        duplicates.sort(key=lambda d: (-d["extra"], d["child_id"]))
+
+        kids = []
+        for c in con.execute("SELECT id, name, track FROM nextgen_children ORDER BY id").fetchall():
+            by_kind = {}
+            for r in con.execute(
+                "SELECT kind, COUNT(*) c, COALESCE(SUM(amount),0) s FROM nextgen_talents"
+                " WHERE child_id=? GROUP BY kind",
+                (c["id"],),
+            ).fetchall():
+                by_kind[r["kind"]] = {"count": r["c"], "sum": r["s"]}
+            kids.append(
+                {
+                    "id": c["id"],
+                    "name": c["name"],
+                    "track": c["track"],
+                    "balance": _balance(con, c["id"]),
+                    "by_kind": by_kind,
+                }
+            )
+        return jsonify(
+            ok=True,
+            data={
+                "checked_rows": len(rows),
+                "child_count": len(kids),
+                "duplicate_groups": len(duplicates),
+                "duplicates": duplicates,
+                "children": kids,
+                "note": "같은 자리에 두 번 이상 쌓인 기록만 보여 줍니다. 이 화면은 아무것도 고치지 않습니다.",
             },
         )
 
