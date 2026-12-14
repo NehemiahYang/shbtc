@@ -1,6 +1,5 @@
 {
  "_note": "가족 성경 탐험(/nextgen) 영문 사전 1/3 — 시작 화면 · 머리 · 탭 · 설정 시트 · 모달",
-
  "가족 성경 탐험": "Family Bible Exploration",
  "Family Bible Exploration · 성현벧엘교회": "Family Bible Exploration · Sung Hyun Bethel Church",
  "👨‍👩‍👧 가족과 함께": "👨‍👩‍👧 With Family",
@@ -55,7 +54,6 @@
  " · 가족 확인 코드 4자리": " · Family code (4 digits)",
  "가족 확인 코드로 다른 기기에서도 들어올 수 있어요": "You can also enter from another device with this code",
  "＋ 아이": "＋ Child",
-
  "가족 성경 탐험 ": "Family Bible Exploration ",
  "MY 달란트": "My Talents",
  "관리자": "Admin",
@@ -69,7 +67,6 @@
  "가이드": "Guide",
  "달란트": "Talents",
  "개": "",
-
  "설정": "Settings",
  "나이에 맞는 난이도를 골라요": "Choose the level that fits your age",
  "🌱 새싹 트랙": "🌱 Sprout Track",
@@ -84,7 +81,6 @@
  "확인": "OK",
  "로그인": "Sign in",
  "저장": "Save",
-
  "시간이 다 되었어요!": "Time is up!",
  "아쉬워요!!! 다음에 꼭 2배 획득해봐요!": "So close!!! Let's get double next time!",
  "이번 주일은 2배 보너스를 받지 못했어요. 괜찮아요, 다시 도전하면 돼요!": "No 2x bonus this Sunday. That's all right — try again!",
@@ -131,5 +127,6 @@
  "복사한 뒤에는 이어서 「관리자」 목록에서 확인할 수 있어요. 퀴즈 문항은 이전 주간 그대로 시작합니다.": "After copying, check it in the Admin list. Quiz items start exactly as in the previous week.",
  "문항 수 — 새싹 트랙은 퀴즈 3문제·퍼즐 1문제, 줄기·열매 트랙은 퀴즈 5문제·퍼즐 2문제로 맞춰 주세요.": "Number of items — Sprout: 3 quiz items and 1 puzzle; Stem and Fruit: 5 quiz items and 2 puzzles.",
  "2번째 퍼즐 구절은 ① 오늘 본문의 핵심 구절 → ② 본문이 1절이면 같은 주제·같은 책의 연관 성구 → ③ 잠언 → ④ 시편 순서로 골라 주세요.": "For the second puzzle verse, choose in this order: ① the key verse of today's passage → ② if the passage is one verse, a related verse with the same theme in the same book → ③ Proverbs → ④ Psalms.",
- "언어 · Language": "Language"
+ "언어 · Language": "Language",
+ "· 담임목사님은": "· The pastor can"
 }

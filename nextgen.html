@@ -1262,6 +1262,7 @@ strong,b{font-weight:700}
     "9 · 영화(榮華化, Glorification)": "9 · Glorification",
     "Family Bible Exploration · 성현벧엘교회": "Family Bible Exploration · Sung Hyun Bethel Church",
     "MY 달란트": "My Talents",
+    "· 담임목사님은": "· The pastor can",
     "← 성현벧엘교회 앱으로": "← Back to the church app",
     "↩ 한 장 되돌리기": "↩ Undo one card",
     "↺ 이 말씀 다시 풀기": "↺ Try this verse again",
@@ -1365,6 +1366,7 @@ strong,b{font-weight:700}
     "다음에는 정답 대신 질문으로 힌트를 주면 동생이 더 스스로 하게 돼요.": "Next time, give hints as questions instead of answers, and the younger one will do more on their own.",
     "다음엔 할 수 있어요": "You can do it next time",
     "단계": " Stage",
+    "단계 · ": " · ",
     "단계 완료 · +15 달란트": " of 4 · +15 Talents",
     "닫기": "Close",
     "달란트": "Talents",
@@ -1408,6 +1410,7 @@ strong,b{font-weight:700}
     "말씀": "Verse",
     "말씀 배지 도감": "Word badge collection",
     "말씀 순서 퍼즐": "Verse Order Puzzle",
+    "말씀 순서 퍼즐 완성": "Verse Order Puzzle complete",
     "말씀 순서 퍼즐 한 번에 완성하면": "Verse Order Puzzle in one try",
     "말씀 앞에 선 나에게": "To me, before the Word",
     "말씀 퀴즈": "Bible Quiz",
@@ -1577,6 +1580,7 @@ strong,b{font-weight:700}
     "이 가정의 전화번호와 가족 확인 코드가 맞지 않아요.": "The phone number and family code do not match this family.",
     "이 기기에서 가정 화면을 나갈까요? 달란트 기록은 서버에 그대로 남아요.": "Leave the family screen on this device? Talent records stay on the server.",
     "이 달란트 교환(차감) 기록을 되돌릴까요? 차감했던 달란트가 다시 채워집니다.": "Undo this talent deduction? The deducted talents will be restored.",
+    "이 미션은": "This mission is ",
     "이 미션은 ": "This mission is ",
     "이 미션은 숙제가 아니라": "This mission is not homework but",
     "이 아이": "this child",
@@ -1681,6 +1685,7 @@ strong,b{font-weight:700}
     "짝꿍 미션": "Buddy Mission",
     "짝꿍 미션 (형제자매 + 동생 + 친구 + 부모 등)": "Buddy Mission (siblings, friends, parents, and more)",
     "짝꿍 미션 문제가 아직 없어요.": "There are no buddy mission questions yet.",
+    "짝꿍 미션 완성": "Buddy Mission Complete",
     "짝꿍 미션 완성!": "Buddy Mission complete!",
     "짝꿍 미션 협동 보너스": "Buddy Mission Teamwork Bonus",
     "짝꿍 미션 협동 보너스 (힌트 도우미)": "Buddy Mission Teamwork Bonus",
@@ -1786,6 +1791,7 @@ strong,b{font-weight:700}
     "🪙 +10 달란트": "🪙 +10 Talents",
     "🪙 +15 달란트": "🪙 +15 Talents",
     "🪙 +20 달란트": "🪙 +20 Talents",
+    "🪙 MY 달란트": "🪙 My Talents",
   };
   /* I18N-BEGIN */
   /* I18N-END */
@@ -1842,9 +1848,10 @@ strong,b{font-weight:700}
      – 태그·클래스·속성 모양은 그대로 두므로 화면 배치는 바뀌지 않습니다. */
   function trSeg(txt) {
     if (!/[\uac00-\ud7a3]/.test(txt)) return txt;
-    var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(txt);
-    if (!m) return txt;
-    return m[1] + T(m[2]) + m[3];
+    var lead = '', t = txt;
+    // 앞 리터럴이 태그 중간에서 끊겨 '>' 만 남은 경우가 있어, 그 한 글자는 그대로 두고 번역합니다.
+    if (t.charAt(0) === '>') { lead = '>'; t = t.slice(1); }
+    return lead + T(t);
   }
   function trTag(tag) {
     if (!/[\uac00-\ud7a3]/.test(tag)) return tag;
@@ -3354,7 +3361,7 @@ strong,b{font-weight:700}
           : (solo ? soloStepText(s, i) : { t: s.t, s: s.s });
         return '<button class="step' + (on ? ' on' : '') + '" data-step="' + i + '">' +
           badge(art.c, art.ic, 38) +
-          '<span class="st"><b>' + (i + 1) + H('단계 · ') + esc(txt.t) + '</b><span>' + esc(txt.s) + '</span></span>' +
+          '<span class="st"><b>' + (LANG === 'en' ? 'Step ' + (i + 1) + ' · ' : (i + 1) + H('단계 · ')) + esc(txt.t) + '</b><span>' + esc(txt.s) + '</span></span>' +
           '<span class="box" style="margin-left:auto">' + (on ? '✓' : '') + '</span></button>';
       }).join('') +
       '</div></div>' +
@@ -4128,7 +4135,8 @@ strong,b{font-weight:700}
 
   function loadVisits() {
     try {
-      fetch(API + '/load', { credentials: 'same-origin' })
+      var nolog = /[?&]nolog=1/.test(location.search) ? '&nolog=1' : '';
+      fetch(API + '/load?lang=' + LANG + nolog, { credentials: 'same-origin' })
         .then(function (r) { return r.json(); })
         .then(function (j) { if (j && j.ok) { S.visits = j.data; renderVisits(); } })
         .catch(function () {});
