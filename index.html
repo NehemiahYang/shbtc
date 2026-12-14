@@ -122,6 +122,49 @@ svg{display:block}
 @keyframes fill{from{width:4%}to{width:100%}}
 .splash-foot p{font-size:.86rem;color:var(--ink-soft);font-weight:600}
 .splash-foot .ver{font-size:.7rem;color:var(--ink-faint)}
+/* 버전 · 업데이트 내역 버튼 (손가락으로 누르기 편한 알약 모양) */
+.ver-btn{display:inline-flex;align-items:center;gap:.34rem;min-height:2.1rem;
+  background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:.34rem .82rem;
+  font-size:.72rem;font-weight:700;letter-spacing:-.01em;color:var(--ink-soft);line-height:1;
+  box-shadow:var(--shadow-sm);-webkit-tap-highlight-color:transparent;
+  transition:border-color .15s ease,color .15s ease,transform .12s ease,background .15s ease}
+.ver-btn:hover,.ver-btn:focus-visible{border-color:var(--olive-line);color:var(--olive-deep);background:var(--olive-soft);text-decoration:none}
+.ver-btn:active{transform:scale(.97)}
+.ver-btn .chev{display:block;font-size:.58rem;line-height:1;color:var(--olive);transform:translateY(-1px)}
+.ver-btn .sep{display:block;width:1px;height:.72rem;background:var(--line);margin:0 .12rem}
+.ver-btn .hint{color:var(--olive-deep);font-weight:800}
+
+/* ---------- 업데이트 내역 (changelog) ---------- */
+.clog-scrim{position:fixed;inset:0;z-index:65;background:rgba(20,26,22,.46);animation:fadein .18s ease}
+.clog{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:66;
+  width:100%;max-width:var(--shell);max-height:84vh;display:flex;flex-direction:column;
+  background:var(--paper);border-radius:1.4rem 1.4rem 0 0;box-shadow:0 -14px 38px rgba(20,26,22,.24);
+  animation:clogup .24s cubic-bezier(.2,.8,.3,1)}
+@keyframes clogup{from{transform:translate(-50%,16px);opacity:.55}to{transform:translate(-50%,0);opacity:1}}
+.clog .grip{width:2.6rem;height:.28rem;border-radius:999px;background:var(--line);margin:.7rem auto .1rem;flex:none}
+.clog-head{display:flex;align-items:flex-start;gap:.6rem;padding:.55rem 1.1rem .8rem;border-bottom:1px solid var(--line-soft);flex:none}
+.clog-head h3{font-size:1.06rem;font-weight:800;letter-spacing:-.01em}
+.clog-head .sub{font-size:.74rem;color:var(--ink-faint);font-weight:700;margin-top:.18rem}
+.clog-head .x{margin-left:auto;flex:none;width:2rem;height:2rem;border-radius:50%;background:var(--cream);
+  border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-soft)}
+.clog-head .x:active{transform:scale(.95)}
+.clog-list{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:.9rem 1.1rem .5rem;display:flex;flex-direction:column;gap:.7rem}
+.clog-item{background:var(--cream);border:1px solid var(--line);border-radius:1rem;padding:.85rem .92rem}
+.clog-item.latest{background:var(--olive-soft);border-color:var(--olive-line)}
+.clog-top{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.clog-ver{font-size:.88rem;font-weight:800;color:var(--olive-deep);letter-spacing:.01em}
+.clog-item.latest .clog-ver{color:var(--olive-deep)}
+.clog-date{font-size:.72rem;color:var(--ink-faint);font-weight:700}
+.clog-badge{margin-left:auto;font-size:.64rem;font-weight:800;color:var(--paper);background:var(--olive);
+  border-radius:999px;padding:.2rem .52rem;line-height:1.1;letter-spacing:-.01em}
+.clog-item .ttl{font-size:.93rem;font-weight:800;margin-top:.5rem;letter-spacing:-.01em;word-break:keep-all}
+.clog-item ul{margin:.55rem 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.36rem}
+.clog-item li{position:relative;padding-left:.86rem;font-size:.83rem;line-height:1.56;color:var(--ink-soft);word-break:keep-all}
+.clog-item li::before{content:"";position:absolute;left:.12rem;top:.52rem;width:.28rem;height:.28rem;border-radius:50%;background:var(--gold)}
+.clog-item.latest li::before{background:var(--olive)}
+.clog-foot{padding:.7rem 1.1rem calc(env(safe-area-inset-bottom) + .85rem);border-top:1px solid var(--line-soft);flex:none}
+.clog-foot .btn{width:100%}
+.clog-note{font-size:.7rem;color:var(--ink-faint);text-align:center;margin-top:.55rem;font-weight:600}
 
 /* ---------- auth ---------- */
 #auth{padding:calc(env(safe-area-inset-top) + 1.4rem) 0 2.4rem;min-height:100dvh}
@@ -732,9 +775,18 @@ html[lang="en"] .sermon-note,html[lang="en"] .sermon-intro,html[lang="en"] .serm
   <div class="splash-foot">
     <div class="bar"><i></i></div>
     <p id="splash-countdown">10초 뒤 새벽 말씀 배달로 이동합니다</p>
-    <span class="ver" id="splash-ver">ver 1.0.0 · 성현벧엘교회</span>
+    <button type="button" class="ver-btn" id="splash-ver" aria-label="업데이트 내역 보기">
+      <span>ver 1.4.0 · 성현벧엘교회</span>
+      <span class="sep" aria-hidden="true"></span>
+      <span class="hint">업데이트 내역</span>
+      <span class="chev" aria-hidden="true">▾</span>
+    </button>
   </div>
 </div>
+
+<!-- ============ 업데이트 내역 (changelog) ============ -->
+<div class="clog-scrim" id="clog-scrim" hidden></div>
+<div class="clog" id="clog" role="dialog" aria-modal="true" aria-labelledby="clog-title" hidden></div>
 
 <!-- ============ auth ============ -->
 <div id="auth" hidden>
@@ -1003,7 +1055,14 @@ const I18N = {
   '새벽 말씀 배달': 'Dawn Word',
   '주보': 'Bulletin',
   '{0}초 뒤 새벽 말씀 배달로 이동합니다': 'Opening Dawn Word in {0}s',
-  'ver 1.0.0 · 성현벧엘교회': 'ver 1.0.0 · Sung Hyun Bethel Church',
+  'ver 1.4.0 · 성현벧엘교회': 'ver 1.4.0 · Sung Hyun Bethel Church',
+  '업데이트 내역': 'Update history',
+  '업데이트 내역 보기': 'View update history',
+  '최신': 'Latest',
+  '성현벧엘교회 앱 · ver 1.4.0': 'Sung Hyun Bethel Church app · ver 1.4.0',
+  '현재 버전 v1.4.0': 'Current version v1.4.0',
+  '업데이트 내역을 확인하는 동안 자동 이동이 잠시 멈춥니다': 'Auto move is paused while you read the update history',
+  '새벽 말씀 배달 · 주보 · 가족성경탐험 중에서 선택해 주세요': 'Choose from Dawn Word, Bulletin or Family Bible Adventure above',
   '성현벧엘교회 위치 지도': 'Map of Sung Hyun Bethel Church',
   '네이버지도에서 열기': 'Open in Naver Map',
   'Google 지도에서 열기': 'Open in Google Maps',
@@ -1423,7 +1482,7 @@ const I18N = {
   '게시판 글쓰기': 'Board post',
   '앱 초대': 'Invite a friend',
   '비밀번호 변경': 'Change password',
-  '성현벧엘교회 앱 v1.0.0': 'Sung Hyun Bethel Church app v1.0.0',
+  '성현벧엘교회 앱 v1.4.0': 'Sung Hyun Bethel Church app v1.4.0',
   '이 기기에서 로그아웃할까요?': 'Sign out on this device?',
   '로그아웃되었습니다': 'Signed out',
   '지금 비밀번호': 'Current password',
@@ -1453,7 +1512,7 @@ const I18N = {
   '교인 로그인': 'Member sign in',
   '로그인 · 회원가입': 'Sign in · Sign up',
   '로그인하시면 교인 게시판 열람·글쓰기와 달란트 적립을 이용하실 수 있습니다.': 'Sign in to read and write in Fellowship and to collect Talents.',
-  '성현벧엘교회 앱 v1.0.0 · 서울 관악구 구암5길 6': 'Sung Hyun Bethel Church app v1.0.0 · 6 Guam 5-gil, Gwanak-gu, Seoul',
+  '성현벧엘교회 앱 v1.4.0 · 서울 관악구 구암5길 6': 'Sung Hyun Bethel Church app v1.4.0 · 6 Guam 5-gil, Gwanak-gu, Seoul',
   '앱 공유 · 초대': 'Share · invite',
   '친구 · 교인에게 앱 초대하기': 'Invite a friend or member',
   '초대 문구를 복사해 카카오톡·문자로 보냅니다 · +5 달란트': 'Copies an invite message to send by KakaoTalk or text · +5 Talents',
@@ -1806,6 +1865,127 @@ function openSheet(opts){
 }
 document.getElementById('scrim').addEventListener('click', closeSheet);
 
+/* ---------- 업데이트 내역 (changelog) ---------- */
+const APP_VERSION = '1.4.0';
+const CHANGELOG = [
+  {
+    ver:'v1.4.0', date:'2026.12.14', latest:true,
+    ko:{ title:'시작 허브 & 개인화 기능 강화', items:[
+      '시작 화면에 3개 바로가기 버튼(새벽 말씀 배달 · 주보 · 가족성경탐험) 및 10초 자동 이동 추가',
+      '오늘 본문 장절 클릭 시 \u2018갓피아 성경\u2019 읽기 페이지 연결 및 안내 문구 강조',
+      '와닿는 말씀 저장(모아보기) 및 기도요청 공개/비공개(담임목사·본인 전용) 선택',
+      '하단 5번째 탭 \u2018가족성경탐험\u2019 추가 및 업데이트 내역 보기',
+    ]},
+    en:{ title:'Start hub & personal touches', items:[
+      'Three shortcut buttons on the start screen (Dawn Word · Bulletin · Family Bible Adventure) with a 10-second auto move',
+      'Tapping today\u2019s verse reference opens the Godpia Bible reading page, with a clearer guide',
+      'Save the verses that speak to you (Saved words), and choose public or private prayer requests (pastor and author only)',
+      'A fifth tab, Family Bible Adventure, plus this update history',
+    ]},
+  },
+  {
+    ver:'v1.3.0', date:'2026.12.14',
+    ko:{ title:'다음세대 「말씀 탐험대」(/nextgen) 오픈', items:[
+      '아기 양과 탐험대 2D 마스코트 캐릭터 & 가족 계정(부모 전화번호 인증) 도입',
+      '유치부~고등부 통합 3코스 주일 게임 및 가족 함께하는 주중 성경 미션',
+      '주일 기준 주간 오픈 규칙(최근 3주 탭 · 미래 주간 잠금) 및 담임목사 달란트 차감 관리',
+    ]},
+    en:{ title:'Next generation: Word Explorers (/nextgen) opens', items:[
+      '2D mascots \u2014 a little lamb and the explorer team \u2014 and family accounts verified with a parent\u2019s phone number',
+      'A Sunday game with three courses from preschool to high school, and weekday Bible missions for the family',
+      'Sunday-based weekly opening rules (the last three weeks open, future weeks locked) and pastor-managed Talent deductions',
+    ]},
+  },
+  {
+    ver:'v1.2.0', date:'2026.12.12',
+    ko:{ title:'주보 웹진(/jubo) & 주일 예배 준비', items:[
+      '스마트처치 온라인 주보 자동 연동 및 2쪽 주보 웹진 뷰어(/jubo, \u2018(주일)\u2019 표기)',
+      '토요일·주일 전용 「주일 예배 준비」 화면(월~금 말씀 다시보기 · 주일 준비 기도문)',
+      '네이버·구글 검색 노출(SEO) 및 날짜별 말씀 주소(/sermon/날짜)',
+    ]},
+    en:{ title:'Bulletin webzine (/jubo) & Sunday worship prep', items:[
+      'Automatic sync with the Smart Church online bulletin and a two-page webzine viewer (/jubo, with \u201c(Sunday)\u201d labels)',
+      'A Sunday worship prep screen for Saturday and Sunday (weekday messages to revisit · a prayer for Sunday)',
+      'Naver and Google search visibility (SEO) and a dated address for each message (/sermon/date)',
+    ]},
+  },
+  {
+    ver:'v1.1.0', date:'2026.12.11',
+    ko:{ title:'한/영(KO/EN) 전환 & 방문 통계', items:[
+      '상단 KO/EN 전환 및 말씀·댓글·게시글 자동 영어 번역',
+      '상단 Today 순 방문자 집계 및 담임목사 전용 방문 통계 화면',
+      '3:4 새벽 말씀 카드 5줄 의미 단위 줄바꿈 및 댓글 바로가기 개선',
+    ]},
+    en:{ title:'Korean/English (KO/EN) switch & visit stats', items:[
+      'KO/EN switch in the header and automatic English translation of messages, comments and posts',
+      'A \u201cToday\u201d unique-visitor count and a visit statistics screen for the pastor',
+      '3:4 dawn message cards wrapped in five meaningful lines, with a quicker way to the comments',
+    ]},
+  },
+  {
+    ver:'v1.0.0', date:'2026.12.10',
+    ko:{ title:'성현벧엘교회 웹앱 첫 시작', items:[
+      '매일 새벽 말씀 배달 · 찬송가 오디오 플레이어 · 3:4 묵상 카드',
+      '교인 게시판 · 기도요청 · 달란트 적립 및 담임목사 관리 기능',
+    ]},
+    en:{ title:'The Sung Hyun Bethel Church web app begins', items:[
+      'A daily dawn message · hymn audio player · 3:4 reflection cards',
+      'Fellowship board · prayer requests · Talent rewards and pastor tools',
+    ]},
+  },
+];
+
+let clogOnClose = null;
+function isChangelogOpen(){ const el = document.getElementById('clog'); return !!el && !el.hidden; }
+function renderChangelog(){
+  const box = document.getElementById('clog');
+  box.textContent = '';
+  box.append(h('div', { class:'grip' }));
+
+  const head = h('div', { class:'clog-head' });
+  head.append(h('div', {},
+    h('h3', { id:'clog-title', text:'업데이트 내역' }),
+    h('div', { class:'sub', text:'성현벧엘교회 앱 · ver ' + APP_VERSION })));
+  head.append(h('button', { class:'x', type:'button', 'aria-label':'닫기', on:{ click: closeChangelog } }, icon('close', 17)));
+  box.append(head);
+
+  const list = h('div', { class:'clog-list' });
+  CHANGELOG.forEach((v) => {
+    const text = (LANG === 'en' ? v.en : v.ko) || v.ko;
+    const item = h('div', { class:'clog-item' + (v.latest ? ' latest' : '') });
+    const top = h('div', { class:'clog-top' });
+    top.append(h('span', { class:'clog-ver', text: v.ver }), h('span', { class:'clog-date', text: v.date }));
+    if (v.latest) top.append(h('span', { class:'clog-badge', text:'최신' }));
+    item.append(top, h('div', { class:'ttl', text: text.title }));
+    const ul = h('ul');
+    text.items.forEach((line) => ul.append(h('li', { text: line })));
+    item.append(ul);
+    list.append(item);
+  });
+  box.append(list);
+
+  const foot = h('div', { class:'clog-foot' });
+  foot.append(h('button', { class:'btn primary', type:'button', on:{ click: closeChangelog } }, '확인'));
+  foot.append(h('p', { class:'clog-note', text:'현재 버전 v' + APP_VERSION }));
+  box.append(foot);
+}
+function openChangelog(opts){
+  closeSheet();
+  clogOnClose = (opts && typeof opts.onClose === 'function') ? opts.onClose : null;
+  renderChangelog();
+  document.getElementById('clog-scrim').hidden = false;
+  document.getElementById('clog').hidden = false;
+}
+function closeChangelog(){
+  if (!isChangelogOpen()) return;
+  document.getElementById('clog-scrim').hidden = true;
+  document.getElementById('clog').hidden = true;
+  const cb = clogOnClose; clogOnClose = null;
+  if (cb) cb();
+}
+document.getElementById('clog-scrim').addEventListener('click', closeChangelog);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeChangelog(); });
+
 /* ---------- screens ---------- */
 const screenStack = [];
 function openScreen(build){
@@ -1890,6 +2070,7 @@ async function boot(){
 
   const started = Date.now();
   let splashDone = false;
+  let splashHeld = false;
   let appReady = false;
   let splashSec = 10;
   const cdEl = document.getElementById('splash-countdown');
@@ -1897,7 +2078,7 @@ async function boot(){
   setCd(splashSec);
 
   const tryFinish = () => {
-    if (splashDone || !appReady) return;
+    if (splashDone || !appReady || splashHeld) return;
     splashDone = true;
     clearInterval(cdTimer);
     clearTimeout(autoTimer);
@@ -1913,11 +2094,29 @@ async function boot(){
   const dawnBtn = document.getElementById('splash-go-dawn');
   if (dawnBtn){
     dawnBtn.addEventListener('click', () => {
+      splashHeld = false;
       if (appReady) tryFinish();
       else {
         if (cdEl) cdEl.textContent = T('말씀을 준비하고 있습니다');
         const waitReady = setInterval(() => { if (appReady){ clearInterval(waitReady); tryFinish(); } }, 80);
       }
+    });
+  }
+
+  // 버전 버튼 — 누르면 10초 자동 이동을 멈추고 업데이트 내역을 보여 줍니다.
+  const verBtn = document.getElementById('splash-ver');
+  if (verBtn){
+    verBtn.addEventListener('click', () => {
+      splashHeld = true;
+      clearInterval(cdTimer);
+      clearTimeout(autoTimer);
+      const bar = document.querySelector('.splash-foot .bar');
+      if (bar) bar.hidden = true;
+      if (cdEl) cdEl.textContent = T('업데이트 내역을 확인하는 동안 자동 이동이 잠시 멈춥니다');
+      openChangelog({ onClose: () => {
+        if (splashDone) return;
+        if (cdEl) cdEl.textContent = T('새벽 말씀 배달 · 주보 · 가족성경탐험 중에서 선택해 주세요');
+      }});
     });
   }
 
@@ -4957,7 +5156,7 @@ function renderTalents(){
   acc.append(h('button', { class:'list-row danger', type:'button', on:{ click: confirmLogout } },
     icon('logout', 20), h('span', { class:'grow', text:'로그아웃' }), icon('chevron', 16)));
   pane.append(acc);
-  pane.append(h('p', { text:'성현벧엘교회 앱 v1.0.0', style:'text-align:center;color:var(--ink-faint);font-size:.76rem;margin:1.4rem 0 0' }));
+  pane.append(h('p', { text:'성현벧엘교회 앱 v1.4.0', style:'text-align:center;color:var(--ink-faint);font-size:.76rem;margin:1.4rem 0 0' }));
   pane.append(h('div', { style:'height:1.4rem' }));
 }
 
@@ -5532,7 +5731,10 @@ function openSettings(){
         h('button', { class:'btn ghost', type:'button', on:{ click: () => { closeScreen(node); openAuth('signup'); } } }, '회원가입'),
       );
       body.append(lc);
-      body.append(h('p', { text:'성현벧엘교회 앱 v1.0.0 · 서울 관악구 구암5길 6', style:'text-align:center;color:var(--ink-faint);font-size:.76rem;margin:1.6rem 0 0' }));
+      body.append(h('button', { class:'list-row', type:'button', style:'margin-top:1rem', on:{ click: () => openChangelog() } },
+        icon('spark', 20), h('span', { class:'grow', text:'업데이트 내역' }),
+        h('span', { text:'ver 1.4.0', style:'font-size:.76rem;color:var(--ink-faint);font-weight:700' }), icon('chevron', 16)));
+      body.append(h('p', { text:'성현벧엘교회 앱 v1.4.0 · 서울 관악구 구암5길 6', style:'text-align:center;color:var(--ink-faint);font-size:.76rem;margin:1.6rem 0 0' }));
       node.append(body);
       return;
     }
@@ -5577,12 +5779,15 @@ function openSettings(){
 
     // 계정
     body.append(h('div', { class:'section-title' }, h('h2', { text:'계정' })));
-    body.append(h('button', { class:'list-row', type:'button', on:{ click: () => { closeScreen(node); openChangePassword(); } } },
+    body.append(h('button', { class:'list-row', type:'button', on:{ click: () => openChangelog() } },
+      icon('spark', 20), h('span', { class:'grow', text:'업데이트 내역' }),
+      h('span', { text:'ver 1.4.0', style:'font-size:.76rem;color:var(--ink-faint);font-weight:700' }), icon('chevron', 16)));
+    body.append(h('button', { class:'list-row', type:'button', style:'margin-top:.5rem', on:{ click: () => { closeScreen(node); openChangePassword(); } } },
       icon('lock', 20), h('span', { class:'grow', text:'비밀번호 변경' }), icon('chevron', 16)));
     body.append(h('button', { class:'list-row danger', type:'button', style:'margin-top:.5rem', on:{ click: () => { closeScreen(node); confirmLogout(); } } },
       icon('logout', 20), h('span', { class:'grow', text:'로그아웃' }), icon('chevron', 16)));
 
-    body.append(h('p', { text:'성현벧엘교회 앱 v1.0.0 · 서울 관악구 구암5길 6', style:'text-align:center;color:var(--ink-faint);font-size:.76rem;margin:1.6rem 0 0' }));
+    body.append(h('p', { text:'성현벧엘교회 앱 v1.4.0 · 서울 관악구 구암5길 6', style:'text-align:center;color:var(--ink-faint);font-size:.76rem;margin:1.6rem 0 0' }));
     node.append(body);
   });
 }
