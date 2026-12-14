@@ -2661,7 +2661,10 @@ html[lang="en"] .chip-pick button{line-height:1.35}
 
       '<p class="small muted" style="text-align:center;margin-top:22px;line-height:1.8">' +
       H('성현벧엘교회 · 2026~2028 3개년 목회 계획 「구원의 길을 함께 걷다」 연동<br>') +
-      H('유치부부터 고등학생까지, 분반 없이 한 자리에 모여 함께 하는 주일학교 성경공부</p>');
+      H('유치부부터 고등학생까지, 분반 없이 한 자리에 모여 함께 하는 주일학교 성경공부') +
+      // 영어 화면에는 영어 성경(ESV) 저작권 안내를 함께 적습니다.
+      (LANG === 'en' ? '<br><span style="font-size:.66rem;opacity:.8">Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), copyright © 2001 by Crossway. Used by permission. All rights reserved.</span>' : '') +
+      '</p>';
 
     $('#btnRead').addEventListener('click', function () {
       speak((w.verses || []).map(function (v) { return v.n + H('절 ') + v.t; }).join(' '));
