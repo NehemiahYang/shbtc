@@ -128,5 +128,8 @@
  "문항 수 — 새싹 트랙은 퀴즈 3문제·퍼즐 1문제, 줄기·열매 트랙은 퀴즈 5문제·퍼즐 2문제로 맞춰 주세요.": "Number of items — Sprout: 3 quiz items and 1 puzzle; Stem and Fruit: 5 quiz items and 2 puzzles.",
  "2번째 퍼즐 구절은 ① 오늘 본문의 핵심 구절 → ② 본문이 1절이면 같은 주제·같은 책의 연관 성구 → ③ 잠언 → ④ 시편 순서로 골라 주세요.": "For the second puzzle verse, choose in this order: ① the key verse of today's passage → ② if the passage is one verse, a related verse with the same theme in the same book → ③ Proverbs → ④ Psalms.",
  "언어 · Language": "Language",
- "· 담임목사님은": "· The pastor can"
+ "· 담임목사님은": "· The pastor can",
+ "· 0~9세": "(Ages 0-9)",
+ "· 10~12세": "(Ages 10-12)",
+ "· 12세 이상": "(Ages 12+)"
 }

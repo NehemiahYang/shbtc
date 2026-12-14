@@ -748,6 +748,9 @@ strong,b{font-weight:700}
   padding:10px 6px;font-size:.8rem;font-weight:700;color:var(--ink-soft);
 }
 .chip-pick button[aria-pressed="true"]{background:var(--olive-soft);border-color:var(--olive-line);color:var(--olive-deep)}
+/* 영어 화면: 트랙 버튼을 정확히 두 줄로 — 'Sprout Track' / '(Ages 0-9)'. 한국어 화면은 그대로 한 줄입니다. */
+html[lang="en"] .chip-pick .tr-age{display:block;font-size:.7rem;font-weight:700;opacity:.82;margin-top:1px;letter-spacing:0}
+html[lang="en"] .chip-pick button{line-height:1.35}
 @media (max-width:430px){
   /* 좁은 화면: 트랙 칩을 한 줄씩 (새싹·줄기·열매 트랙 이름이 잘리지 않게) */
   .chip-pick button{flex:1 1 100%;min-width:0;text-align:left;padding:11px 12px}
@@ -926,9 +929,9 @@ strong,b{font-weight:700}
         <div class="field">
           <label id="lTrack">내 나이에 맞는 트랙</label>
           <div class="chip-pick" id="trackPick">
-            <button type="button" data-tr="1" aria-pressed="false">🌱 새싹 트랙 · 0~9세</button>
-            <button type="button" data-tr="2" aria-pressed="true">🌿 줄기 트랙 · 10~12세</button>
-            <button type="button" data-tr="3" aria-pressed="false">🌾 열매 트랙 · 12세 이상</button>
+            <button type="button" data-tr="1" aria-pressed="false"><span class="tr-name">🌱 새싹 트랙</span><span class="tr-age"> · 0~9세</span></button>
+            <button type="button" data-tr="2" aria-pressed="true"><span class="tr-name">🌿 줄기 트랙</span><span class="tr-age"> · 10~12세</span></button>
+            <button type="button" data-tr="3" aria-pressed="false"><span class="tr-name">🌾 열매 트랙</span><span class="tr-age"> · 12세 이상</span></button>
           </div>
         </div>
         <div class="form-msg" id="startMsg"></div>
@@ -1262,6 +1265,9 @@ strong,b{font-weight:700}
     "9 · 영화(榮華化, Glorification)": "9 · Glorification",
     "Family Bible Exploration · 성현벧엘교회": "Family Bible Exploration · Sung Hyun Bethel Church",
     "MY 달란트": "My Talents",
+    "· 0~9세": "(Ages 0-9)",
+    "· 10~12세": "(Ages 10-12)",
+    "· 12세 이상": "(Ages 12+)",
     "· 담임목사님은": "· The pastor can",
     "← 성현벧엘교회 앱으로": "← Back to the church app",
     "↩ 한 장 되돌리기": "↩ Undo one card",
