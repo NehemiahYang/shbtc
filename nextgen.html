@@ -1704,6 +1704,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "차감할 달란트": "Talents to deduct",
     "차감할 달란트는 1개 이상이어야 해요.": "Talents to deduct must be at least 1.",
     "차감할 달란트를 1개 이상 적어 주세요.": "Please enter at least 1 talent to deduct.",
+    "참여 방식": "Participation mode",
     "처음 오셨나요? 그대로 적으면 새 가정이 만들어져요.": "First time here? Just fill this in and a new family is created.",
     "첫 번째 금관의 주인공이 되어 보세요! 🌟": "Be the first to wear the gold crown! 🌟",
     "초기화": "Reset",
@@ -1761,6 +1762,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "혼자 참여해도 기록은 그대로 쌓여요.": "Your record still builds up even when you join solo.",
     "혼자서 말씀 앞에 서는 시간": "time to stand before the Word alone",
     "혼자서도 말씀 탐험을 시작해요": "Start Solo Quest",
+    "화면 이동": "Screen navigation",
     "화면에 본문을 띄우고 다 같이 소리 내어 읽어요. 새싹은": "Show the passage on screen and read it aloud together. Sprouts listen to",
     "확인": "OK",
     "확인 코드 4자리": "4-digit code",
@@ -3920,7 +3922,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       })() +
       '</div>' +
 
-      H('<div class="admin-card"><div class="card-h"><h2 style="font-size:1.02rem">가정 · 아이별 현황</h2><span class="right">') + d.child_count + (LANG === 'en' ? ' children' : '명') + '</span></div>' +
+      H('<div class="admin-card"><div class="card-h"><h2 style="font-size:1.02rem">가정 · 아이별 현황</h2><span class="right">') + d.child_count + (LANG === 'en' ? (d.child_count === 1 ? ' child' : ' children') : '명') + '</span></div>' +
       (d.family_count ? '<div style="overflow-x:auto"><table class="admin-tbl" style="margin-top:8px">' +
         H('<thead><tr><th>아이</th><th>트랙</th><th class="n" style="text-align:right">달란트</th><th class="n" style="text-align:right">코스</th><th class="n" style="text-align:right">스탬프</th><th></th></tr></thead>') +
         '<tbody>' + rows + '</tbody></table></div>'
