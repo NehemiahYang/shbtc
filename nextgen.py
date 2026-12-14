@@ -1160,6 +1160,43 @@ def make_blueprint(helpers):
         con.commit()
         return jsonify(ok=True, balance=_balance(con, row["child_id"]), message="교환 기록을 되돌렸어요.")
 
+    @bp.post("/api/nextgen/admin/child/delete")
+    def ng_admin_child_delete():
+        """아이 한 명을 지웁니다 (담임목사만). 잘못 만든 계정이나 시험용 가정을 정리할 때 씁니다."""
+        con = get_db()
+        _ensure(con)
+        u, err = _need_admin(con)
+        if err:
+            return err
+        d = body_json()
+        try:
+            child_id = int(d.get("child_id"))
+        except Exception:
+            return jsonify(ok=False, code="bad_input", message="지울 아이를 골라 주세요."), 400
+        child = con.execute("SELECT * FROM nextgen_children WHERE id=?", (child_id,)).fetchone()
+        if not child:
+            return jsonify(ok=False, code="no_child", message="아이를 찾지 못했어요."), 404
+        fam_id = child["family_id"]
+        for table in ("nextgen_talents", "nextgen_quiz_answers", "nextgen_course_done", "nextgen_missions"):
+            con.execute("DELETE FROM %s WHERE child_id=?" % table, (child_id,))
+        con.execute("DELETE FROM nextgen_sessions WHERE child_id=?", (child_id,))
+        con.execute("DELETE FROM nextgen_children WHERE id=?", (child_id,))
+        left = con.execute(
+            "SELECT COUNT(*) c FROM nextgen_children WHERE family_id=?", (fam_id,)
+        ).fetchone()["c"]
+        if not left:
+            con.execute("DELETE FROM nextgen_sessions WHERE family_id=?", (fam_id,))
+            con.execute("DELETE FROM nextgen_families WHERE id=?", (fam_id,))
+        con.commit()
+        return jsonify(
+            ok=True,
+            family_removed=not bool(left),
+            message="%s 어린이 기록을 지웠어요.%s" % (
+                child["name"],
+                " 남은 아이가 없어 가정도 함께 정리했습니다." if not left else "",
+            ),
+        )
+
     @bp.post("/api/nextgen/admin/lesson")
     def ng_admin_lesson():
         """새 주간 본문을 더하거나 기존 주간을 고칩니다 (담임목사만)."""
