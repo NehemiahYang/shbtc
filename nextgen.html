@@ -1411,6 +1411,7 @@ strong,b{font-weight:700}
     "말씀 배지 도감": "Word badge collection",
     "말씀 순서 퍼즐": "Verse Order Puzzle",
     "말씀 순서 퍼즐 완성": "Verse Order Puzzle complete",
+    "말씀 순서 퍼즐 한 번에 완성 (2배)": "Verse Order Puzzle in one try (2x)",
     "말씀 순서 퍼즐 한 번에 완성하면": "Verse Order Puzzle in one try",
     "말씀 앞에 선 나에게": "To me, before the Word",
     "말씀 퀴즈": "Bible Quiz",
@@ -1418,6 +1419,7 @@ strong,b{font-weight:700}
     "말씀 퀴즈 정답": "Bible quiz correct answer",
     "말씀 퀴즈 정답 1문제": "One Bible quiz answer right",
     "말씀 퀴즈 한 번에 다 맞히면": "All quiz answers right first try",
+    "말씀 퀴즈 한 번에 다 맞힘 (2배)": "Perfect quiz (2x)",
     "말씀 퀴즈는 새싹 3문제·줄기 5문제·열매 5문제, 말씀 순서 퍼즐은 새싹 1문제·줄기 2문제·열매 2문제예요. 2번째 퍼즐은 본문 핵심 구절 → 연관 성구 → 잠언 → 시편 순서로 골라요.": "The Bible Quiz has 3 items for Sprout, 5 for Stem and 5 for Fruit; the Verse Order Puzzle has 1 for Sprout, 2 for Stem and 2 for Fruit. The second puzzle follows: key verse → related verse → Proverbs → Psalms.",
     "말씀 한 절 따라 읽기": "Read One Verse",
     "말씀을 완성했어요!": "You finished the verse!",
@@ -1554,6 +1556,7 @@ strong,b{font-weight:700}
     "오늘 읽은 말씀에서 마음에 남은 것 한 줄을 적어 보세요.": "Write one line that stayed with you from today's passage.",
     "오늘의": "Today",
     "오늘의 퀴즈 완주!": "Today's quiz complete!",
+    "오늘의 탐험 완주 스탬프": "Completion stamp",
     "오늘의 탐험 완주 스탬프 1개": "One completion stamp",
     "오늘의 탐험 완주! 스탬프를 받았어요.": "Today's quest complete! You received a stamp.",
     "와": " and ",
@@ -1859,6 +1862,12 @@ strong,b{font-weight:700}
       return name + '="' + T(val) + '"';
     });
   }
+  /* 태그 중간에서 끊긴 조각('… style="x">글자')도 속성과 글자를 나눠 번역합니다. */
+  function trChunk(p) {
+    var i = p.lastIndexOf('>');
+    if (i >= 0) return trTag(p.slice(0, i + 1)) + trSeg(p.slice(i + 1));
+    return trSeg(trTag(p));
+  }
   function H(html) {
     if (LANG !== 'en' || html === null || html === undefined) return html;
     var s = String(html);
@@ -1868,7 +1877,7 @@ strong,b{font-weight:700}
     for (i = 0; i < parts.length; i++) {
       p = parts[i];
       if (!p) continue;
-      out += (p.charAt(0) === '<') ? trTag(p) : trSeg(trTag(p));
+      out += (p.charAt(0) === '<') ? trTag(p) : trChunk(p);
     }
     return out;
   }
@@ -3880,7 +3889,7 @@ strong,b{font-weight:700}
       '</div>' +
 
       H('<div class="admin-card"><div class="card-h"><h2 style="font-size:1.02rem">오늘 방문자</h2>') +
-      '<span class="right">Today ' + num((d.visitors && d.visitors.today) || 0) + H('명</span></div>') +
+      '<span class="right">Today ' + num((d.visitors && d.visitors.today) || 0) + (LANG === 'en' ? ' people' : '명') + '</span></div>' +
       '<div class="adm-num" style="margin-top:12px">' +
       '<div><b>' + num((d.visitors && d.visitors.today) || 0) + H('</b><span>오늘</span></div>') +
       '<div><b>' + num((d.visitors && d.visitors.month) || 0) + H('</b><span>이번 달</span></div>') +
@@ -3892,7 +3901,7 @@ strong,b{font-weight:700}
         var max = Math.max.apply(null, ds.map(function (x) { return x.visitors; }).concat([1]));
         return '<div class="visit-bars">' + ds.map(function (x, i) {
           var h = Math.max(6, Math.round(x.visitors / max * 46));
-          return '<i class="' + (i === ds.length - 1 ? 'today' : '') + '" style="height:' + h + 'px" title="' + esc(x.date) + ' · ' + x.visitors + H('명"></i>');
+          return '<i class="' + (i === ds.length - 1 ? 'today' : '') + '" style="height:' + h + 'px" title="' + esc(x.date) + ' · ' + x.visitors + (LANG === 'en' ? '' : '명') + '"></i>';
         }).join('') + '</div>' +
         '<div class="visit-days">' + ds.map(function (x) {
           return '<span>' + esc(x.date.slice(5).replace('-', '/')) + '</span>';
@@ -3901,7 +3910,7 @@ strong,b{font-weight:700}
       })() +
       '</div>' +
 
-      H('<div class="admin-card"><div class="card-h"><h2 style="font-size:1.02rem">가정 · 아이별 현황</h2><span class="right">') + d.child_count + H('명</span></div>') +
+      H('<div class="admin-card"><div class="card-h"><h2 style="font-size:1.02rem">가정 · 아이별 현황</h2><span class="right">') + d.child_count + (LANG === 'en' ? ' children' : '명') + '</span></div>' +
       (d.family_count ? '<div style="overflow-x:auto"><table class="admin-tbl" style="margin-top:8px">' +
         H('<thead><tr><th>아이</th><th>트랙</th><th class="n" style="text-align:right">달란트</th><th class="n" style="text-align:right">코스</th><th class="n" style="text-align:right">스탬프</th><th></th></tr></thead>') +
         '<tbody>' + rows + '</tbody></table></div>'
