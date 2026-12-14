@@ -697,6 +697,12 @@ strong,b{font-weight:700}
 .start-body .foot{font-size:.76rem;color:var(--ink-faint);line-height:1.7;margin-top:14px;text-align:center}
 .start-body .foot a{font-weight:700}
 .switch-line{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:.84rem;color:var(--ink-soft)}
+.mode-pick{display:flex;gap:8px;margin:0 0 14px}
+.mode-pick button{
+  flex:1;border:1px solid var(--line);background:var(--paper2);border-radius:12px;
+  padding:11px 6px;font-size:.82rem;font-weight:700;color:var(--ink-soft);line-height:1.35;
+}
+.mode-pick button[aria-pressed="true"]{background:var(--olive-soft);border-color:var(--olive-line);color:var(--olive-deep);box-shadow:var(--shadow-sm)}
 .chip-pick{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .chip-pick button{
   flex:1 1 30%;min-width:110px;border:1px solid var(--line);background:var(--paper2);border-radius:12px;
@@ -844,26 +850,30 @@ strong,b{font-weight:700}
           <div class="s">Family Bible Exploration · 성현벧엘교회</div>
         </div>
       </div>
+      <div class="mode-pick" id="modePick" role="group" aria-label="참여 방식">
+        <button type="button" data-mode="family" aria-pressed="true">👨‍👩‍👧 가족과 함께</button>
+        <button type="button" data-mode="solo" aria-pressed="false">🙋 혼자 참여해요</button>
+      </div>
       <h1 id="startTitle">우리 가정으로 들어가요</h1>
       <p class="lead" id="startLead">아이 이름과 부모님 전화번호만 있으면 시작할 수 있어요. 아이디·비밀번호는 없어요.</p>
 
       <form id="startForm" autocomplete="off">
         <div class="field">
-          <label for="fName">아이 이름</label>
+          <label for="fName" id="lName">아이 이름</label>
           <input id="fName" name="name" type="text" maxlength="12" placeholder="예: 하준" required>
         </div>
         <div class="field">
-          <label for="fPhone">부모님 전화번호</label>
+          <label for="fPhone" id="lPhone">부모님 전화번호</label>
           <input id="fPhone" name="phone" type="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" required>
-          <span class="help">같은 번호로 들어온 형제·자매는 한 가정으로 묶여요.</span>
+          <span class="help" id="phoneHelp">같은 번호로 들어온 형제·자매는 한 가정으로 묶여요.</span>
         </div>
         <div class="field">
-          <label for="fCode">가족 확인 코드 4자리</label>
+          <label for="fCode" id="lCode">가족 확인 코드 4자리</label>
           <input id="fCode" name="code" type="tel" inputmode="numeric" maxlength="4" placeholder="0000" required>
           <span class="help" id="codeHelp">우리 가정이 정하는 숫자 4자리예요. 처음 입력한 코드가 이 가정의 코드가 돼요.</span>
         </div>
         <div class="field">
-          <label>내 나이에 맞는 트랙</label>
+          <label id="lTrack">내 나이에 맞는 트랙</label>
           <div class="chip-pick" id="trackPick">
             <button type="button" data-tr="1" aria-pressed="false">🌱 새싹 트랙 · 0~9세</button>
             <button type="button" data-tr="2" aria-pressed="true">🌿 줄기 트랙 · 10~12세</button>
@@ -1084,11 +1094,12 @@ strong,b{font-weight:700}
     child: 'shbtc.nextgen.child',
     week: 'shbtc.nextgen.week.',
     set: 'shbtc.nextgen.settings',
+    mode: 'shbtc.nextgen.mode',
     admin: 'shbtc.nextgen.admin'
   };
 
   var S = {
-    token: '', child: null, state: null, week: '', tab: 'home',
+    token: '', child: null, state: null, week: '', tab: 'home', solo: false,
     G: null, set: { sound: true, voice: true },
     admin: '', adminName: '', adminData: null, busy: false
   };
@@ -1355,6 +1366,42 @@ strong,b{font-weight:700}
 
   var startMode = 'start'; // start | add
 
+  function setPickTrack(tr) {
+    $$('#trackPick button').forEach(function (x) {
+      x.setAttribute('aria-pressed', parseInt(x.dataset.tr, 10) === tr ? 'true' : 'false');
+    });
+  }
+
+  // 가족과 함께 / 혼자 참여해요 — 저장 구조는 그대로 두고 화면 문구만 바꿉니다.
+  function setStartMode(mode) {
+    var solo = mode === 'solo';
+    S.solo = solo;
+    st(LS.mode, mode);
+    $$('#modePick button').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.mode === mode ? 'true' : 'false');
+    });
+    $('#startTitle').textContent = solo ? '혼자서도 말씀 탐험을 시작해요' : '우리 가정으로 들어가요';
+    $('#startLead').textContent = solo
+      ? '이름과 본인 전화번호만 있으면 바로 시작할 수 있어요. 아이디·비밀번호는 없어요.'
+      : '아이 이름과 부모님 전화번호만 있으면 시작할 수 있어요. 아이디·비밀번호는 없어요.';
+    $('#lName').textContent = solo ? '내 이름' : '아이 이름';
+    $('#fName').placeholder = solo ? '예: 홍길동' : '예: 하준';
+    $('#lPhone').textContent = solo ? '본인 전화번호' : '부모님 전화번호';
+    $('#phoneHelp').textContent = solo
+      ? '내 기록을 이어가는 번호예요.'
+      : '같은 번호로 들어온 형제·자매는 한 가정으로 묶여요.';
+    $('#lCode').textContent = solo ? '내 확인 코드 4자리' : '가족 확인 코드 4자리';
+    $('#codeHelp').textContent = solo
+      ? '내 기록을 지키는 숫자 4자리예요. 처음 입력한 코드가 내 코드가 돼요.'
+      : '우리 가정이 정하는 숫자 4자리예요. 처음 입력한 코드가 이 가정의 코드가 돼요.';
+    $('#lTrack').textContent = solo ? '나에게 맞는 트랙' : '내 나이에 맞는 트랙';
+    $('#startHint').textContent = solo
+      ? '혼자 참여해도 기록은 그대로 쌓여요.'
+      : '처음 오셨나요? 그대로 적으면 새 가정이 만들어져요.';
+    if (solo) setPickTrack(3);
+    else if (!$('#trackPick button[aria-pressed="true"]')) setPickTrack(2);
+  }
+
   function showStart(mode) {
     startMode = mode || 'start';
     $('#app').hidden = true;
@@ -1367,12 +1414,10 @@ strong,b{font-weight:700}
       $('#fPhone').value = (S.state && S.state.family) ? S.state.family.phone_digits : $('#fPhone').value;
       $('#fCode').value = '';
     } else {
-      $('#startTitle').textContent = '우리 가정으로 들어가요';
-      $('#startLead').textContent = '아이 이름과 부모님 전화번호만 있으면 시작할 수 있어요. 아이디·비밀번호는 없어요.';
-      $('#startHint').textContent = '처음 오셨나요? 그대로 적으면 새 가정이 만들어져요.';
       $('#fName').value = '';
       $('#fPhone').value = '';
       $('#fCode').value = '';
+      setStartMode(S.solo ? 'solo' : 'family');
     }
     var msg = $('#startMsg'); msg.className = 'form-msg'; msg.textContent = '';
     setTimeout(function () { $('#fName').focus(); }, 60);
@@ -1420,9 +1465,11 @@ strong,b{font-weight:700}
     });
     $$('#trackPick button').forEach(function (b) {
       b.addEventListener('click', function () {
-        $$('#trackPick button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
-        b.setAttribute('aria-pressed', 'true');
+        setPickTrack(parseInt(b.dataset.tr, 10));
       });
+    });
+    $$('#modePick button').forEach(function (b) {
+      b.addEventListener('click', function () { sfx.tap(); setStartMode(b.dataset.mode); });
     });
     $('#startAdmin').addEventListener('click', function () { sfx.tap(); enterAdminOnly(); });
     $('#startForm').addEventListener('submit', function (e) {
@@ -1434,9 +1481,12 @@ strong,b{font-weight:700}
       var tr = 2;
       var pick = $('#trackPick button[aria-pressed="true"]');
       if (pick) tr = parseInt(pick.dataset.tr, 10);
-      if (name.length < 1) { startMsg('아이 이름을 적어 주세요.'); return; }
-      if (phone.length < 9) { startMsg('부모님 전화번호를 정확히 적어 주세요.'); return; }
-      if (code.length !== 4) { startMsg('가족 확인 코드 4자리(숫자)를 정해 주세요.'); return; }
+      if (name.length < 1) { startMsg(S.solo ? '이름을 적어 주세요.' : '아이 이름을 적어 주세요.'); return; }
+      if (phone.length < 9) { startMsg(S.solo ? '본인 전화번호를 정확히 적어 주세요.' : '부모님 전화번호를 정확히 적어 주세요.'); return; }
+      if (code.length !== 4) {
+        startMsg(S.solo ? '내 확인 코드 4자리(숫자)를 정해 주세요.' : '가족 확인 코드 4자리(숫자)를 정해 주세요.');
+        return;
+      }
       S.busy = true;
       var btn = $('#startBtn'); btn.disabled = true; btn.textContent = '들어가는 중…';
       api('/start', { method: 'POST', body: { name: name, phone: phone, code: code, track: tr } }).then(function (r) {
@@ -2381,6 +2431,7 @@ strong,b{font-weight:700}
     if (w.locked) { host.innerHTML = lockCardHTML(w, '이번 주 말씀 보기'); bindLockBack(host); return; }
     var m = mis(w), n = misCount(w);
     var steps = (w.mission && w.mission.steps) || [];
+    var solo = !!S.solo;
 
     host.innerHTML = '<div class="game-shell">' +
       '<div class="mission-hero pastel">' +
@@ -2390,12 +2441,13 @@ strong,b{font-weight:700}
       '<span class="day">월~토 중 하루 · 주일 아침까지</span></div>' +
       '<h2>말씀 한 절 따라 읽기<br>&amp; 생활 미션</h2>' +
       '<p>' + esc(w.passage) + ' — “' + esc(w.mission && w.mission.verseLine || '') + '”<br>' +
-      '가정에서 10분, 가족과 함께 말씀 앞에 서요. 네 단계를 모두 마치면 <b style="color:#2F7A57">+15 달란트</b>를 받아요.</p>' +
+      (solo ? '10분이면 충분해요. 혼자서도 말씀 앞에 서요.' : '가정에서 10분, 가족과 함께 말씀 앞에 서요.') +
+      ' 네 단계를 모두 마치면 <b style="color:#2F7A57">+15 달란트</b>를 받아요.</p>' +
       '<div class="pastel-badges">' +
       '<span class="pastel-badge">⏱ 10분</span>' +
-      '<span class="pastel-badge sky">🏠 가족과 함께</span>' +
+      '<span class="pastel-badge sky">' + (solo ? '🙋 혼자 참여' : '🏠 가족과 함께') + '</span>' +
       '<span class="pastel-badge apricot">🪙 +15 달란트</span>' +
-      '<span class="pastel-badge lilac">🔑 부모님 인증</span>' +
+      '<span class="pastel-badge lilac">🔑 ' + (solo ? '내 확인 코드 인증' : '부모님 인증') + '</span>' +
       '</div>' +
       '<div class="steps">' +
       steps.map(function (s, i) {
@@ -2416,30 +2468,32 @@ strong,b{font-weight:700}
       '<div class="prog"><div class="bar gold"><i id="misBar" style="width:' + Math.round(n / 4 * 100) + '%"></i></div>' +
       '<div class="mini-note" id="misTxt" style="margin-top:6px">' + n + ' / 4 단계 완료</div></div>' +
       (m.paid
-        ? '<span class="pill-code">✓ 부모님 인증 완료 · +15 달란트</span>'
-        : '<button class="btn btn-sm btn-ghost" id="btnToVerify">부모님 인증으로 이동 ↓</button>') +
+        ? '<span class="pill-code">✓ ' + (solo ? '내 확인 코드 인증 완료' : '부모님 인증 완료') + ' · +15 달란트</span>'
+        : '<button class="btn btn-sm btn-ghost" id="btnToVerify">' + (solo ? '내 확인 코드로 인증하기 ↓' : '부모님 인증으로 이동 ↓') + '</button>') +
       '</div></div>' +
 
       (!m.paid ? '<div class="admin-card" id="verifyCard" style="background:linear-gradient(160deg,#F4FAFF,#F3FBF4);border-color:#DDEDEA">' +
         '<div class="card-h" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
         badge('sky', IC.hands, 36) +
-        '<h2 style="font-family:var(--font-title);font-size:1.1rem;font-weight:400">부모님 인증하고 미션 완료</h2>' +
+        '<h2 style="font-family:var(--font-title);font-size:1.1rem;font-weight:400">' + (solo ? '내 확인 코드로 미션 완료' : '부모님 인증하고 미션 완료') + '</h2>' +
         '<span class="right" style="margin-left:auto;color:var(--gold-deep);font-weight:800">+15 달란트</span></div>' +
-        '<p class="small-muted" style="margin-top:8px">함께한 부모님이 <b>부모님 전화번호</b>와 <b>가족 확인 코드 4자리</b>를 넣으면 미션이 최종 완료되고 +15 달란트가 쌓여요.</p>' +
+        '<p class="small-muted" style="margin-top:8px">' + (solo
+          ? '혼자 참여 중이시라면 <b>내 전화번호</b>와 <b>확인 코드 4자리</b>를 입력해 미션을 완료해 주세요. +15 달란트가 쌓여요.'
+          : '함께한 부모님이 <b>부모님 전화번호</b>와 <b>가족 확인 코드 4자리</b>를 넣으면 미션이 최종 완료되고 +15 달란트가 쌓여요.') + '</p>' +
         '<div class="field-2">' +
-        '<div class="field"><label for="vPhone">부모님 전화번호</label>' +
+        '<div class="field"><label for="vPhone">' + (solo ? '본인 전화번호' : '부모님 전화번호') + '</label>' +
         '<input id="vPhone" type="tel" inputmode="numeric" placeholder="' + esc(S.state.family.phone_masked) + '"></div>' +
-        '<div class="field"><label for="vCode">가족 확인 코드 4자리</label>' +
+        '<div class="field"><label for="vCode">' + (solo ? '내 확인 코드 4자리' : '가족 확인 코드 4자리') + '</label>' +
         '<input id="vCode" type="tel" inputmode="numeric" maxlength="4" placeholder="0000"></div>' +
         '</div>' +
         '<div class="form-msg" id="verifyMsg"></div>' +
-        '<button class="btn btn-main" id="btnVerify" style="width:100%;margin-top:14px">부모님 인증하고 미션 완료</button>' +
+        '<button class="btn btn-main" id="btnVerify" style="width:100%;margin-top:14px">' + (solo ? '내 확인 코드로 미션 완료' : '부모님 인증하고 미션 완료') + '</button>' +
         '</div>' : '') +
 
       '<div class="card card-pad" style="margin-top:16px">' +
       '<div class="card-h" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
       badge('rose', IC.house, 36) +
-      '<h2 style="font-family:var(--font-title);font-size:1.1rem;font-weight:400">함께하는 가족분들께</h2>' +
+      '<h2 style="font-family:var(--font-title);font-size:1.1rem;font-weight:400">' + (solo ? '말씀 앞에 선 나에게' : '함께하는 가족분들께') + '</h2>' +
       '<span class="right" style="margin-left:auto">' + esc(w.dateLabel) + '</span></div>' +
       '<div class="fam-icons" style="margin-top:12px">' +
       '<span class="fi"><span class="ic" style="background:' + PASTEL.mint[0] + ';color:' + PASTEL.mint[1] + '">' + IC.book + '</span>같이 읽기</span>' +
@@ -2448,9 +2502,13 @@ strong,b{font-weight:700}
       '<span class="fi"><span class="ic" style="background:' + PASTEL.lilac[0] + ';color:' + PASTEL.lilac[1] + '">' + IC.pencil + '</span>한 줄 기록</span>' +
       '</div>' +
       '<div class="checklist">' +
-      '<div><span class="ck">·</span><span>이 미션은 <b>아이의 숙제가 아니라 가족이 함께 말씀 앞에 서는 시간</b>이에요. 요일을 정해 두면(예: 수요일 저녁) 온 가족의 거룩한 습관이 돼요.</span></div>' +
-      '<div><span class="ck">·</span><span>가족이 먼저 <b>신앙의 양육자이자 동반자</b>로 함께 앉아 주세요. 아이의 읽기를 다듬어 주기보다, 같은 말씀을 함께 읽고 가족의 생각을 먼저 들려주시면 아이도 책임감을 느끼며 참여하게 돼요.</span></div>' +
-      '<div><span class="ck">·</span><span>생활 미션은 <b>이번 주 우리 가족의 공동 약속</b>이에요. 가족이 먼저 작은 실천을 보여 주시고, 아이가 스스로 지켜 낸 것을 서로 격려해 주세요.</span></div>' +
+      (solo
+        ? '<div><span class="ck">·</span><span>이 미션은 숙제가 아니라 <b>혼자서 말씀 앞에 서는 시간</b>이에요. 요일을 정해 두면(예: 수요일 저녁) 거룩한 습관이 돼요.</span></div>' +
+          '<div><span class="ck">·</span><span>혼자 묵상할 때는 마음에 남은 한 구절을 천천히 되새겨 보세요. 가족이나 친구와 나누고 싶은 마음이 생기면 함께 나눠도 좋아요.</span></div>' +
+          '<div><span class="ck">·</span><span>생활 미션은 <b>이번 주 나의 작은 약속</b>이에요. 작게라도 실천하고 스스로를 격려해 주세요.</span></div>'
+        : '<div><span class="ck">·</span><span>이 미션은 <b>아이의 숙제가 아니라 가족이 함께 말씀 앞에 서는 시간</b>이에요. 요일을 정해 두면(예: 수요일 저녁) 온 가족의 거룩한 습관이 돼요.</span></div>' +
+          '<div><span class="ck">·</span><span>가족이 먼저 <b>신앙의 양육자이자 동반자</b>로 함께 앉아 주세요. 아이의 읽기를 다듬어 주기보다, 같은 말씀을 함께 읽고 가족의 생각을 먼저 들려주시면 아이도 책임감을 느끼며 참여하게 돼요.</span></div>' +
+          '<div><span class="ck">·</span><span>생활 미션은 <b>이번 주 우리 가족의 공동 약속</b>이에요. 가족이 먼저 작은 실천을 보여 주시고, 아이가 스스로 지켜 낸 것을 서로 격려해 주세요.</span></div>') +
       '<div><span class="ck">·</span><span>달란트는 <b>「MY 달란트」 통장</b>에 쌓여요. 교회에서 상품으로 교환할 때 담임목사님이 그만큼 차감해 주세요.</span></div>' +
       '</div></div>' +
       '</div>';
@@ -2460,12 +2518,14 @@ strong,b{font-weight:700}
         var i = parseInt(b.dataset.step, 10);
         if (i === 3) {
           if (m.paid) return;
-          toast('4단계는 부모님 인증으로 완성돼요. 아래에서 전화번호와 코드를 넣어 주세요.');
+          toast(solo
+            ? '4단계는 내 확인 코드로 완성돼요. 아래에서 전화번호와 코드를 넣어 주세요.'
+            : '4단계는 부모님 인증으로 완성돼요. 아래에서 전화번호와 코드를 넣어 주세요.');
           var vc = $('#verifyCard');
           if (vc) vc.scrollIntoView({ behavior: 'smooth', block: 'center' });
           return;
         }
-        if (m.paid) { toast('이미 부모님 인증까지 마친 미션이에요.'); return; }
+        if (m.paid) { toast(solo ? '이미 확인 코드 인증까지 마친 미션이에요.' : '이미 부모님 인증까지 마친 미션이에요.'); return; }
         var on = !m.steps[i];
         m.steps[i] = on;
         sfx.tap();
@@ -2513,7 +2573,7 @@ strong,b{font-weight:700}
         vmsg.className = 'form-msg';
         var btn = $('#btnVerify'); btn.disabled = true; btn.textContent = '확인하는 중…';
         api('/mission/verify', { method: 'POST', body: { lesson: w.id, phone: phone, code: code } }).then(function (r) {
-          btn.disabled = false; btn.textContent = '부모님 인증하고 미션 완료';
+          btn.disabled = false; btn.textContent = solo ? '내 확인 코드로 미션 완료' : '부모님 인증하고 미션 완료';
           if (!r.ok) {
             vmsg.className = 'form-msg on err';
             vmsg.textContent = r.json.message || '인증하지 못했어요.';
@@ -3039,6 +3099,7 @@ strong,b{font-weight:700}
     var raw = g(LS.set, '');
     if (raw) { try { var o = JSON.parse(raw); if (o && typeof o === 'object') { S.set.sound = !!o.sound; S.set.voice = !!o.voice; } } catch (e) {} }
     S.token = g(LS.token, '');
+    S.solo = g(LS.mode, 'family') === 'solo';
     bindStart(); bindChrome(); bindAdminLogin(); bindRedeem(); bindLesson(); syncSwitches();
     tryAdminAuto();
     if (S.token) {
