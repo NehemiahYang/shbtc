@@ -730,6 +730,12 @@ a.passage-lead{text-decoration:none}
 .auth-top{display:flex;align-items:center;gap:.4rem}
 /* 영어 화면 — 긴 영어 이름이 헤더를 넘치지 않게 */
 html[lang="en"]{--font-serif:Georgia,'Iowan Old Style','Times New Roman',serif;--font-display:Georgia,'Iowan Old Style','Times New Roman',serif}
+/* 영어 첫 화면은 이름이 길어 세로로 넘치기 쉬워 간격·사진을 조금 줄입니다(한국어 화면은 그대로). */
+html[lang="en"] .splash{gap:.42rem}
+html[lang="en"] .splash-photo{width:min(12rem,42vw);margin-top:.55rem}
+html[lang="en"] .splash-tag{font-size:1.05rem;line-height:1.4}
+html[lang="en"] .splash-btn b{font-size:.72rem}
+html[lang="en"] .tabbar a.tablink .tl{font-size:.6rem;letter-spacing:-.04em}
 html[lang="en"] body{word-break:normal;letter-spacing:0}
 .appbar .brand-name{font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 html[lang="en"] .appbar .pill-gear .lbl{display:none}
