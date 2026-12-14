@@ -230,11 +230,12 @@ tools/make_icons.py        logo.jpg 로 아이콘·스플래시를 다시 만드
 | `GET /api/nextgen/admin/overview` | 가정·아이별 달란트·완주 현황, 최근 내역, 주간 자료 |
 | `POST /api/nextgen/admin/redeem` · `/admin/redeem/undo` | 상품 교환만큼 달란트 차감 · 차감 되돌리기 |
 | `POST /api/nextgen/admin/lesson` · `/admin/lesson/toggle` | 새 주간 본문 추가·수정 · 공개/숨김 |
+| `POST /api/nextgen/admin/child/delete` | 아이 기록 삭제(잘못 만든 계정·시험용 가정 정리, 가정에 남은 아이가 없으면 가정도 정리) |
 
 - **DB 표** : `nextgen_families`(전화번호·가족 확인 코드·연결된 교인 계정), `nextgen_children`, `nextgen_sessions`, `nextgen_lessons`, `nextgen_course_done`, `nextgen_quiz_answers`, `nextgen_missions`, `nextgen_talents` — 모두 `DATA_DIR/church.sqlite3` 안에 함께 저장됩니다.
 - **가정 묶음** : 같은 부모님 전화번호로 들어온 형제·자매는 한 가정으로 묶이고, 기기에서 아이를 바꿔 볼 수 있습니다. 어른 앱(`users`)에 같은 번호가 있으면 「교인 가정 연결」로 이어 줍니다.
 - **달란트** : `nextgen_talents` 한 통장에 적립(+)/차감(−)이 모두 남습니다. 상품 교환은 담임목사만 할 수 있고, 남은 달란트보다 큰 금액은 서버가 거절합니다. 아이 화면 「내 달란트」에는 `간식 교환 (-10 달란트)` 처럼 사유와 함께 보입니다.
-- **관리자** : 화면 오른쪽 위 🔒(관리자) → 담임목사 계정(`yanghw`)으로 로그인. 어른 앱에 이미 담임목사로 로그인되어 있으면 자동으로 인식합니다. 아이·부모 세션으로는 관리자 API가 401로 막힙니다.
+- **관리자** : 화면 오른쪽 위 🔒(관리자), 또는 가정으로 들어오기 전 시작 화면의 「관리자로 들어가기」 → 담임목사 계정(`yanghw`)으로 로그인. 어른 앱에 이미 담임목사로 로그인되어 있으면 자동으로 인식합니다. 아이·부모 세션으로는 관리자 API가 401로 막힙니다. 가정으로 들어오지 않은 채 관리자 화면만 열 수도 있고, 그 화면에서 「← 가정 시작 화면으로」로 돌아옵니다.
 - **글꼴** : 제목·배지·큰 숫자는 Jua(배민 주아체), 본문·보기·버튼은 NanumSquareRound(나눔스퀘어라운드, fallback Pretendard) — 둘 다 상업용 무료입니다. 파일은 `fonts/nextgen/` 에 있고 `/nextgen/fonts/...` 로 내려 줍니다.
 - **초기 자료** : `nextgen_seed.json`(2026-12-20 벧전 1:3-4 · 2027-01-03 요한복음 8:31-32 · 2027-01-10 엡 1:13-14)는 `nextgen_lessons` 가 비어 있을 때 한 번 들어갑니다. 이후 새 주간은 관리자 화면에서 더합니다(퀴즈·퍼즐·주중 미션은 지난 주간에서 복사).
 - **방문 수** : `/nextgen` 은 교인 앱의 `Today N명` 방문 수에 세지 않습니다.
