@@ -601,7 +601,15 @@ section.view.on{display:block;animation:fade .34s ease}
 body{font-family:var(--font)}
 h1,h2,h3,h4,.brand-title,.stat .v,.tal-big .v,.pill-talent .num,.badge .b-n,.badge .b-name,
 .chip-stage,.q-stem,.course h4,.path-card h3,.mission-hero h2,.result h2,.b-n,.vnum,
-.pz-word,.opt .k,.cnum,.stamp,.week-row .wchip b{font-family:var(--font-title);font-weight:400;letter-spacing:-.01em}
+.pz-word,.opt .k,.cnum,.stamp,.week-row .wchip b{font-family:var(--font-title);font-weight:400;letter-spacing:0}
+/* Jua는 400 한 굵기만 있는 폰트라, 제목에 굵은 값이 남아 있으면 PC 브라우저가 합성 볼드(faux bold)로
+   획을 번지게 그려 글자가 서로 붙어 겹쳐 보인다. 굵기를 400으로 통일하고 합성 볼드를 끄며,
+   음수 자간(-.02~-.03em)을 0~.01em으로 풀어 PC·모바일 모두 또렷하게 읽히게 한다. */
+h1,h2,h3,h4,.brand-title,.hero h1,.start-body h1,.start-brand .t,.lock-hero h1,.lock-card h2,.modal h3,
+.mission-hero h2,.result h2,.card-h h2,.path-card h3,.course h4,.q-stem,.stat .v,.tal-big .v,
+.pill-talent .num,.badge .b-n,.badge .b-name,.chip-stage,.b-n,.vnum,.pz-word,.opt .k,.cnum,.stamp,
+.week-row .wchip b,.adm-num b{font-weight:400;font-synthesis:none;letter-spacing:0}
+.hero h1{letter-spacing:.01em}
 .brand-title{font-size:1.06rem}
 strong,b{font-weight:700}
 
@@ -1695,7 +1703,7 @@ strong,b{font-weight:700}
     host.innerHTML = '<div class="game-shell">' +
       '<div class="eyebrow" style="margin-bottom:10px"><span class="chip-stage">' + esc(w.stage.chip) + '</span>' +
       '<span>' + esc(w.dateLabel) + ' · ' + esc(w.passage) + '</span></div>' +
-      '<h1 style="font-size:1.5rem;letter-spacing:-.02em;line-height:1.35">오늘의 말씀 탐험 <span style="font-size:.9rem;color:var(--ink-faint);font-weight:700">' + doneCount(w) + ' / 3 코스</span></h1>' +
+      '<h1 style="font-size:1.5rem;letter-spacing:0;line-height:1.35">오늘의 말씀 탐험 <span style="font-size:.9rem;color:var(--ink-faint);font-weight:700">' + doneCount(w) + ' / 3 코스</span></h1>' +
       '<p class="small muted" style="margin-top:6px">' + esc(w.title) + ' — 세 코스를 모두 마치면 오늘의 완주 스탬프를 받아요.</p>' +
 
       '<div class="card card-pad" style="margin-top:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">' +
@@ -2310,7 +2318,7 @@ strong,b{font-weight:700}
     var w = CUR(), host = $('#v-guide');
     host.innerHTML = '<div class="game-shell">' +
       '<div class="eyebrow" style="margin-bottom:8px"><span class="chip-stage">🧭 진행 가이드</span><span>담임목사님 · 교사용</span></div>' +
-      '<h1 style="font-size:1.44rem;letter-spacing:-.02em;line-height:1.35">주일 오후 20분, 이렇게 진행해요</h1>' +
+      '<h1 style="font-size:1.44rem;letter-spacing:0;line-height:1.35">주일 오후 20분, 이렇게 진행해요</h1>' +
       '<p class="small muted" style="margin-top:6px">주일 오후 모임(오후 1시 10분) 뒤, 한 자리에 모여 20분이면 끝나요. 분반 교사 없이도 진행할 수 있게 짰어요.</p>' +
 
       '<div class="card card-pad" style="margin-top:16px">' +
