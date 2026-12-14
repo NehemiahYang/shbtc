@@ -824,9 +824,9 @@ strong,b{font-weight:700}
         <div class="field">
           <label>내 나이에 맞는 트랙</label>
           <div class="chip-pick" id="trackPick">
-            <button type="button" data-tr="1" aria-pressed="false">🌱 새싹 · 0~9세</button>
-            <button type="button" data-tr="2" aria-pressed="true">🌿 줄기 · 10~12세</button>
-            <button type="button" data-tr="3" aria-pressed="false">🌾 열매 · 12세 이상</button>
+            <button type="button" data-tr="1" aria-pressed="false">🌱 새싹 트랙 · 0~9세</button>
+            <button type="button" data-tr="2" aria-pressed="true">🌿 줄기 트랙 · 10~12세</button>
+            <button type="button" data-tr="3" aria-pressed="false">🌾 열매 트랙 · 12세 이상</button>
           </div>
         </div>
         <div class="form-msg" id="startMsg"></div>
@@ -900,9 +900,9 @@ strong,b{font-weight:700}
     <div class="set-row">
       <div class="sl"><b>내 트랙</b><span>나이에 맞는 난이도를 골라요</span></div>
       <div style="display:flex;gap:6px;flex:none">
-        <button class="btn btn-sm" data-sheet-tr="1" style="padding:7px 10px;font-size:.8rem">🌱 새싹</button>
-        <button class="btn btn-sm" data-sheet-tr="2" style="padding:7px 10px;font-size:.8rem">🌿 줄기</button>
-        <button class="btn btn-sm" data-sheet-tr="3" style="padding:7px 10px;font-size:.8rem">🌾 열매</button>
+        <button class="btn btn-sm" data-sheet-tr="1" style="padding:7px 7px;font-size:.76rem">🌱 새싹 트랙</button>
+        <button class="btn btn-sm" data-sheet-tr="2" style="padding:7px 7px;font-size:.76rem">🌿 줄기 트랙</button>
+        <button class="btn btn-sm" data-sheet-tr="3" style="padding:7px 7px;font-size:.76rem">🌾 열매 트랙</button>
       </div>
     </div>
     <div class="set-row">
@@ -1472,9 +1472,9 @@ strong,b{font-weight:700}
   }
 
   var TRACK = {
-    1: { id: 1, name: '새싹', level: '새싹 레벨', age: '유치· 초등 저학년 / 0~9세 추천', full: '새싹 · 유치· 초등 저학년 (0~9세)', short: '유치· 초등 저학년', em: '🌱', opts: 2, color: '#4E9A6A', desc: '그림 힌트와 두 개의 보기로, 소리 내어 읽으며 시작해요.' },
-    2: { id: 2, name: '줄기', level: '줄기 레벨', age: '초등 고학년 / 10~12세 추천', full: '줄기 · 초등 고학년 (10~12세)', short: '초등 고학년', em: '🌿', opts: 3, color: '#2E7D8C', desc: '세 개의 보기에서 고르고, 왜 그런지 한 줄로 설명해요.' },
-    3: { id: 3, name: '열매', level: '열매 레벨', age: '중고청 및 성인 / 12세 이상 부터 성인 연령 추천', full: '열매 · 중고청 및 성인 (12세 이상~성인)', short: '중고청 및 성인', em: '🌾', opts: 4, color: '#AC682B', desc: '네 개의 보기에서 고르고, 본문의 논리를 따라가요.' }
+    1: { id: 1, name: '새싹 트랙', level: '새싹 트랙', age: '유치· 초등 저학년 / 0~9세 추천', full: '새싹 트랙 · 유치· 초등 저학년 (0~9세)', short: '유치· 초등 저학년', em: '🌱', opts: 2, color: '#4E9A6A', desc: '그림 힌트와 두 개의 보기로, 소리 내어 읽으며 시작해요.' },
+    2: { id: 2, name: '줄기 트랙', level: '줄기 트랙', age: '초등 고학년 / 10~12세 추천', full: '줄기 트랙 · 초등 고학년 (10~12세)', short: '초등 고학년', em: '🌿', opts: 3, color: '#2E7D8C', desc: '세 개의 보기에서 고르고, 왜 그런지 한 줄로 설명해요.' },
+    3: { id: 3, name: '열매 트랙', level: '열매 트랙', age: '중고청 및 성인 / 12세 이상 부터 성인 연령 추천', full: '열매 트랙 · 중고청 및 성인 (12세 이상~성인)', short: '중고청 및 성인', em: '🌾', opts: 4, color: '#AC682B', desc: '네 개의 보기에서 고르고, 본문의 논리를 따라가요.' }
   };
 
   var COURSES = [
@@ -1692,7 +1692,7 @@ strong,b{font-weight:700}
     api('/track', { method: 'POST', body: { track: n } }).then(function (r) {
       if (!r.ok) { toast(r.json.message || '트랙을 바꾸지 못했어요.'); return; }
       applyState(r.json.data);
-      toast(TRACK[n].full + ' 트랙으로 바꿨어요.');
+      toast(TRACK[n].level + '으로 바꿨어요.');
       sfx.tap();
       if (S.G) { S.G = null; }
       if (S.tab === 'home') renderHome(); else if (S.tab === 'sunday') renderSunday();
@@ -1739,7 +1739,7 @@ strong,b{font-weight:700}
       '<div class="checklist">' +
       '<div><span class="ck">1</span><span>먼저 다 같이 본문을 소리 내어 읽어요. (첫 화면의 <b>본문 읽어 주기</b>를 함께 들으며)</span></div>' +
       '<div><span class="ck">2</span><span>각자 자기 트랙으로 <b>말씀 퀴즈</b>와 <b>말씀 순서 퍼즐</b>을 풀어요. 같은 본문, 다른 난이도예요.</span></div>' +
-      '<div><span class="ck">3</span><span>마지막 <b>짝꿍 미션</b>은 형·누나(열매)와 동생(새싹)이 짝을 이뤄요. 동생이 먼저 답하고, 형·누나는 <b>정답을 알려 주지 않고 힌트만</b> 줘요.</span></div>' +
+      '<div><span class="ck">3</span><span>마지막 <b>짝꿍 미션</b>은 형·누나(열매 트랙)와 동생(새싹 트랙)이 짝을 이뤄요. 동생이 먼저 답하고, 형·누나는 <b>정답을 알려 주지 않고 힌트만</b> 줘요.</span></div>' +
       '</div></div></div>';
 
     $$('[data-course]', host).forEach(function (b) {
@@ -1823,7 +1823,7 @@ strong,b{font-weight:700}
     host.innerHTML = '<div class="game-shell">' +
       gameHead('말씀 퀴즈', w.passage + ' · ' + tr.full) +
       '<div class="qcard">' +
-      '<div class="q-kicker"><span class="chip-stage">' + tr.em + ' ' + esc(tr.name) + ' 트랙</span>' +
+      '<div class="q-kicker"><span class="chip-stage">' + tr.em + ' ' + esc(tr.name) + '</span>' +
       '<span>문제 ' + (S.G.qi + 1) + ' / ' + S.G.items.length + '</span>' +
       '<span style="margin-left:auto;color:var(--gold-deep)">정답 +2</span></div>' +
       '<div class="q-stem">' + q.q + '</div>' +
@@ -1903,7 +1903,7 @@ strong,b{font-weight:700}
     host.innerHTML = '<div class="game-shell">' +
       gameHead('말씀 순서 퍼즐', w.passage + ' · 어절 ' + S.G.target.length + '개') +
       '<div class="qcard">' +
-      '<div class="q-kicker"><span class="chip-stage">' + tr.em + ' ' + esc(tr.name) + ' 트랙</span>' +
+      '<div class="q-kicker"><span class="chip-stage">' + tr.em + ' ' + esc(tr.name) + '</span>' +
       '<span>' + S.G.placed + ' / ' + S.G.target.length + ' 놓았어요</span>' +
       '<span style="margin-left:auto;color:var(--gold-deep)">완성 +10</span></div>' +
       '<div class="q-stem" style="font-size:1.06rem">흩어진 어절 카드를 말씀 순서대로 놓아 보세요.</div>' +
@@ -1956,9 +1956,9 @@ strong,b{font-weight:700}
     host.innerHTML = '<div class="game-shell">' +
       gameHead('짝꿍 미션', '동생 + 형·누나 · ' + S.G.items.length + '문제 함께') +
       '<div class="buddy-teams">' +
-      '<div class="buddy-team' + (who === 0 ? ' active' : '') + '"><div class="who">🌱 동생 (새싹)</div>' +
+      '<div class="buddy-team' + (who === 0 ? ' active' : '') + '"><div class="who">🌱 동생 (새싹 트랙)</div>' +
       '<input id="nm0" value="' + esc(S.G.names[0]) + '" placeholder="이름" maxlength="8" aria-label="동생 이름"><div class="sc">' + S.G.sc[0] + '</div></div>' +
-      '<div class="buddy-team' + (who === 1 ? ' active' : '') + '"><div class="who">🌾 형·누나 (열매)</div>' +
+      '<div class="buddy-team' + (who === 1 ? ' active' : '') + '"><div class="who">🌾 형·누나 (열매 트랙)</div>' +
       '<input id="nm1" value="' + esc(S.G.names[1]) + '" placeholder="이름" maxlength="8" aria-label="형 누나 이름"><div class="sc">' + S.G.sc[1] + '</div></div>' +
       '</div>' +
       '<div class="qcard">' +
