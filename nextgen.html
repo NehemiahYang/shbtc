@@ -670,6 +670,10 @@ strong,b{font-weight:700}
   padding:10px 6px;font-size:.8rem;font-weight:700;color:var(--ink-soft);
 }
 .chip-pick button[aria-pressed="true"]{background:var(--olive-soft);border-color:var(--olive-line);color:var(--olive-deep)}
+@media (max-width:430px){
+  /* 좁은 화면: 트랙 칩을 한 줄씩 (새싹·줄기·열매 트랙 이름이 잘리지 않게) */
+  .chip-pick button{flex:1 1 100%;min-width:0;text-align:left;padding:11px 12px}
+}
 
 /* ---------- 상단 가정 바 ---------- */
 .family-bar{display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;max-width:min(46vw,420px)}
