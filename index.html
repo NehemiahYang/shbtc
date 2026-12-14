@@ -1453,17 +1453,17 @@ const I18N = {
   '삭제하지 못했습니다': 'Could not delete it',
   '로그인 없이도 올릴 수 있습니다. 이름을 비우면 익명으로 표시됩니다. 비공개(잠금) 기도요청은 로그인 후에 올릴 수 있습니다.': 'You can post without signing in. Leave the name blank to stay anonymous. A private (locked) prayer can be posted after signing in.',
 
-  /* ---- 와닿는 말씀 저장 ---- */
-  '와닿는 말씀 저장': 'Save this Word',
+  /* ---- 내 말씀 책갈피로 저장 ---- */
+  '내 말씀 책갈피로 저장': 'Bookmark this Word',
   '저장한 말씀': 'Saved Word',
   '저장한 말씀 모아보기': 'Saved Word',
-  '와닿는 말씀으로 저장했습니다': 'Saved to your Word list',
-  '저장을 해제했습니다': 'Removed from your saved Word',
+  '와닿는 말씀으로 저장했습니다': 'Saved to your Word bookmarks',
+  '저장을 해제했습니다': 'Removed from your Word bookmarks',
   '저장 해제': 'Remove',
   '해제': 'Remove',
   '저장하지 못했습니다': 'Could not save it',
-  '로그인하시면 와닿는 말씀을 저장해 두고 「내 달란트」에서 모아 보실 수 있습니다.': 'Sign in to save the Words that speak to you and find them again under Talents.',
-  '아직 저장한 말씀이 없습니다.\n새벽 말씀에서 「와닿는 말씀 저장」을 눌러 보세요.': 'No saved Word yet.\nTap “Save this Word” on a daily message to keep it here.',
+  '로그인하시면 와닿는 말씀을 저장해 두고 「내 달란트」에서 모아 보실 수 있습니다.': 'Sign in to bookmark the Words that speak to you and find them again under Talents.',
+  '아직 저장한 말씀이 없습니다.\n새벽 말씀에서 「내 말씀 책갈피로 저장」을 눌러 보세요.': 'No saved Word yet.\nTap “Bookmark this Word” on a daily message to keep it here.',
 
   /* ---- 갓피아 성경 본문 ---- */
   '갓피아에서 본문 전체 읽기': 'Read the full passage on Godpia',
@@ -3921,7 +3921,7 @@ function sermonCard(s){
   const saveBtn = h('button', {
     class:'btn soft', type:'button', 'aria-pressed':String(savedNow),
     on:{ click: () => toggleBookmark(s) },
-  }, icon('bookmark', 18), h('span', { text: savedNow ? '저장한 말씀' : '와닿는 말씀 저장' }));
+  }, icon('bookmark', 18), h('span', { text: savedNow ? '저장한 말씀' : '내 말씀 책갈피로 저장' }));
   saveBox.append(saveBtn);
   card.append(saveBox);
 
@@ -4479,7 +4479,7 @@ async function toggleBookmark(s){
   if (!s || !s.id) return;
   if (!(S.user && S.token)){
     openSheet({
-      title: '와닿는 말씀 저장',
+      title: '내 말씀 책갈피로 저장',
       body: '로그인하시면 와닿는 말씀을 저장해 두고 「내 달란트」에서 모아 보실 수 있습니다.',
       actions: [
         { label:'로그인', onClick: () => { closeSheet(); openAuth('login'); } },
@@ -5156,7 +5156,7 @@ function renderTalents(){
   bmCard.append(h('div', { class:'section-title', style:'margin:.45rem 0 0' },
     h('h2', { text:'저장한 말씀' }, h('span', { class:'count-badge', text:String(bms.length) }))));
   if (!bms.length){
-    bmCard.append(h('div', { class:'empty', text:'아직 저장한 말씀이 없습니다.\n새벽 말씀에서 「와닿는 말씀 저장」을 눌러 보세요.', style:'white-space:pre-line' }));
+    bmCard.append(h('div', { class:'empty', text:'아직 저장한 말씀이 없습니다.\n새벽 말씀에서 「내 말씀 책갈피로 저장」을 눌러 보세요.', style:'white-space:pre-line' }));
   } else {
     bms.forEach(b => {
       const row = h('div', { class:'bm-row' });
