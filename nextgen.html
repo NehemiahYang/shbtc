@@ -677,6 +677,13 @@ strong,b{font-weight:700}
 .form-msg.info{background:#EEF6FA;border:1px solid #CFE6F1;color:#28607A}
 .pill-code{display:inline-flex;align-items:center;gap:5px;background:#F1F6FB;border:1px solid #D6E6F1;color:#2E6B84;
   font-weight:700;font-size:.78rem;padding:4px 10px;border-radius:999px}
+/* 오늘 순 방문자 — 새벽 말씀 앱과 같은 표기 (Today N명) */
+.visit-today{display:inline-flex;align-items:center;background:var(--olive-soft);border:1px solid var(--olive-line);
+  color:var(--olive-deep);border-radius:999px;padding:4px 10px;font-size:.74rem;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.visit-today[hidden]{display:none}
+.start-visits{margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.start-visits .visit-today{font-size:.78rem;padding:5px 12px}
+.hero-top .visit-today{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3);color:#F4F1E6}
 
 /* ---------- 가정 시작 화면 ---------- */
 #start{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:26px 18px 40px}
@@ -752,6 +759,12 @@ strong,b{font-weight:700}
 .tag-mini{display:inline-block;font-size:.7rem;font-weight:800;border-radius:6px;padding:2px 6px;background:var(--olive-soft);color:var(--olive-deep)}
 .tag-mini.warn{background:#FDF0E4;color:#9A5F17}
 .adm-num{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.adm-num.four{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}
+.visit-bars{display:flex;align-items:flex-end;gap:6px;margin-top:12px;height:52px}
+.visit-bars i{flex:1;background:linear-gradient(180deg,#BEE3CE,#8AC9A5);border-radius:6px 6px 3px 3px;min-height:3px}
+.visit-bars i.today{background:linear-gradient(180deg,#F6D8A6,#E6B469)}
+.visit-days{display:flex;gap:6px;margin-top:6px}
+.visit-days span{flex:1;text-align:center;font-size:.62rem;color:var(--ink-faint);font-weight:700}
 .adm-num div{background:var(--paper2);border:1px solid var(--line-soft);border-radius:14px;padding:12px}
 .adm-num b{display:block;font-family:var(--font-title);font-size:1.4rem;line-height:1.2}
 .adm-num span{font-size:.74rem;color:var(--ink-faint);font-weight:700}
@@ -856,6 +869,7 @@ strong,b{font-weight:700}
       </div>
       <h1 id="startTitle">우리 가정으로 들어가요</h1>
       <p class="lead" id="startLead">아이 이름과 부모님 전화번호만 있으면 시작할 수 있어요. 아이디·비밀번호는 없어요.</p>
+      <div class="start-visits"><span class="visit-today" data-visit hidden>Today 0명</span></div>
 
       <form id="startForm" autocomplete="off">
         <div class="field">
@@ -1099,7 +1113,7 @@ strong,b{font-weight:700}
   };
 
   var S = {
-    token: '', child: null, state: null, week: '', tab: 'home', solo: false,
+    token: '', child: null, state: null, week: '', tab: 'home', solo: false, visits: null,
     G: null, set: { sound: true, voice: true },
     admin: '', adminName: '', adminData: null, busy: false
   };
@@ -1726,6 +1740,7 @@ strong,b{font-weight:700}
       '<div class="hero-top">' +
       '<span class="chip-stage">' + esc(w.stage.chip) + '</span>' +
       '<span class="chip-stage chip-gold">' + esc(w.sunday) + '</span>' +
+      '<span class="visit-today" data-visit hidden>Today 0명</span>' +
       '<span class="hero-date">' + esc(w.dateLabel) + '</span>' +
       '</div>' +
       '<h1>' + esc(w.title) + '</h1>' +
@@ -2907,12 +2922,35 @@ strong,b{font-weight:700}
       '<div class="admin-card"><div class="row"><h2 style="font-size:1.22rem">주일학교 참여 현황</h2>' +
       '<span class="sp"></span><span class="pill-code">🔑 ' + esc(S.adminName) + ' 담임목사</span>' +
       '<button class="btn btn-sm" id="admOut" style="padding:6px 10px;font-size:.76rem">나가기</button></div>' +
-      '<div class="adm-num" style="margin-top:12px">' +
+      '<div class="adm-num four" style="margin-top:12px">' +
       '<div><b>' + d.family_count + '</b><span>가정</span></div>' +
       '<div><b>' + d.child_count + '</b><span>아이</span></div>' +
       '<div><b>' + num(totalTal) + '</b><span>모인 달란트</span></div>' +
+      '<div><b>' + num((d.visitors && d.visitors.today) || 0) + '</b><span>오늘 방문자</span></div>' +
       '</div>' +
       '<p class="small-muted" style="margin-top:10px;margin-bottom:0">코스 완료 ' + totalDone + '회 · 가정별로 아이를 누르면 달란트를 차감(상품 교환)할 수 있어요.</p>' +
+      '</div>' +
+
+      '<div class="admin-card"><div class="card-h"><h2 style="font-size:1.02rem">오늘 방문자</h2>' +
+      '<span class="right">Today ' + num((d.visitors && d.visitors.today) || 0) + '명</span></div>' +
+      '<div class="adm-num" style="margin-top:12px">' +
+      '<div><b>' + num((d.visitors && d.visitors.today) || 0) + '</b><span>오늘</span></div>' +
+      '<div><b>' + num((d.visitors && d.visitors.month) || 0) + '</b><span>이번 달</span></div>' +
+      '<div><b>' + num((d.visitors && d.visitors.total) || 0) + '</b><span>전체</span></div>' +
+      '</div>' +
+      (function () {
+        var ds = (d.visitors && d.visitors.days) || [];
+        if (!ds.length) return '';
+        var max = Math.max.apply(null, ds.map(function (x) { return x.visitors; }).concat([1]));
+        return '<div class="visit-bars">' + ds.map(function (x, i) {
+          var h = Math.max(6, Math.round(x.visitors / max * 46));
+          return '<i class="' + (i === ds.length - 1 ? 'today' : '') + '" style="height:' + h + 'px" title="' + esc(x.date) + ' · ' + x.visitors + '명"></i>';
+        }).join('') + '</div>' +
+        '<div class="visit-days">' + ds.map(function (x) {
+          return '<span>' + esc(x.date.slice(5).replace('-', '/')) + '</span>';
+        }).join('') + '</div>' +
+        '<p class="small-muted" style="margin-top:8px;margin-bottom:0">최근 7일 · 같은 사람이 여러 번 들어와도 하루에 한 번만 쀼니다.</p>';
+      })() +
       '</div>' +
 
       '<div class="admin-card"><div class="card-h"><h2 style="font-size:1.02rem">가정 · 아이별 현황</h2><span class="right">' + d.child_count + '명</span></div>' +
@@ -3132,8 +3170,29 @@ strong,b{font-weight:700}
 
   /* ---------------------------------------------------------------- 시작 */
 
+  /* ---------------------------------------------------------------- 오늘 순 방문자 */
+
+  // 새벽 말씀 앱과 같은 「Today N명」 표기 — /nextgen 전용으로 따로 샙니다.
+  function renderVisits() {
+    var n = (S.visits && S.visits.today) || 0;
+    $$('[data-visit]').forEach(function (el) {
+      if (n > 0) { el.textContent = 'Today ' + num(n) + '명'; el.hidden = false; }
+      else { el.hidden = true; }
+    });
+  }
+
+  function loadVisits() {
+    try {
+      fetch(API + '/load', { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (j && j.ok) { S.visits = j.data; renderVisits(); } })
+        .catch(function () {});
+    } catch (e) {}
+  }
+
   function boot() {
     S.week = pickWeek(g(LS.week + S.child, ''));
+    loadVisits();
     renderChrome();
     go('home');
   }
@@ -3153,6 +3212,7 @@ strong,b{font-weight:700}
     } else {
       showStart('start');
     }
+    loadVisits();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

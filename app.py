@@ -4534,6 +4534,9 @@ app.register_blueprint(
             "check_pw": check_pw,
             "pastor_username": PASTOR_USERNAME,
             "base_dir": BASE_DIR,
+            "guest_key": guest_key,
+            "no_visit_request": no_visit_request,
+            "today_str": today_str,
         }
     )
 )

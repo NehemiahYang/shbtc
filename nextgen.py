@@ -146,6 +146,15 @@ CREATE TABLE IF NOT EXISTS nextgen_migrations(
   key TEXT PRIMARY KEY,
   at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS nextgen_visits(
+  day TEXT NOT NULL,
+  guest_key TEXT NOT NULL,
+  first_seen_at TEXT NOT NULL DEFAULT '',
+  last_seen_at TEXT NOT NULL DEFAULT '',
+  views INTEGER NOT NULL DEFAULT 1,
+  PRIMARY KEY(day, guest_key)
+);
+CREATE INDEX IF NOT EXISTS idx_nextgen_visits_day ON nextgen_visits(day);
 CREATE INDEX IF NOT EXISTS idx_nextgen_talents_child ON nextgen_talents(child_id);
 CREATE INDEX IF NOT EXISTS idx_nextgen_children_family ON nextgen_children(family_id);
 """
@@ -170,6 +179,10 @@ def make_blueprint(helpers):
     check_pw = helpers["check_pw"]
     pastor_username = helpers["pastor_username"]
     base_dir = helpers["base_dir"]
+    # 순 방문자(Today N명) — 새벽 말씀 앱과 같은 기준(no_visit_request)을 그대로 쓰되 표는 따로 둡니다.
+    guest_key = helpers["guest_key"]
+    no_visit_request = helpers["no_visit_request"]
+    today_str = helpers["today_str"]
 
     bp = Blueprint("nextgen", __name__)
     seed_path = os.path.join(base_dir, "nextgen_seed.json")
@@ -335,6 +348,72 @@ def make_blueprint(helpers):
                 ),
             )
         con.commit()
+
+    # ------------------------------------------------------------ 순 방문자 (Today N명)
+    #
+    # 새벽 말씀 앱(index.html)의 순 방문자와 같은 기준을 씀니다.
+    #  · 점검 도구·봇·curl·X-No-Visit: 1·Headless 는 no_visit_request() 로 걸러 방문에 남기지 않습니다.
+    #  · 방문자 구분은 브라우저마다 하나인 익명 키(shbtc_guest 쿠키 · X-Guest 헤더)입니다.
+    #  · 같은 사람이 하루에 여러 번 들어와도 nextgen_visits 의 (day, guest_key) 한 줄만 남기고 views 만 늘립니다.
+    #  · 새벽 말씀 앱(visit_logs)과 섮이지 않도록 /nextgen 전용 표(nextgen_visits)에만 상퇴합니다.
+
+    def _ng_visit_gap_ok(stamp):
+        """같은 방문자가 2분 안에 다시 열면 조회수(views)는 한 번만 세기 위한 검사."""
+        try:
+            import datetime as _dt
+            t = _dt.datetime.fromisoformat((stamp or "").replace("Z", "+00:00"))
+            return (_dt.datetime.now(_dt.timezone.utc) - t).total_seconds() >= 120
+        except Exception:
+            return True
+
+    def _ng_record_visit(con):
+        """지금 들어온 /nextgen 방문을 순 방문자 표에 남깁니다. 실패해도 화면에는 영향이 없습니다."""
+        try:
+            if no_visit_request():
+                return
+            key = guest_key(create=True)
+            if not key:
+                return
+            day = today_str()
+            stamp = iso()
+            row = con.execute(
+                "SELECT last_seen_at FROM nextgen_visits WHERE day=? AND guest_key=?", (day, key)
+            ).fetchone()
+            if row is None:
+                con.execute(
+                    "INSERT INTO nextgen_visits(day,guest_key,first_seen_at,last_seen_at,views) VALUES(?,?,?,?,1)",
+                    (day, key, stamp, stamp),
+                )
+            else:
+                con.execute(
+                    "UPDATE nextgen_visits SET last_seen_at=?, views=views+? WHERE day=? AND guest_key=?",
+                    (stamp, 1 if _ng_visit_gap_ok(row["last_seen_at"]) else 0, day, key),
+                )
+            con.commit()
+        except Exception:
+            pass
+
+    def _ng_visit_stats(con):
+        """오늘·전체·이번 달 순 방문자와 최근 7일 추이."""
+        import datetime as _dt
+        today = _dt.datetime.strptime(today_str(), "%Y-%m-%d").date()
+        days = []
+        for i in range(6, -1, -1):
+            d = (today - _dt.timedelta(days=i)).strftime("%Y-%m-%d")
+            c = con.execute("SELECT COUNT(*) c FROM nextgen_visits WHERE day=?", (d,)).fetchone()["c"]
+            days.append({"date": d, "visitors": c})
+        try:
+            today_n = con.execute(
+                "SELECT COUNT(*) c FROM nextgen_visits WHERE day=?", (today_str(),)
+            ).fetchone()["c"]
+            total = con.execute("SELECT COUNT(DISTINCT guest_key) c FROM nextgen_visits").fetchone()["c"]
+            month_start = today.replace(day=1).strftime("%Y-%m-%d")
+            month = con.execute(
+                "SELECT COUNT(DISTINCT guest_key) c FROM nextgen_visits WHERE day>=?", (month_start,)
+            ).fetchone()["c"]
+        except Exception:
+            today_n, total, month = 0, 0, 0
+        return {"today": today_n, "total": total, "month": month, "days": days}
 
     def _phone_digits(raw):
         d = re.sub(r"[^0-9]", "", raw or "")
@@ -1353,6 +1432,7 @@ def make_blueprint(helpers):
                     for r in recent
                 ],
                 "tracks": TRACKS,
+                "visitors": _ng_visit_stats(con),
             },
         )
 
@@ -1699,9 +1779,30 @@ def make_blueprint(helpers):
 
     @bp.get("/nextgen", strict_slashes=False)
     def ng_page():
+        # 화면을 여는 순간을 순 방문자(Today N명)에 남깁니다.
+        try:
+            con = get_db()
+            _ensure(con)
+            _ng_record_visit(con)
+        except Exception:
+            pass
         resp = send_from_directory(base_dir, "nextgen.html")
         resp.headers["Cache-Control"] = "no-cache"
         return resp
+
+    @bp.get("/api/nextgen/load")
+    def ng_load():
+        """화면을 열 때 필요한 가벼운 값 — 오늘·전체 순 방문자와 최근 7일 추이."""
+        con = get_db()
+        _ensure(con)
+        _ng_record_visit(con)
+        return jsonify(ok=True, data=_ng_visit_stats(con))
+
+    @bp.get("/api/nextgen/visits")
+    def ng_visits():
+        con = get_db()
+        _ensure(con)
+        return jsonify(ok=True, data=_ng_visit_stats(con))
 
     @bp.get("/nextgen/fonts/<filename>")
     def ng_font(filename):
