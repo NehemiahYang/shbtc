@@ -713,6 +713,16 @@ strong,b{font-weight:700}
   width:100%;max-width:520px;background:var(--paper);border:1px solid var(--line);border-radius:26px;
   box-shadow:0 18px 50px rgba(48,42,30,.12);overflow:hidden;
 }
+
+/* ---------- 언어 (KO / EN) — 새벽 말씀 앱(index.html)과 같은 알약 토글이고, 저장 키도 같습니다 ---------- */
+.lang-seg{display:inline-flex;align-items:center;gap:.1rem;padding:.12rem;border:1px solid var(--line);background:var(--paper);border-radius:999px;flex:none}
+.lang-seg button{border:0;background:transparent;color:var(--ink-faint);font-family:inherit;font-size:.72rem;font-weight:800;letter-spacing:.04em;padding:.28rem .42rem;min-height:1.9rem;border-radius:999px;line-height:1;cursor:pointer}
+.lang-seg button[aria-pressed="true"]{background:var(--olive);color:#fff}
+.start-lang{display:flex;justify-content:flex-end;margin:-4px 0 8px}
+@media (max-width:430px){
+  .top-right{gap:6px}
+  .lang-seg button{padding:.26rem .32rem;font-size:.66rem;min-height:1.75rem}
+}
 .start-art{background:linear-gradient(160deg,#EAF6FB 0%,#EDF8F1 46%,#FFF6E8 100%);padding:0;line-height:0;aspect-ratio:16/9;overflow:hidden}
 .start-art svg,.start-art img{width:100%;height:100%;object-fit:cover;object-position:center 38%;display:block}
 .start-body{padding:22px 24px 26px}
@@ -880,6 +890,9 @@ strong,b{font-weight:700}
   <div class="start-card">
     <div class="start-art" id="startArt"></div>
     <div class="start-body">
+      <div class="start-lang"><div class="lang-seg" id="lang-seg-start" role="group" aria-label="언어 · Language">
+        <button type="button" data-lang="ko" aria-pressed="true">KO</button><button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div></div>
       <div class="start-brand">
         <img src="/church-wordmark.png" alt="성현벧엘교회">
         <div>
@@ -947,6 +960,9 @@ strong,b{font-weight:700}
       </div>
       <div class="family-bar" id="familyBar"></div>
       <div class="top-right">
+        <div class="lang-seg" id="lang-seg" role="group" aria-label="언어 · Language">
+          <button type="button" data-lang="ko" aria-pressed="true">KO</button><button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </div>
         <button class="pill-talent" id="pillTalent" title="MY 달란트">
           <span>🪙</span><span class="num" id="pillTalentNum">0</span><span class="unit">달란트</span>
         </button>
@@ -1154,22 +1170,792 @@ strong,b{font-weight:700}
   var st = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} };
   var del = function (k) { try { localStorage.removeItem(k); } catch (e) {} };
 
+  /* ========================================================================
+     언어 (KO / EN)
+     – 새벽 말씀 앱(index.html)과 같은 저장 키(shbtc.lang)를 써서, 두 앱이 같은 언어로 뜹니다.
+     – 화면 글자는 모두 아래 I18N 사전(한국어 → English)을 거쳐 그립니다.
+       · JS 로 그리는 화면: innerHTML 에 넣는 글자 조각을 H() 가 사전으로 바꿔 끼웁니다.
+       · 미리 적어 둔 화면(#start · 머리 · 탭 · 시트 · 모달): applyStaticI18n() 이 바꿔 끼웁니다.
+       · 서버가 내려 주는 문구(달란트 기준·적립 이름·안내 메시지): T() 로 바꿉니다.
+       · 주간 본문·퀴즈·퍼즐·미션은 서버가 lang=en 일 때 영어 자료(enAll)를 함께 내려 줍니다.
+     ======================================================================== */
+  var LANG_KEY = 'shbtc.lang';
+  var LANG = g(LANG_KEY) === 'en' ? 'en' : 'ko';
+
+  var I18N = {
+    " / 3 코스": " / 3 courses",
+    " / 4 단계 완료": " / 4 steps done",
+    " · +15 달란트": " · +15 Talents",
+    " · 가족 확인 코드 4자리": " · Family code (4 digits)",
+    " · 남은 코스를 마치면 스탬프를 받아요": " · finish the remaining courses to get a stamp",
+    " · 다시 살펴봐요 (": " · looked again (",
+    " · 완주 스탬프를 받았어요 🗓️": " · completion stamp received 🗓️",
+    " — 둘이 함께 ": " — together you finished ",
+    " — 세 코스를 모두 마치면 오늘의 완주 스탬프를 받아요.": " — finish all three courses to get today's completion stamp.",
+    " 네 단계를 모두 마치면 ": " Finish all four steps and receive ",
+    " 놓았어요": " placed",
+    " 님 가정": "'s family",
+    " 님 가정과 이어졌어요.": "'s family is now linked.",
+    " 달란트": " Talents",
+    " 담임목사": " pastor",
+    " 담임목사님, 관리자로 들어왔어요.": " pastor — you are signed in as admin.",
+    " 담임목사님으로 인식했어요. 「관리자」에서 참여 현황을 볼 수 있어요.": " pastor — recognized. You can see participation in “Admin.”",
+    " 말씀으로 돌아가기": " — go back to that Word",
+    " 말씀을 가족과 함께 다시 읽어 보아요.": " — read it again with your family.",
+    " 말씀을 다시 살펴보며 기다려 주세요.": " — look it over again while you wait.",
+    " 어린이 화면이에요.": "'s screen.",
+    " 어린이를 더했어요.": " added.",
+    " 어린이의 달란트·완주·미션 기록을 모두 지웁니다. 되돌릴 수 없어요. 계속할까요?": "'s talents, completions and mission records will all be deleted. This cannot be undone. Continue?",
+    " 어린이의 달란트와 진행 상황을 0으로 되돌립니다. 아이·가정은 그대로 남고, 되돌릴 수 없어요. 계속할까요?": "'s talents and progress will be reset to zero. The child and family stay. This cannot be undone. Continue?",
+    " 주일 아침에 함께 모여 이 말씀을 펼쳐요.": " On Sunday morning we will open this Word together.",
+    " 주일 아침에 함께 열려요.": " On Sunday morning it opens for everyone.",
+    "&amp; 생활 미션": "&amp; Life Mission",
+    "(말씀 한 절 따라 읽기 &amp; 생활 미션)": "(Read one verse &amp; life mission)",
+    "(적립 − 교환 차감)가 많은 순서예요. 퀴즈·퍼즐·짝꿍·주중 미션으로 모으면 올라가고, 상품으로 교환하면 내려가요.": " (earned − redeemed). They rise with missions and fall when redeemed for prizes.",
+    ")으로 로그인하면 가정별 달란트·완주 현황을 보고, 상품으로 교환한 달란트를 차감할 수 있어요.": ") to see each family's talents and completions, and to deduct talents redeemed for prizes.",
+    "+0 달란트": "+0 Talents",
+    "+15 달란트": "+15 Talents",
+    "010-0000-0000": "010-0000-0000",
+    "0~5분": "0–5 min",
+    "1 · 소명(부르심, 召命, Calling)": "1 · Calling",
+    "1. 자신을 기준으로 다른 사람과 1:1로 짝을 이뤄요.": "1. Pair up one-to-one with someone else.",
+    "10분이면 충분해요. 혼자서도 말씀 앞에 서고, 토요일 저녁까지 마쳐요.": "Ten minutes is enough. Stand before the Word on your own and finish by Saturday evening.",
+    "10분이면 충분해요. 혼자서도 말씀 앞에 서요.": "Ten minutes is enough. Stand before the Word on your own.",
+    "13~20분": "13–20 min",
+    "1~10위 · 보유 달란트": "1st–10th · current talents",
+    "1~3단계를 먼저 마쳐 주세요.": "Please finish steps 1–3 first.",
+    "1~3단계만 직접 체크할 수 있어요.": "Only steps 1–3 can be checked directly.",
+    "2 · 중생(거듭남, 重生, Regeneration)": "2 · Regeneration",
+    "2. 가위바위보를 통해서 순서를 정해요.": "2. Decide the order with rock-paper-scissors.",
+    "2026~2028": "2026–2028",
+    "2026년 1~4월": "Jan–Apr 2026",
+    "2026년 5~8월": "May–Aug 2026",
+    "2026년 9~12월": "Sep–Dec 2026",
+    "2026년에 ①②③을 함께 걸었고, 지금은": "In 2026 we walked through ①②③ together, and now we are in",
+    "2027년 1~4월": "Jan–Apr 2027",
+    "2027년 5~8월": "May–Aug 2027",
+    "2027년 9~12월": "Sep–Dec 2027",
+    "2028년 1~4월": "Jan–Apr 2028",
+    "2028년 5~8월": "May–Aug 2028",
+    "2028년 9~12월": "Sep–Dec 2028",
+    "2명 협동": "2 players",
+    "2배": "2x",
+    "2배 (+10)": "2x (+10)",
+    "2번째 퍼즐 구절은 ① 오늘 본문의 핵심 구절 → ② 본문이 1절이면 같은 주제·같은 책의 연관 성구 → ③ 잠언 → ④ 시편 순서로 골라 주세요.": "For the second puzzle verse, choose in this order: ① the key verse of today's passage → ② if the passage is one verse, a related verse with the same theme in the same book → ③ Proverbs → ④ Psalms.",
+    "3 · 회심(돌이킴, 回心, Conversion)": "3 · Conversion",
+    "3. 이긴 사람은 답을 입력하고, 진 사람은 옆에서 힌트를 줘요.": "3. The winner enters the answer and the other gives hints.",
+    "3개 코스 중": "Courses done: ",
+    "3개년 구원의 서정 9단계": "The 9 stages of the order of salvation over three years",
+    "4 · 신앙(믿음, 信仰, Faith)": "4 · Faith",
+    "4. 모두 함께 힘을 합쳐 미션을 클리어하면, 달란트가 같이 쌓여요.": "4. Clear the mission together and talents build up for both.",
+    "4단계 · 한 줄 감사·소감": "Step 4 · One line of thanks",
+    "4단계 — 오늘 나눈 감사·소감을 한 줄 적어 주세요.": "Step 4 — write one line of thanks from today.",
+    "4단계 중": "Steps done: ",
+    "4단계는 내 확인 코드로 완성돼요. 아래에서 전화번호와 코드를 넣어 주세요.": "Step 4 is completed with your code. Enter your phone number and code below.",
+    "4단계는 부모님 인증으로 완성돼요. 아래에서 전화번호와 코드를 넣어 주세요.": "Step 4 is completed by parent verification. Enter the phone number and code below.",
+    "4문제": "4 questions",
+    "5 · 칭의(의롭다하심, 稱義, Justification)": "5 · Justification",
+    "5~13분": "5–13 min",
+    "6 · 수양(양자됨, 養子, Adoption)": "6 · Adoption",
+    "7 · 성화(거룩하게하심, 聖化, Sanctification)": "7 · Sanctification",
+    "8 · 성도의 견인(聖徒의 堅忍, Perseverance of Saints)": "8 · Perseverance of the saints",
+    "9 · 영화(榮華化, Glorification)": "9 · Glorification",
+    "Family Bible Exploration · 성현벧엘교회": "Family Bible Exploration · Sung Hyun Bethel Church",
+    "MY 달란트": "My Talents",
+    "← 성현벧엘교회 앱으로": "← Back to the church app",
+    "↩ 한 장 되돌리기": "↩ Undo one card",
+    "↺ 이 말씀 다시 풀기": "↺ Try this verse again",
+    "⏱ 10분": "⏱ 10 min",
+    "✋ 이긴 사람 (도전자)": "✋ Winner (Challenger)",
+    "✋ 이긴 사람 차례": "✋ Winner's turn",
+    "✓ 오늘 탐험 완료 · 다시하기": "✓ Today's quest done · Play again",
+    "✓ 완료": "✓ Done",
+    "✨ 한 번에 다 맞혀 2배": "✨ 2x for a perfect first try",
+    "✨ 한 번에 완성 2배": "✨ 2x for one try",
+    "「MY 달란트」 통장": "into the “My Talents” account",
+    "「MY 달란트」 화면을 함께 보고, 이번 주": "Look at the “My Talents” screen together, and this week's",
+    "가이드": "Guide",
+    "가정": "family",
+    "가정 · 아이별 현황": "Families and children",
+    "가정에서 10분, 가족과 함께 말씀 앞에 서요.": "Ten minutes at home, standing before the Word together.",
+    "가정에서 10분이면 충분해요. 가족과 함께 말씀 앞에 서고, 토요일 저녁까지 마쳐요.": "Ten minutes at home is enough. Stand before the Word with your family and finish by Saturday evening.",
+    "가정으로 들어가 주세요.": "Please enter your family.",
+    "가족 성경 탐험": "Family Bible Exploration",
+    "가족 성경 탐험 ": "Family Bible Exploration ",
+    "가족 확인 코드 4자리": "Family Code (4 digits)",
+    "가족 확인 코드 4자리(숫자)를 정해 주세요.": "Please set the 4-digit family code (numbers).",
+    "가족 확인 코드 4자리를 적어 주세요.": "Please enter the 4-digit family code.",
+    "가족 확인 코드로 다른 기기에서도 들어올 수 있어요": "You can also enter from another device with this code",
+    "가족 확인 코드를 여러 번 틀렸어요. 10분 뒤에 다시 시도해 주세요.": "Too many wrong family codes. Please try again in 10 minutes.",
+    "가족이 먼저": "Let the family first sit down",
+    "가진 달란트": "current talents",
+    "각자 자기 트랙으로": "Each person in their own track solves",
+    "간식 교환": "Snack exchange",
+    "같은 말씀, 다른 난이도 · 한 자리에 모여 함께": "Same Word, different levels · gathered in one place",
+    "같은 번호로 들어온 형제·자매는 한 가정으로 묶여요.": "Brothers and sisters entering with the same number are grouped as one family.",
+    "같은 본문 · 다른 난이도": "Same passage · different levels",
+    "같은 본문·같은 주제": "the same passage and the same theme",
+    "같은 부모님 전화번호와 가족 확인 코드로 들어오면 형제·자매가 한 가정에 나란히 묶여요.": "Enter the same parent's phone number and family code, and brothers and sisters are grouped side by side in one family.",
+    "같이 읽기": "Read together",
+    "개": "",
+    "개 완료": "",
+    "개 완성! 다음 말씀으로 이어가요.": " complete! On to the next verse.",
+    "개를 모두 순서대로 놓았어요. ": " verses in the right order. ",
+    "거듭남": "New birth",
+    "거룩하게하심": "Made holy",
+    "견인": "Perseverance",
+    "결과 보기 →": "See results →",
+    "공개": "Public",
+    "관리": "Admin",
+    "관리자": "Admin",
+    "관리자 로그인": "Admin sign-in",
+    "관리자 세션이 끝났어요. 다시 로그인해 주세요.": "The admin session ended. Please sign in again.",
+    "관리자로 들어가기": "sign in as admin",
+    "관리자에서 나왔어요.": "Signed out of admin.",
+    "괜찮아요, 정답은": "That's all right — the answer is",
+    "괜찮아요, 함께 알아가요.": "That's all right — let's learn together.",
+    "교인 가정 연결": "Linked member family",
+    "교환 기록을 되돌렸어요.": "Exchange record undone.",
+    "교환 사유": "Reason for exchange",
+    "교환 사유를 적어 주세요.": "Please enter a reason for the exchange.",
+    "교회에서 상품으로 교환할 때 담임목사님이 차감해 주세요.": "When redeemed for prizes at church, the pastor deducts them.",
+    "교회에서 해도, 집에서 해도 달란트를 모을 수 있습니다.👍": "You can collect talents whether you do it at church or at home.👍",
+    "구별 · 영적 전투 · 성장 · 열매": "Separation · spiritual battle · growth · fruit",
+    "구원의 서정 9단계": "9 stages of the order of salvation",
+    "구원의 서정 단계": "Order of salvation stage",
+    "그때까지": "Until then, ",
+    "그때까지 이번 주 말씀을 다시 읽어 보아요.": "Until then, read this week's Word again.",
+    "그림 힌트와 두 개의 보기로, 소리 내어 읽으며 시작해요.": "Picture hints and two choices — start by reading aloud.",
+    "글꼴을 찾지 못했습니다.": "Font not found.",
+    "금관": "Gold Crown",
+    "기기의 목소리로 말씀을 읽어 줍니다 (새싹 트랙에 좋아요)": "Reads the verse in the device voice (great for the Sprout track)",
+    "기록을 지웠어요.": "Record deleted.",
+    "나가기": "Leave",
+    "나에게 맞는 트랙": "Track for me",
+    "나이에 맞는 난이도를 골라요": "Choose the level that fits your age",
+    "날짜·제목·본문을 적어 주세요.": "Please enter the date, title and passage.",
+    "남은 달란트 ": "Talents left: ",
+    "남은 달란트 —": "Talents left —",
+    "내 기록을 이어가는 번호예요.": "This number keeps your record going.",
+    "내 기록을 지키는 숫자 4자리예요. 처음 입력한 코드가 내 코드가 돼요.": "Any 4 digits that protect your record. The first code you enter becomes your code.",
+    "내 나이에 맞는 트랙": "Track for my age",
+    "내 순위": "My rank",
+    "내 이름": "My Name",
+    "내 전화번호": "my phone number",
+    "내 트랙": "My track",
+    "내 확인 코드 4자리": "My Code (4 digits)",
+    "내 확인 코드 4자리(숫자)를 정해 주세요.": "Please set your 4-digit code (numbers).",
+    "내 확인 코드 인증": "Verify with my code",
+    "내 확인 코드 인증 완료": "Verified with my code",
+    "내 확인 코드로 미션 완료": "Complete with my code",
+    "내 확인 코드로 인증하기 ↓": "Verify with my code ↓",
+    "내역이 없어요.": "No records.",
+    "네 개": "Four",
+    "네 개의 보기에서 고르고, 본문의 논리를 따라가요.": "Choose from four options and follow the logic of the passage.",
+    "네 주일 개근 보너스": "Four-Sunday attendance bonus",
+    "다른 친구나 가족과 함께 팀으로 완성해요.": "Finish as a team with a friend or family member.",
+    "다시 살펴본 ": "Looking again ",
+    "다시 풀기": "Play again",
+    "다음 →": "Next →",
+    "다음 말씀 →": "Next verse →",
+    "다음 문제 →": "Next question →",
+    "다음세대 주일 오후 성경공부가 진행될 때, 한 자리에 모여 주일말씀활동을 진행해요.": "when the next-generation Sunday Bible study happens, we gather in one place for the Sunday Word activity.",
+    "다음에 올 말씀을 들려드려요.": "Here is the next word.",
+    "다음에는 정답 대신 질문으로 힌트를 주면 도전자가 더 스스로 하게 돼요.": "Next time, give hints as questions instead of answers, and the challenger will do more alone.",
+    "다음에는 정답 대신 질문으로 힌트를 주면 동생이 더 스스로 하게 돼요.": "Next time, give hints as questions instead of answers, and the younger one will do more on their own.",
+    "다음엔 할 수 있어요": "You can do it next time",
+    "단계": " Stage",
+    "단계 완료 · +15 달란트": " of 4 · +15 Talents",
+    "닫기": "Close",
+    "달란트": "Talents",
+    "달란트 교환 (차감)": "Redeem talents (deduct)",
+    "달란트 교환 기록만 되돌릴 수 있어요.": "Only talent exchange records can be undone.",
+    "달란트 적립 기준": "How talents are earned",
+    "달란트 적립·사용 내역": "Talent earnings and spending",
+    "달란트 차감": "Deduct talents",
+    "달란트 확인 &amp; 주중 미션 안내": "Check talents &amp; introduce the weekday mission",
+    "달란트는": "Talents go",
+    "달란트를 차감했어요.": "Talents deducted.",
+    "담임목사 계정 비밀번호": "Pastor account password",
+    "담임목사 계정만 관리할 수 있어요.": "Only the pastor account can manage this.",
+    "담임목사 계정으로 들어오면 가정별 달란트·완주 현황을 보고, 달란트를 차감할 수 있어요.": "Sign in with the pastor account to see each family's talents and completions, and to deduct talents.",
+    "담임목사 계정으로 로그인해 주세요.": "Please sign in with the pastor account.",
+    "담임목사님 · 교사용": "For the pastor and teachers",
+    "담임목사님 계정(": "Sign in with the pastor account (",
+    "담임목사님은": "· The pastor can",
+    "담임목사님이 주간 본문을 올리면 여기에 나타나요.": "It appears here when the pastor uploads the week's passage.",
+    "도전자": "Challenger",
+    "도전자 + 힌트 도우미 · ": "Challenger + Hint helper · ",
+    "돌이킴": "Turning",
+    "동관": "Bronze Crown",
+    "동생이 스스로 해냈어요": "Buddy Mission Teamwork Bonus",
+    "되돌리기": "Undo",
+    "되돌리지 못했어요.": "Could not undo.",
+    "되돌릴 기록을 골라 주세요.": "Please choose a record to undo.",
+    "들어가는 중…": "Signing in…",
+    "로 함께 앉아 주세요. 아이의 읽기를 다듬어 주기보다, 같은 말씀을 함께 읽고 가족의 생각을 먼저 들려주시면 아이도 책임감을 느끼며 참여하게 돼요.": " — rather than correcting the child's reading, read the same Word and share your own thoughts first; the child will join in with a sense of responsibility.",
+    "로그인": "Sign in",
+    "로그인하지 못했어요.": "Could not sign in.",
+    "를 넣으면 미션이 최종 완료되고 +15 달란트가 쌓여요.": ", the mission is complete and +15 Talents are added.",
+    "를 다뤄요. 그래서 마지막에 한 자리로 모였을 때 같은 이야기를 나눌 수 있어요.": ". So when we gather in one place at the end, we can share the same story.",
+    "를 들으며 따라 읽어요. 오늘의 한 문장을 정해 모두 함께 외쳐 봐요.": " and read along. Choose one sentence of the day and say it aloud together.",
+    "를 모으면 개근 보너스 +20 달란트예요.": " stamps earn a +20 Talent perfect-attendance bonus.",
+    "를 받아요.": ".",
+    "를 입력해 미션을 완료해 주세요. +15 달란트가 쌓여요.": " to complete the mission. +15 Talents are added.",
+    "를 함께 들으며)": " together)",
+    "마지막": "Finally, ",
+    "마침": "Wrap-up",
+    "말씀": "Verse",
+    "말씀 배지 도감": "Word badge collection",
+    "말씀 순서 퍼즐": "Verse Order Puzzle",
+    "말씀 순서 퍼즐 한 번에 완성하면": "Verse Order Puzzle in one try",
+    "말씀 앞에 선 나에게": "To me, before the Word",
+    "말씀 퀴즈": "Bible Quiz",
+    "말씀 퀴즈 완주": "Bible Quiz finished",
+    "말씀 퀴즈 정답": "Bible quiz correct answer",
+    "말씀 퀴즈 정답 1문제": "One Bible quiz answer right",
+    "말씀 퀴즈 한 번에 다 맞히면": "All quiz answers right first try",
+    "말씀 퀴즈는 새싹 3문제·줄기 5문제·열매 5문제, 말씀 순서 퍼즐은 새싹 1문제·줄기 2문제·열매 2문제예요. 2번째 퍼즐은 본문 핵심 구절 → 연관 성구 → 잠언 → 시편 순서로 골라요.": "The Bible Quiz has 3 items for Sprout, 5 for Stem and 5 for Fruit; the Verse Order Puzzle has 1 for Sprout, 2 for Stem and 2 for Fruit. The second puzzle follows: key verse → related verse → Proverbs → Psalms.",
+    "말씀 한 절 따라 읽기": "Read One Verse",
+    "말씀을 완성했어요!": "You finished the verse!",
+    "말씀을 읽어 드려요.": "Reading the verse aloud.",
+    "맞았어요!": "That's right!",
+    "맞혔어요. 힌트 도우미의 기다림이 큰 힘이 되었어요.": ". The hint helper's patience was a great help.",
+    "먼저 다 같이 본문을 소리 내어 읽어요. (첫 화면의": "First everyone reads the passage aloud. (Listening to",
+    "모은 달란트는 교회에서 상품으로 교환하세요. 문의: 성현벧엘교회 카카오채널": "Redeem your talents for prizes at church. Contact: Sung Hyun Bethel Church Kakao channel",
+    "모인 달란트": "Talents total",
+    "문구류 교환": "Stationery exchange",
+    "문제": "Q",
+    "문제 함께": " questions together",
+    "문제를 끝냈어요.": " questions.",
+    "문제를 찾지 못했어요.": "Could not find the question.",
+    "문항 수 — 새싹 트랙은 퀴즈 3문제·퍼즐 1문제, 줄기·열매 트랙은 퀴즈 5문제·퍼즐 2문제로 맞춰 주세요.": "Number of items — Sprout: 3 quiz items and 1 puzzle; Stem and Fruit: 5 quiz items and 2 puzzles.",
+    "미션 보기": "View mission",
+    "믿음": "Faith",
+    "바꾸지 못했어요.": "Could not change.",
+    "받음": "Received",
+    "방금": "just now",
+    "번)": "×)",
+    "번이 말씀을 더 기억하게 해 줬어요.": " times helped you remember the verse.",
+    "보기를 다시 골라 주세요.": "Please choose an option again.",
+    "복사한 뒤에는 이어서 「관리자」 목록에서 확인할 수 있어요. 퀴즈 문항은 이전 주간 그대로 시작합니다.": "After copying, check it in the Admin list. Quiz items start exactly as in the previous week.",
+    "본문": "Passage",
+    "본문 읽어 주기": "Read the passage aloud",
+    "본문을 읽어 드려요. 소리를 켜 주세요.": "Reading the passage aloud. Please turn the sound on.",
+    "본인 전화번호": "My Phone",
+    "본인 전화번호를 정확히 적어 주세요.": "Please enter your phone number correctly.",
+    "부르심": "Calling",
+    "부모님 인증": "Parent verification",
+    "부모님 인증 완료": "Parent verified",
+    "부모님 인증으로 이동 ↓": "Go to parent verification ↓",
+    "부모님 인증하고 미션 완료": "Parent verify & complete",
+    "부모님 전화번호": "Parent's Phone",
+    "부모님 전화번호를 적어 주세요.": "Please enter the parent's phone number.",
+    "부모님 전화번호를 정확히 적어 주세요.": "Please enter the parent's phone number correctly.",
+    "부모님 전화번호와 가족 확인 코드 4자리를 적어 주세요.": "Please enter the parent's phone number and the 4-digit family code.",
+    "부활 · 온전함 · 영광 · 완성": "Resurrection · wholeness · glory · completion",
+    "분 전": " min ago",
+    "분반 없이 한 자리에서": "One place, no classes",
+    "불러오는 중…": "Loading…",
+    "붙드심 · 연단 · 인내 · 승리": "Holding · refining · patience · victory",
+    "비밀번호": "Password",
+    "삭제": "Delete",
+    "새 주간 본문": "New week passage",
+    "새 주간 자료": "New week material",
+    "새 주간 자료를 저장했어요.": "New week material saved.",
+    "새 창조 · 성령 · 변화 · 자유": "New creation · Spirit · change · freedom",
+    "새싹 트랙": "Sprout Track",
+    "새싹 트랙 · 유치· 초등 저학년 (0~9세)": "Sprout Track · Preschool–early elementary (0-9)",
+    "생활 미션은": "The life mission is",
+    "생활 미션은 ": "The life mission is ",
+    "생활 약속": "Life promise",
+    "서버 응답을 읽지 못했어요.": "Could not read the server response.",
+    "선물 교환": "Gift exchange",
+    "설정": "Settings",
+    "성경탐험": "Quest",
+    "성도의 견인": "Perseverance",
+    "성도의 견인(聖徒의 堅忍, Perseverance of Saints)": "Perseverance of the saints",
+    "성현벧엘교회": "Sung Hyun Bethel Church",
+    "성현벧엘교회 · 2026~2028 3개년 목회 계획 「구원의 길을 함께 걷다」 연동": "Sung Hyun Bethel Church · linked with the 2026–2028 three-year ministry plan, “Walking the Way of Salvation Together”",
+    "성화": "Sanctification",
+    "성화(거룩하게하심, 聖化, Sanctification)": "Sanctification",
+    "세 개의 보기에서 고르고, 왜 그런지 한 줄로 설명해요.": "Choose from three options and explain why in one line.",
+    "세 트랙이": "All three tracks cover",
+    "소리 듣기": "Listen",
+    "소명": "Calling",
+    "소명(부르심, 召命, Calling)": "Calling",
+    "수양": "Adoption",
+    "수양(양자됨, 養子, Adoption)": "Adoption",
+    "순서가 조금 달라요. 다음에 올 말씀을 들어 보세요.": "That order is a little off. Listen to the next word.",
+    "숨기기": "Hide",
+    "숨김": "Hidden",
+    "스스로": "alone",
+    "스탬프": "Stamps",
+    "스탬프 4개 (한 달 개근)": "4 stamps (a full month)",
+    "시간 전": " hr ago",
+    "시간이 다 되었어요!": "Time is up!",
+    "시간이 지났어요!": "Time's up!",
+    "시작하기": "Start",
+    "시작하지 못했어요.": "Could not start.",
+    "신앙": "Faith",
+    "신앙(믿음, 信仰, Faith)": "Faith",
+    "신앙의 양육자이자 동반자": "as nurturers and companions in faith",
+    "아쉬워요!!! 다음에 꼭 2배 획득해봐요!": "So close!!! Let's get double next time!",
+    "아이": "Child",
+    "아이 이름": "Child's Name",
+    "아이 이름과 부모님 전화번호만 있으면 시작할 수 있어요. 아이디·비밀번호는 없어요.": "All you need is the child's name and a parent's phone number. No ID or password.",
+    "아이 이름을 적어 주세요.": "Please enter the child's name.",
+    "아이 이름을 한 글자 이상 적어 주세요.": "Please enter at least one letter for the child's name.",
+    "아이디": "Username",
+    "아이디 또는 비밀번호가 맞지 않아요.": "The username or password is not correct.",
+    "아이디와 비밀번호를 적어 주세요.": "Please enter the username and password.",
+    "아이를 골라 주세요.": "Choose a child.",
+    "아이를 먼저 등록해 주세요.": "Please register a child first.",
+    "아이를 바꾸지 못했어요.": "Could not switch the child.",
+    "아이를 찾지 못했어요.": "Could not find the child.",
+    "아이를 한 명 더 추가해요": "Add one more child",
+    "아이와 차감할 달란트를 골라 주세요.": "Please choose the child and the talents to deduct.",
+    "아이의 숙제가 아니라 가족이 함께 말씀 앞에 서는 시간": "not the child's homework but time for the family to stand before the Word",
+    "아직 그 주일이 오지 않았어요.": "That Sunday has not come yet.",
+    "아직 달란트를 모은 친구가 없어요.": "No one has collected talents yet.",
+    "아직 등록한 가정이 없어요. 아이들이 /nextgen 에서 시작하면 여기에 나타나요.": "No families yet. They appear here when children start at /nextgen.",
+    "아직 적립 내역이 없어요. 주일 성경탐험이나 주중 미션을 시작해 보세요.": "No earnings yet. Start the Sunday quest or the weekday mission.",
+    "앱 미가입 번호": "Number not in the app",
+    "양자됨": "Made a child",
+    "어린이의 달란트를 상품 교환으로 차감해요.": "'s talents are deducted for a prize exchange.",
+    "어절 카드": "Word cards",
+    "어절을 순서대로 놓았어요. ": "You put the words in order. ",
+    "언어 · Language": "Language",
+    "에 쌓여요. 교회에서 상품으로 교환할 때 담임목사님이 그만큼 차감해 주세요.": ". When they are redeemed for prizes at church, the pastor deducts that amount.",
+    "에서 참여 현황을 볼 수 있어요.": "to see participation.",
+    "여기에 말씀이 차례대로 쌓여요": "The verse builds up here, word by word",
+    "여러 번 맞지 않았어요. 10분 뒤에 다시 시도해 주세요.": "Too many failed attempts. Please try again in 10 minutes.",
+    "연결이 잠시 끊겼어요.": "The connection dropped for a moment.",
+    "연결이 잠시 끊겼어요. 다시 시도해 주세요.": "The connection dropped for a moment. Please try again.",
+    "연속! 콤보 보너스": "in a row! Combo bonus",
+    "열매 트랙": "Fruit Track",
+    "열매 트랙 · 중고청 및 성인 (12세 이상~성인)": "Fruit Track · Youth and adults (12+)",
+    "영화": "Glorification",
+    "영화(榮華化, Glorification)": "Glorification",
+    "예: 20": "e.g. 20",
+    "예: 간식 교환": "e.g. snack exchange",
+    "예: 베드로전서 1:3-4": "e.g. 1 Peter 1:3-4",
+    "예: 산 소망으로 거듭난 삶": "e.g. Born Into a Living Hope",
+    "예: 하준": "e.g. Hajun",
+    "예: 홍길동": "e.g. John Doe",
+    "예요.": ".",
+    "오늘": "Today",
+    "오늘 말씀을 한 문장으로": "Today's Word in one sentence",
+    "오늘 방문자": "Today's visitors",
+    "오늘 본문에서 배운 진리와 기초 성경 상식을 풀어요.": "Answer questions on today's truth and basic Bible knowledge.",
+    "오늘 읽은 말씀에서 마음에 남은 것 한 줄을 적어 보세요.": "Write one line that stayed with you from today's passage.",
+    "오늘의": "Today",
+    "오늘의 퀴즈 완주!": "Today's quiz complete!",
+    "오늘의 탐험 완주 스탬프 1개": "One completion stamp",
+    "오늘의 탐험 완주! 스탬프를 받았어요.": "Today's quest complete! You received a stamp.",
+    "와": " and ",
+    "완료": "Done",
+    "완성 +10": "Complete +10",
+    "완주 스탬프": "Completion stamps",
+    "완주 스탬프 · 개근 보너스": "Completion stamp · attendance bonus",
+    "우리 가정": "Our family",
+    "우리 가정으로 들어가요": "Enter Our Family",
+    "우리 가정이 정하는 숫자 4자리예요. 처음 입력한 코드가 이 가정의 코드가 돼요.": "Any 4 digits your family chooses. The first code entered becomes this family's code.",
+    "월 ": "/",
+    "월~토 중 하루 · 토요일 저녁에 마감됩니다.": "Once Mon–Sat · Closes Saturday evening",
+    "유치· 초등 저학년": "Preschool–early elementary",
+    "유치· 초등 저학년 / 0~9세 추천": "Preschool–early elementary / ages 0-9",
+    "유치부부터 고등학생까지, 분반 없이 한 자리에 모여 함께 하는 주일학교 성경공부": "Sunday school Bible study from preschoolers to high schoolers, gathered in one place without dividing classes",
+    "으로 바꿨어요.": " track selected.",
+    "은 다른 친구나 가족과 함께 팀을 이뤄요. 가위바위보를 통해서 이긴 사람은 참여하고, 진 사람은 힌트를 주며 함께 완성해요 ;)": " — team up with a friend or family member. The winner of rock-paper-scissors answers while the other gives hints, and you finish together ;)",
+    "은관": "Silver Crown",
+    "은혜 · 전가 · 선언 · 화평": "Grace · imputation · declaration · peace",
+    "을 풀어요. 같은 본문, 다른 난이도예요.": ". Same passage, different level.",
+    "을 풀어요. 기기가 모자라면 한 기기를 둘이 함께 봐도 괜찮아요.": ". If devices are short, two can share one screen.",
+    "의롭다하심": "Declared righteous",
+    "이 가정의 아이가 아니에요.": "That child is not in this family.",
+    "이 가정의 전화번호와 가족 확인 코드가 맞지 않아요.": "The phone number and family code do not match this family.",
+    "이 기기에서 가정 화면을 나갈까요? 달란트 기록은 서버에 그대로 남아요.": "Leave the family screen on this device? Talent records stay on the server.",
+    "이 달란트 교환(차감) 기록을 되돌릴까요? 차감했던 달란트가 다시 채워집니다.": "Undo this talent deduction? The deducted talents will be restored.",
+    "이 미션은 ": "This mission is ",
+    "이 미션은 숙제가 아니라": "This mission is not homework but",
+    "이 아이": "this child",
+    "이 전화번호로 등록된 가정의 가족 확인 코드 4자리와 달라요. 집에서 정한 코드를 확인해 주세요.": "This does not match the 4-digit family code of the family registered with this number. Please check the code your home set.",
+    "이 트랙의 퀴즈가 아직 없어요. 트랙을 바꾸거나 선생님께 알려 주세요.": "There is no quiz for this track yet. Change the track or tell your teacher.",
+    "이 트랙의 퍼즐이 아직 없어요.": "There is no puzzle for this track yet.",
+    "이긴 사람": "Winner",
+    "이긴 사람 이름": "Winner's name",
+    "이긴 사람이 두 문제를": "The winner answered both questions",
+    "이름": "Name",
+    "이름과 본인 전화번호만 있으면 바로 시작할 수 있어요. 아이디·비밀번호는 없어요.": "All you need is your name and your own phone number. No ID or password.",
+    "이름을 적어 주세요.": "Please enter your name.",
+    "이미 부모님 인증까지 마친 미션이에요.": "This mission is already parent-verified.",
+    "이미 이 트랙이에요.": "You are already on this track.",
+    "이미 확인 코드 인증까지 마친 미션이에요.": "This mission is already verified with your code.",
+    "이번 달": "This month",
+    "이번 주 +": "This week +",
+    "이번 주 나의 작은 약속": "my small promise for this week",
+    "이번 주 내 기록": "My record this week",
+    "이번 주 말씀 보기": "See this week's Word",
+    "이번 주 말씀으로 돌아가기": "Back to this week's Word",
+    "이번 주 말씀을 다시 살펴보며 기다려 주세요.": "Look over this week's Word again while you wait.",
+    "이번 주 우리 가족의 공동 약속": "our family's shared promise for this week",
+    "이번 주일 탐험": "This Sunday's quest",
+    "이번 주일 탐험 ": "This Sunday's quest ",
+    "이번 주일은 2배 보너스를 받지 못했어요. 괜찮아요, 다시 도전하면 돼요!": "No 2x bonus this Sunday. That's all right — try again!",
+    "이어서": "Continue",
+    "이어서 탐험하기": "Continue the quest",
+    "이에요. 가족이 먼저 작은 실천을 보여 주시고, 아이가 스스로 지켜 낸 것을 서로 격려해 주세요.": ". Parents, show a small practice first, and encourage the child for what they keep on their own.",
+    "이에요. 요일을 정해 두면(예: 수요일 저녁) 거룩한 습관이 돼요.": ". Set a day (say, Wednesday evening) and it becomes a holy habit.",
+    "이에요. 요일을 정해 두면(예: 수요일 저녁) 온 가족의 거룩한 습관이 돼요.": ". Set a day (say, Wednesday evening) and it becomes a holy habit for the whole family.",
+    "이에요. 작게라도 실천하고 스스로를 격려해 주세요.": ". Practice it, even in a small way, and encourage yourself.",
+    "이에요. 주일이 지날수록 배지가 하나씩 채워져요.": ". A badge fills in with each passing Sunday.",
+    "인증하지 못했어요.": "Could not verify.",
+    "일": "",
+    "일 전": " days ago",
+    "자녀 · 상속 · 친밀함 · 상속자": "Child · inheritance · closeness · heir",
+    "자료가 없어요.": "No material.",
+    "저장": "Save",
+    "저장하지 못했어요.": "Could not save.",
+    "전부 맞혔어요!": "All correct!",
+    "전체": "All time",
+    "전화번호와 가족 확인 코드는 그대로 두고, 아이 이름만 적어 주세요.": "Keep the phone number and family code, and just enter the child's name.",
+    "절 본문 (한 줄에 한 절)": "Verse text (one verse per line)",
+    "정답 +2": "+2",
+    "정답·달란트 소리를 냅니다": "Plays sounds for correct answers and talents",
+    "정답마다 +2": "+2 per correct answer",
+    "정답은": "The answer is",
+    "정답을 알려 주지 말고 힌트만": "gives clues without telling the answer",
+    "정답이에요!": "Correct!",
+    "제목": "Title",
+    "제목과 본문을 적어 주세요.": "Please enter the title and passage.",
+    "주간 자료": "Week material",
+    "주간 자료를 준비하고 있어요.": "Preparing this week's material.",
+    "주간 자료를 찾지 못했어요.": "Could not find the week material.",
+    "주세요. 도전자가 스스로 고를 때까지 기다려 주는 것이 이 미션의 목적이에요.": ". Waiting until the challenger chooses is the point of this mission.",
+    "주세요. 동생이 스스로 고를 때까지 기다려 주는 것이 이 미션의 목적이에요.": ". The point of this mission is to wait until the younger one chooses on their own.",
+    "주일": "Sunday",
+    "주일 3코스를 모두 마치면 스탬프 1개.": "Finish all three Sunday courses for one stamp.",
+    "주일 3코스와 주중 미션으로 쌓여요.": "It builds through the three Sunday courses and the weekday mission.",
+    "주일 날짜": "Sunday date",
+    "주일 날짜를 2027-01-17 처럼 적어 주세요.": "Please enter the Sunday date like 2027-01-17.",
+    "주일 본문과 절을 적고, 퀴즈·퍼즐·주중 미션은 지난 주간에서 그대로 복사할 수 있어요.": "Enter the Sunday passage and verses; quiz, puzzle and weekday mission can be copied from a past week.",
+    "주일 성경탐험": "Sunday Quest",
+    "주일 성경탐험 ": "Sunday Quest ",
+    "주일 아침 오픈": "Opens Sunday morning",
+    "주일 아침에 오픈 됩니다.": "Opens on Sunday morning.",
+    "주일 오후 20분, 이렇게 진행해요": "Twenty minutes on Sunday afternoon, like this",
+    "주일 오후 · 오후 1시 10분 모임": "Sunday afternoon · 1:10 PM gathering",
+    "주일 오후 모임(오후 1시 10분) 뒤, 한 자리에 모여 20분이면 끝나요. 분반 교사 없이도 진행할 수 있게 짰어요. 대신에,": "After the Sunday afternoon gathering (1:10 PM), we meet in one place and finish in twenty minutes. It is built to work without class teachers. Instead,",
+    "주일 오후 성경공부 모임이 없을 때에는 집에서 부모님과 함께 진행해요.": "When there is no Sunday afternoon Bible study gathering, do it at home with a parent.",
+    "주일 오후 출석·참여": "Sunday afternoon attendance",
+    "주일 자료가 아직 없습니다.": "This Sunday's material is not ready yet.",
+    "주일 자료가 아직 없어요.": "This Sunday's material is not ready yet.",
+    "주일 자료를 준비하고 있어요": "Preparing this Sunday's material",
+    "주일 자료를 준비하고 있어요.": "Preparing this Sunday's material.",
+    "주일학교": "Sunday school",
+    "주일학교 참여 현황": "Sunday school participation",
+    "주중": "Weekday",
+    "주중 1가지 · 월~토 중 하루": "One weekday · once Mon–Sat",
+    "주중 1가지 특별 성경공부": "One special weekday Bible study",
+    "주중 말씀 미션": "Weekday mission",
+    "주중 말씀 미션 4단계 완료": "Weekday mission, all 4 steps",
+    "주중 말씀 미션 완료": "Weekday mission complete",
+    "주중 미션 완료! +": "Weekday mission complete! +",
+    "주중 성경탐험": "Weekday Quest",
+    "줄기 트랙": "Stem Track",
+    "줄기 트랙 · 초등 고학년 (10~12세)": "Stem Track · Upper elementary (10-12)",
+    "중고청 및 성인": "Youth and adults",
+    "중고청 및 성인 / 12세 이상 부터 성인 연령 추천": "Youth and adults / ages 12 and up",
+    "중생": "Regeneration",
+    "중생(거듭남, 重生, Regeneration)": "Regeneration",
+    "지금 ": "Ranked by ",
+    "지금 탐험 시작": "Start the quest",
+    "지선다": " options",
+    "지우지 못했어요.": "Could not delete.",
+    "지울 아이를 골라 주세요.": "Please choose a child to delete.",
+    "진 사람은": "The hint helper",
+    "진리 · 영접 · 신뢰 · 확신": "Truth · receiving · trust · assurance",
+    "진행": "Guide",
+    "진행 상황을 초기화했어요.": "Progress reset.",
+    "짝꿍 미션": "Buddy Mission",
+    "짝꿍 미션 (형제자매 + 동생 + 친구 + 부모 등)": "Buddy Mission (siblings, friends, parents, and more)",
+    "짝꿍 미션 문제가 아직 없어요.": "There are no buddy mission questions yet.",
+    "짝꿍 미션 완성!": "Buddy Mission complete!",
+    "짝꿍 미션 협동 보너스": "Buddy Mission Teamwork Bonus",
+    "짝꿍 미션 협동 보너스 (힌트 도우미)": "Buddy Mission Teamwork Bonus",
+    "짝꿍 미션 협동 보너스 (힌트 도우미에게)": "Buddy Mission Teamwork Bonus (Hint Helper)",
+    "차감하기": "Deduct",
+    "차감하지 못했어요.": "Could not deduct.",
+    "차감할 달란트": "Talents to deduct",
+    "차감할 달란트는 1개 이상이어야 해요.": "Talents to deduct must be at least 1.",
+    "차감할 달란트를 1개 이상 적어 주세요.": "Please enter at least 1 talent to deduct.",
+    "처음 오셨나요? 그대로 적으면 새 가정이 만들어져요.": "First time here? Just fill this in and a new family is created.",
+    "첫 번째 금관의 주인공이 되어 보세요! 🌟": "Be the first to wear the gold crown! 🌟",
+    "초기화": "Reset",
+    "초기화하지 못했어요.": "Could not reset.",
+    "초기화할 아이를 골라 주세요.": "Please choose a child to reset.",
+    "초등 고학년": "Upper elementary",
+    "초등 고학년 / 10~12세 추천": "Upper elementary / ages 10-12",
+    "초청 · 회복 · 거룩 · 생명": "Invitation · restoration · holiness · life",
+    "총 20분": "20 minutes total",
+    "최근 25건": "Last 25",
+    "최근 40건": "Last 40",
+    "최근 7일 · 같은 사람이 여러 번 들어와도 하루에 한 번만 셉니다.": "Last 7 days · each person is counted once a day.",
+    "최근 달란트 내역": "Recent talents",
+    "칭의": "Justification",
+    "칭의(의롭다하심, 稱義, Justification)": "Justification",
+    "카드를 가정에 안내해요. 미션은 토요일 밤까지 마치면 돼요. 주일 아침에 새로운 미션 카드가 오픈 됩니다.": " cards go home to each family. Finish the mission by Saturday night; a new mission card opens Sunday morning.",
+    "카드를 누르면 소리로도 들려줘요": "Tap a card to hear it too",
+    "코스": "Courses",
+    "코스 목록으로": "Back to courses",
+    "코스 완료 ": "Courses done: ",
+    "코스를 찾지 못했어요.": "Could not find the course.",
+    "콤보 보너스": "Combo bonus",
+    "퀴즈 콤보 보너스 (3연속부터)": "Quiz combo bonus (from 3 in a row)",
+    "퀴즈 한 번에 다 맞혀 2배": "Perfect quiz 2x",
+    "퀴즈·퍼즐·주중 미션 복사": "Copy quiz · puzzle · weekday mission",
+    "탐험": "Quest",
+    "탐험 시작하기 →": "Start Quest →",
+    "트랙": "Track",
+    "트랙 바꾸기": "Change track",
+    "트랙 설계": "Track design",
+    "트랙별 코스 (같은 본문, 다른 난이도)": "Track courses (same passage, different levels)",
+    "트랙을 다시 골라 주세요.": "Please choose the track again.",
+    "트랙을 바꾸지 못했어요.": "Could not change the track.",
+    "팀 달란트": "Team talents",
+    "팀 완성 +10": "Team complete +10",
+    "퍼즐 한 번에 완성 2배": "Puzzle in one try 2x",
+    "한 단어 나눔": "One-word sharing",
+    "한 단어 묵상": "One-word meditation",
+    "한 번도 틀리지 않았어요! 달란트 2배 보너스 🎉": "Not a single mistake! 2x Talent bonus 🎉",
+    "한 번에 해냈어요!": "You did it in one try!",
+    "한 주일의 흐름": "The flow of one Sunday",
+    "한 줄 기록": "One-line record",
+    "한 줄 주제": "One-line theme",
+    "함께 읽기 (전 세대 한 자리)": "Read together (all ages in one place)",
+    "함께 하는 방법": "How to play together",
+    "함께하는 가족분들께": "To the family together",
+    "함께한 부모님이": "When the parent who joined enters the",
+    "행사 참여": "Event participation",
+    "현황을 불러오지 못했어요.": "Could not load the overview.",
+    "혼자 묵상할 때는 마음에 남은 한 구절을 천천히 되새겨 보세요. 가족이나 친구와 나누고 싶은 마음이 생기면 함께 나눠도 좋아요.": "When you meditate alone, slowly savor one verse that stayed with you. If you feel like sharing it with family or friends, do share.",
+    "혼자 읽기": "Read alone",
+    "혼자 참여 중이시라면": "Joining solo? Enter",
+    "혼자 참여해도 기록은 그대로 쌓여요.": "Your record still builds up even when you join solo.",
+    "혼자서 말씀 앞에 서는 시간": "time to stand before the Word alone",
+    "혼자서도 말씀 탐험을 시작해요": "Start Solo Quest",
+    "화면에 본문을 띄우고 다 같이 소리 내어 읽어요. 새싹은": "Show the passage on screen and read it aloud together. Sprouts listen to",
+    "확인": "OK",
+    "확인 코드 4자리": "4-digit code",
+    "확인하는 중…": "Checking…",
+    "회 · 가정별로 아이를 누르면 달란트를 차감(상품 교환)할 수 있어요.": " · tap a child in each family to deduct talents (prize redemption).",
+    "회개 · 돌이킴 · 항복 · 고백": "Repentance · turning · surrender · confession",
+    "회심": "Conversion",
+    "회심(돌이킴, 回心, Conversion)": "Conversion",
+    "효과음": "Sound effects",
+    "흩어진 어절 카드를 말씀 순서대로 놓아 보세요.": "Put the scattered word cards in the order of the verse.",
+    "흩어진 어절 카드를 본문 순서대로 놓아요.": "Put the scattered word cards in the order of the verse.",
+    "힌트 도우미": "Hint helper",
+    "힌트 도우미 이름": "Hint helper's name",
+    "힌트 도우미 협동 보너스": "Hint Helper Teamwork Bonus",
+    "＋ 새 주간": "＋ New week",
+    "＋ 아이": "＋ Child",
+    "🌱 새싹 트랙": "🌱 Sprout Track",
+    "🌱 새싹 트랙 · 0~9세": "🌱 Sprout Track · Ages 0-9",
+    "🌾 열매 트랙": "🌾 Fruit Track",
+    "🌾 열매 트랙 · 12세 이상": "🌾 Fruit Track · Ages 12+",
+    "🌿 줄기 트랙": "🌿 Stem Track",
+    "🌿 줄기 트랙 · 10~12세": "🌿 Stem Track · Ages 10-12",
+    "🏆 달란트 랭킹": "🏆 Talent Ranking",
+    "🏆 만점 배지": "🏆 Perfect score badge",
+    "🏠 가족과 함께": "🏠 With family",
+    "👨‍👩‍👧 가족과 함께": "👨‍👩‍👧 With Family",
+    "💡 진 사람 (힌트 도우미)": "💡 Hint Helper",
+    "💡 틀리지 않고 모든 문제를 한 번에 맞히면 달란트 2배!": "💡 Get every question right on the first try for 2x Talents!",
+    "💡 힌트 도우미 차례": "💡 Hint helper's turn",
+    "💡 힌트 도우미 협동 보너스 +10": "💡 Hint Helper Teamwork Bonus +10",
+    "🔊 본문 듣기": "🔊 Listen to the passage",
+    "🔊 본문 읽어 주기": "🔊 Read the passage aloud",
+    "🔊 완성된 말씀 듣기": "🔊 Hear the finished verse",
+    "🔥 콤보": "🔥 Combo",
+    "🙋 내 나이에 맞는 트랙을 골라요": "🙋 Choose the track that fits your age",
+    "🙋 혼자 참여": "🙋 Solo",
+    "🙋 혼자 참여해요": "🙋 Join Solo",
+    "🧭 진행 가이드": "🧭 Guide",
+    "🪙 +10 달란트": "🪙 +10 Talents",
+    "🪙 +15 달란트": "🪙 +15 Talents",
+    "🪙 +20 달란트": "🪙 +20 Talents",
+  };
+  /* I18N-BEGIN */
+  /* I18N-END */
+
+  /* 숫자·이름이 섞인 문장은 규칙으로 바꿉니다 (사전에 그대로 없는 글자). */
+  var I18N_PATTERNS = [];
+  /* I18N-PATTERNS-BEGIN */
+  I18N_PATTERNS = [
+    [/^(\d{4}-\d{2}-\d{2}) 주일 아침에 오픈 됩니다\.$/, 'Opens on Sunday morning, $1.'],
+    [/^(.*) 주일 아침에 오픈 됩니다\.$/, 'Opens on Sunday morning, $1.'],
+    [/^(.*) 어린이를 더했어요\.$/, '$1 added.'],
+    [/^(.*) 어린이 기록을 지웠어요\.(.*)$/, "$1's record deleted.$2"],
+    [/^(.*) 어린이 달란트 ([\d,]+)개를 「(.*)」로 차감했어요\.$/, 'Deducted $2 talents from $1 for “$3.”'],
+    [/^(.*) 어린이의 남은 달란트는 ([\d,]+)개예요\. 그바다 많이 차감할 수 없어요\.$/, '$1 has only $2 talents left — you cannot deduct more.'],
+    [/^(.*) 어린이의 진행 상황과 달란트를 초기화했어요\.$/, "$1's progress and talents were reset."],
+    [/^(.*) 님 가정과 이어졌어요\.$/, "$1's family is now linked."],
+    [/^(.*) 님 가정$/, "$1's family"],
+    [/^(.*) 어린이 화면이에요\.$/, "$1's screen."],
+    [/^(.*) 담임목사님, 관리자로 들어왔어요\.$/, '$1 pastor — you are signed in as admin.'],
+    [/^(.*) 담임목사님으로 인식했어요\. 「관리자」에서 참여 현황을 볼 수 있어요\.$/, '$1 pastor — recognized. You can see participation in “Admin.”'],
+    [/^Today ([\d,]+)명$/, 'Today $1'],
+    [/^(\d+)월 (\d+)일$/, '$1/$2'],
+    [/^(\d+)문제$/, '$1 questions'],
+    [/^(\d+)위$/, '$1'],
+    [/^([\d,]+)개$/, '$1'],
+    [/^(\d+)개 완성해요\.$/, '$1 complete.']
+  ];
+  /* I18N-PATTERNS-END */
+
+  /* 예전에 저장된 내역 이름을 지금 문구로 바꿔 보여 줍니다 (DB 는 그대로 두고 화면에서만). */
+  var LEGACY_LABELS = {
+    '동생이 스스로 해냈어요': H('짝꿍 미션 협동 보너스'),
+    '짝꿍 미션 협동 보너스 (힌트 도우미)': H('짝꿍 미션 협동 보너스'),
+    '짝꿍 미션 협동 보너스 (힌트 도우미에게)': H('짝꿍 미션 협동 보너스')
+  };
+
+  /* 한국어 글자 → English (KO 일 때는 그대로) */
+  function T(s) {
+    var out = (s === null || s === undefined) ? '' : String(s);
+    if (LEGACY_LABELS[out] !== undefined) out = LEGACY_LABELS[out];
+    if (LANG !== 'en') return out;
+    var hit = I18N[out];
+    if (hit !== undefined) return hit;
+    var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(out);
+    if (m && I18N[m[2]] !== undefined) return m[1] + I18N[m[2]] + m[3];
+    for (var i = 0; i < I18N_PATTERNS.length; i++) {
+      if (I18N_PATTERNS[i][0].test(out)) return out.replace(I18N_PATTERNS[i][0], I18N_PATTERNS[i][1]);
+    }
+    return out;
+  }
+
+  /* innerHTML 에 넣는 HTML 글자 조각을 사전으로 바꿉니다.
+     – 태그 밖의 글자는 문장 단위로, 태그 안의 placeholder·aria-label·title·alt 는 값만 바꿉니다.
+     – 태그·클래스·속성 모양은 그대로 두므로 화면 배치는 바뀌지 않습니다. */
+  function trSeg(txt) {
+    if (!/[\uac00-\ud7a3]/.test(txt)) return txt;
+    var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(txt);
+    if (!m) return txt;
+    return m[1] + T(m[2]) + m[3];
+  }
+  function trTag(tag) {
+    if (!/[\uac00-\ud7a3]/.test(tag)) return tag;
+    return tag.replace(/(placeholder|aria-label|title|alt)="([^"]*)"/g, function (m, name, val) {
+      return name + '="' + T(val) + '"';
+    });
+  }
+  function H(html) {
+    if (LANG !== 'en' || html === null || html === undefined) return html;
+    var s = String(html);
+    if (!/[\uac00-\ud7a3]/.test(s)) return s;
+    if (I18N[s] !== undefined) return I18N[s];
+    var parts = s.split(/(<[^>]*>)/), out = '', i, p;
+    for (i = 0; i < parts.length; i++) {
+      p = parts[i];
+      if (!p) continue;
+      out += (p.charAt(0) === '<') ? trTag(p) : trSeg(p);
+    }
+    return out;
+  }
+
+  /* 문서 제목·설명·html lang */
+  var PAGE_TITLE = { ko: H('가족 성경 탐험 · 성현벧엘교회 주일학교 성경공부'), en: 'Family Bible Exploration · Sung Hyun Bethel Church Sunday School' };
+  var PAGE_DESC = {
+    ko: H('성현벧엘교회 주일학교 「가족 성경 탐험」 — 아이 이름과 부모님 전화번호로 시작하는 주일 오후 3코스(말씀 퀴즈·순서 퍼즐·짝꿍 미션)와 주중 말씀 미션.'),
+    en: 'Family Bible Exploration at Sung Hyun Bethel Church — start with a child’s name and a parent’s phone number, then play three Sunday courses (Bible Quiz, Verse Order Puzzle, Buddy Mission) and a weekday mission.'
+  };
+  function applyLangMeta() {
+    document.documentElement.setAttribute('lang', LANG);
+    document.title = PAGE_TITLE[LANG] || PAGE_TITLE.ko;
+    var d = document.querySelector('meta[name="description"]');
+    if (d) d.setAttribute('content', PAGE_DESC[LANG] || PAGE_DESC.ko);
+    $$('#lang-seg button, #lang-seg-start button').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.lang === LANG ? 'true' : 'false');
+    });
+  }
+
+  /* 미리 적어 둔 화면 문구 — 처음 한국어를 기억해 두었다가 바꿔 끼웁니다. */
+  var STATIC = { nodes: [], attrs: [], built: false };
+  var STATIC_ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+  function buildStaticI18n() {
+    if (STATIC.built) return;
+    ['start', 'app', 'sheetBg', 'timeUpBox', 'adminLogin', 'redeemBox', 'lessonBox'].forEach(function (id) {
+      var root = document.getElementById(id);
+      if (!root) return;
+      var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n;
+      while ((n = walker.nextNode())) {
+        if (n.nodeValue && /\S/.test(n.nodeValue) && /[\uac00-\ud7a3]/.test(n.nodeValue)) STATIC.nodes.push({ node: n, ko: n.nodeValue });
+      }
+      root.querySelectorAll('[placeholder],[aria-label],[title],img[alt]').forEach(function (el) {
+        STATIC_ATTRS.forEach(function (name) {
+          if (el.hasAttribute(name)) STATIC.attrs.push({ el: el, name: name, ko: el.getAttribute(name) });
+        });
+      });
+    });
+    STATIC.built = true;
+  }
+  function applyStaticI18n() {
+    buildStaticI18n();
+    STATIC.nodes.forEach(function (it) {
+      var val = LANG === 'en' ? T(it.ko) : it.ko;
+      if (it.node.nodeValue !== val) it.node.nodeValue = val;
+    });
+    STATIC.attrs.forEach(function (it) {
+      var val = LANG === 'en' ? T(it.ko) : it.ko;
+      if (it.el.getAttribute(it.name) !== val) it.el.setAttribute(it.name, val);
+    });
+  }
+
+  /* 언어 바꾸기 — 저장하고, 지금 화면을 다시 그립니다. */
+  function setLang(next) {
+    var target = next === 'en' ? 'en' : 'ko';
+    if (target === LANG) { applyLangMeta(); return; }
+    LANG = target;
+    st(LANG_KEY, LANG);
+    applyLangMeta();
+    applyStaticI18n();
+    if (S.G) { stopTimer(); S.G = null; }
+    if (S.state) {
+      renderChrome();
+      go(S.tab === 'admin' && !S.admin ? 'home' : S.tab);
+      // 영어 본문(enAll)을 채우기 위해 상태를 다시 받아 옵니다.
+      refreshState(function () { renderChrome(); if (S.G) renderGame(); else go(S.tab); });
+    } else if (!$('#app').hidden) {
+      renderChrome(); go('admin');
+    } else {
+      showStart(startMode);
+    }
+    renderVisits();
+  }
+
   /* ---------------------------------------------------------------- 서버 */
 
   function api(path, opt) {
     opt = opt || {};
     var h = { 'Content-Type': 'application/json' };
     if (S.token) h['X-Nextgen'] = S.token;
-    return fetch(API + path, {
+    var url = API + path + (path.indexOf('?') >= 0 ? '&' : '?') + 'lang=' + LANG;
+    return fetch(url, {
       method: opt.method || 'GET',
       headers: h,
       body: opt.body ? JSON.stringify(opt.body) : undefined,
       credentials: 'same-origin'
     }).then(function (r) {
-      return r.json().then(function (j) { return { status: r.status, ok: r.ok && j.ok !== false, json: j }; })
-        .catch(function () { return { status: r.status, ok: false, json: { ok: false, message: '서버 응답을 읽지 못했어요.' } }; });
+      return r.json().then(function (j) {
+        if (j && typeof j.message === 'string' && j.message) j.message = T(j.message);
+        return { status: r.status, ok: r.ok && j.ok !== false, json: j };
+      })
+        .catch(function () { return { status: r.status, ok: false, json: { ok: false, message: H('서버 응답을 읽지 못했어요.') } }; });
     }).catch(function () {
-      return { status: 0, ok: false, json: { ok: false, message: '연결이 잠시 끊겼어요. 다시 시도해 주세요.' } };
+      return { status: 0, ok: false, json: { ok: false, message: H('연결이 잠시 끊겼어요. 다시 시도해 주세요.') } };
     });
   }
 
@@ -1181,17 +1967,20 @@ strong,b{font-weight:700}
       method: opt.method || 'GET', headers: h,
       body: opt.body ? JSON.stringify(opt.body) : undefined, credentials: 'same-origin'
     }).then(function (r) {
-      return r.json().then(function (j) { return { status: r.status, ok: r.ok && j.ok !== false, json: j }; })
-        .catch(function () { return { status: r.status, ok: false, json: { ok: false, message: '서버 응답을 읽지 못했어요.' } }; });
+      return r.json().then(function (j) {
+        if (j && typeof j.message === 'string' && j.message) j.message = T(j.message);
+        return { status: r.status, ok: r.ok && j.ok !== false, json: j };
+      })
+        .catch(function () { return { status: r.status, ok: false, json: { ok: false, message: H('서버 응답을 읽지 못했어요.') } }; });
     }).catch(function () {
-      return { status: 0, ok: false, json: { ok: false, message: '연결이 잠시 끊겼어요.' } };
+      return { status: 0, ok: false, json: { ok: false, message: H('연결이 잠시 끊겼어요.') } };
     });
   }
 
   /* ---------------------------------------------------------------- 그림 */
 
   var SCENE =
-    '<img src="/nextgen/assets/nextgen-mascot-banner.webp" alt="성현벧엘교회 가족 성경 탐험 아기 양과 친구들이 함께 성경을 읽는 모습">';
+    H('<img src="/nextgen/assets/nextgen-mascot-banner.webp" alt="성현벧엘교회 가족 성경 탐험 아기 양과 친구들이 함께 성경을 읽는 모습">');
 
   var IC = {
     book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.6C10.4 5.2 8.3 4.5 5.4 4.5v13.2c2.9 0 5 .7 6.6 2.1 1.6-1.4 3.7-2.1 6.6-2.1V4.5c-2.9 0-5 .7-6.6 2.1Z"/><path d="M12 6.6v13.2"/></svg>',
@@ -1256,7 +2045,7 @@ strong,b{font-weight:700}
   var toastT = null;
   function toast(msg) {
     var t = $('#toast'); if (!t) return;
-    t.textContent = msg; t.classList.add('on');
+    t.textContent = T(msg); t.classList.add('on');
     clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('on'); }, 2400);
   }
   function speak(text) {
@@ -1265,7 +2054,7 @@ strong,b{font-weight:700}
     try {
       window.speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(text);
-      u.lang = 'ko-KR'; u.rate = .92; u.pitch = 1.02;
+      u.lang = LANG === 'en' ? 'en-US' : 'ko-KR'; u.rate = .92; u.pitch = 1.02;
       window.speechSynthesis.speak(u);
     } catch (e) {}
   }
@@ -1312,7 +2101,7 @@ strong,b{font-weight:700}
     var r = pill.getBoundingClientRect();
     var el = document.createElement('div');
     el.className = 'fly';
-    el.textContent = (amount > 0 ? '+' : '') + amount + ' 달란트';
+    el.textContent = (amount > 0 ? '+' : '') + amount + H(' 달란트');
     el.style.left = Math.max(12, Math.min(window.innerWidth - 140, r.left - 30)) + 'px';
     el.style.top = (r.top + r.height / 2 - 14) + 'px';
     document.body.appendChild(el);
@@ -1322,10 +2111,29 @@ strong,b{font-weight:700}
 
   /* ---------------------------------------------------------------- 데이터 접근 */
 
+  function locWeek(w) {
+    if (!w || LANG !== 'en' || !w.enAll) return w;
+    var e = w.enAll, out = {}, k;
+    for (k in w) if (Object.prototype.hasOwnProperty.call(w, k)) out[k] = w[k];
+    out.title = e.title || w.title;
+    out.en = w.title;              // 영어 화면에서는 제목 아래 한국어 제목을 함께 보여 줍니다
+    out.passage = e.passage || w.passage;
+    out.theme = e.theme || w.theme;
+    out.dateLabel = e.dateLabel || w.dateLabel;
+    out.sunday = e.sunday || w.sunday;
+    out.stage = { n: w.stage.n, chip: e.stageChip || w.stage.chip, year: w.stage.year };
+    out.verses = (e.verses && e.verses.length) ? e.verses : w.verses;
+    out.quiz = e.quiz || w.quiz;
+    out.puzzle = e.puzzle || w.puzzle;
+    out.mission = e.mission || w.mission;
+    out.enAll = e;
+    return out;
+  }
+
   function CUR() {
     var ls = S.state.lessons || [];
-    for (var i = 0; i < ls.length; i++) if (ls[i].id === S.week) return ls[i];
-    return ls[0] || null;
+    for (var i = 0; i < ls.length; i++) if (ls[i].id === S.week) return locWeek(ls[i]);
+    return locWeek(ls[0]) || null;
   }
   function prog(w) {
     if (!w) return { courses: {}, quiz: {} };
@@ -1385,8 +2193,8 @@ strong,b{font-weight:700}
   function baseLesson() {
     var ls = (S.state && S.state.lessons) || [];
     var def = (S.state && S.state.default_lesson) || '';
-    for (var i = 0; i < ls.length; i++) if (ls[i].id === def) return ls[i];
-    return ls[0] || null;
+    for (var i = 0; i < ls.length; i++) if (ls[i].id === def) return locWeek(ls[i]);
+    return locWeek(ls[0]) || null;
   }
 
   function pickWeek(id) {
@@ -1418,24 +2226,24 @@ strong,b{font-weight:700}
     $$('#modePick button').forEach(function (b) {
       b.setAttribute('aria-pressed', b.dataset.mode === mode ? 'true' : 'false');
     });
-    $('#startTitle').textContent = solo ? '혼자서도 말씀 탐험을 시작해요' : '우리 가정으로 들어가요';
+    $('#startTitle').textContent = solo ? H('혼자서도 말씀 탐험을 시작해요') : H('우리 가정으로 들어가요');
     $('#startLead').textContent = solo
-      ? '이름과 본인 전화번호만 있으면 바로 시작할 수 있어요. 아이디·비밀번호는 없어요.'
-      : '아이 이름과 부모님 전화번호만 있으면 시작할 수 있어요. 아이디·비밀번호는 없어요.';
-    $('#lName').textContent = solo ? '내 이름' : '아이 이름';
-    $('#fName').placeholder = solo ? '예: 홍길동' : '예: 하준';
-    $('#lPhone').textContent = solo ? '본인 전화번호' : '부모님 전화번호';
+      ? H('이름과 본인 전화번호만 있으면 바로 시작할 수 있어요. 아이디·비밀번호는 없어요.')
+      : H('아이 이름과 부모님 전화번호만 있으면 시작할 수 있어요. 아이디·비밀번호는 없어요.');
+    $('#lName').textContent = solo ? H('내 이름') : H('아이 이름');
+    $('#fName').placeholder = solo ? H('예: 홍길동') : H('예: 하준');
+    $('#lPhone').textContent = solo ? H('본인 전화번호') : H('부모님 전화번호');
     $('#phoneHelp').textContent = solo
-      ? '내 기록을 이어가는 번호예요.'
-      : '같은 번호로 들어온 형제·자매는 한 가정으로 묶여요.';
-    $('#lCode').textContent = solo ? '내 확인 코드 4자리' : '가족 확인 코드 4자리';
+      ? H('내 기록을 이어가는 번호예요.')
+      : H('같은 번호로 들어온 형제·자매는 한 가정으로 묶여요.');
+    $('#lCode').textContent = solo ? H('내 확인 코드 4자리') : H('가족 확인 코드 4자리');
     $('#codeHelp').textContent = solo
-      ? '내 기록을 지키는 숫자 4자리예요. 처음 입력한 코드가 내 코드가 돼요.'
-      : '우리 가정이 정하는 숫자 4자리예요. 처음 입력한 코드가 이 가정의 코드가 돼요.';
-    $('#lTrack').textContent = solo ? '나에게 맞는 트랙' : '내 나이에 맞는 트랙';
+      ? H('내 기록을 지키는 숫자 4자리예요. 처음 입력한 코드가 내 코드가 돼요.')
+      : H('우리 가정이 정하는 숫자 4자리예요. 처음 입력한 코드가 이 가정의 코드가 돼요.');
+    $('#lTrack').textContent = solo ? H('나에게 맞는 트랙') : H('내 나이에 맞는 트랙');
     $('#startHint').textContent = solo
-      ? '혼자 참여해도 기록은 그대로 쌓여요.'
-      : '처음 오셨나요? 그대로 적으면 새 가정이 만들어져요.';
+      ? H('혼자 참여해도 기록은 그대로 쌓여요.')
+      : H('처음 오셨나요? 그대로 적으면 새 가정이 만들어져요.');
     if (solo) setPickTrack(3);
     else if (!$('#trackPick button[aria-pressed="true"]')) setPickTrack(2);
   }
@@ -1446,9 +2254,9 @@ strong,b{font-weight:700}
     $('#start').classList.remove('hidden');
     $('#startArt').innerHTML = SCENE;
     if (startMode === 'add') {
-      $('#startTitle').textContent = '아이를 한 명 더 추가해요';
-      $('#startLead').textContent = '같은 부모님 전화번호와 가족 확인 코드로 들어오면 형제·자매가 한 가정에 나란히 묶여요.';
-      $('#startHint').textContent = '전화번호와 가족 확인 코드는 그대로 두고, 아이 이름만 적어 주세요.';
+      $('#startTitle').textContent = H('아이를 한 명 더 추가해요');
+      $('#startLead').textContent = H('같은 부모님 전화번호와 가족 확인 코드로 들어오면 형제·자매가 한 가정에 나란히 묶여요.');
+      $('#startHint').textContent = H('전화번호와 가족 확인 코드는 그대로 두고, 아이 이름만 적어 주세요.');
       $('#fPhone').value = (S.state && S.state.family) ? S.state.family.phone_digits : $('#fPhone').value;
       $('#fCode').value = '';
     } else {
@@ -1484,7 +2292,7 @@ strong,b{font-weight:700}
   function startMsg(text, kind) {
     var m = $('#startMsg');
     m.className = 'form-msg on ' + (kind || 'err');
-    m.innerHTML = text;
+    m.innerHTML = H(text);
   }
 
   function fmtPhoneInput(el) {
@@ -1520,25 +2328,25 @@ strong,b{font-weight:700}
       var tr = 2;
       var pick = $('#trackPick button[aria-pressed="true"]');
       if (pick) tr = parseInt(pick.dataset.tr, 10);
-      if (name.length < 1) { startMsg(S.solo ? '이름을 적어 주세요.' : '아이 이름을 적어 주세요.'); return; }
-      if (phone.length < 9) { startMsg(S.solo ? '본인 전화번호를 정확히 적어 주세요.' : '부모님 전화번호를 정확히 적어 주세요.'); return; }
+      if (name.length < 1) { startMsg(S.solo ? H('이름을 적어 주세요.') : H('아이 이름을 적어 주세요.')); return; }
+      if (phone.length < 9) { startMsg(S.solo ? H('본인 전화번호를 정확히 적어 주세요.') : H('부모님 전화번호를 정확히 적어 주세요.')); return; }
       if (code.length !== 4) {
-        startMsg(S.solo ? '내 확인 코드 4자리(숫자)를 정해 주세요.' : '가족 확인 코드 4자리(숫자)를 정해 주세요.');
+        startMsg(S.solo ? H('내 확인 코드 4자리(숫자)를 정해 주세요.') : H('가족 확인 코드 4자리(숫자)를 정해 주세요.'));
         return;
       }
       S.busy = true;
-      var btn = $('#startBtn'); btn.disabled = true; btn.textContent = '들어가는 중…';
+      var btn = $('#startBtn'); btn.disabled = true; btn.textContent = H('들어가는 중…');
       api('/start', { method: 'POST', body: { name: name, phone: phone, code: code, track: tr } }).then(function (r) {
-        S.busy = false; btn.disabled = false; btn.textContent = '탐험 시작하기 →';
-        if (!r.ok) { startMsg(esc(r.json.message || '시작하지 못했어요.')); return; }
+        S.busy = false; btn.disabled = false; btn.textContent = H('탐험 시작하기 →');
+        if (!r.ok) { startMsg(esc(r.json.message || H('시작하지 못했어요.'))); return; }
         S.token = r.json.token; st(LS.token, S.token);
         S.state = r.json.data;
         S.child = S.state.child.id; st(LS.child, String(S.child));
         S.week = pickWeek(g(LS.week + S.child, ''));
         st(LS.week + S.child, S.week);
         showApp(); boot();
-        if (startMode === 'add') toast(S.state.child.name + ' 어린이를 더했어요.');
-        else if (S.state.family.church_linked) toast(S.state.family.parent_name + ' 님 가정과 이어졌어요.');
+        if (startMode === 'add') toast(S.state.child.name + H(' 어린이를 더했어요.'));
+        else if (S.state.family.church_linked) toast(S.state.family.parent_name + H(' 님 가정과 이어졌어요.'));
       });
     });
   }
@@ -1564,12 +2372,12 @@ strong,b{font-weight:700}
 
   function switchChild(id) {
     api('/select', { method: 'POST', body: { child_id: id } }).then(function (r) {
-      if (!r.ok) { toast(r.json.message || '아이를 바꾸지 못했어요.'); return; }
+      if (!r.ok) { toast(r.json.message || H('아이를 바꾸지 못했어요.')); return; }
       applyState(r.json.data);
       S.G = null; S.week = pickWeek(g(LS.week + S.child, ''));
       st(LS.week + S.child, S.week);
       renderChrome(); go(S.tab === 'admin' ? 'home' : S.tab);
-      toast(S.state.child.name + ' 어린이 화면이에요.');
+      toast(S.state.child.name + H(' 어린이 화면이에요.'));
       sfx.tap();
     });
   }
@@ -1586,7 +2394,7 @@ strong,b{font-weight:700}
   function renderChrome() {
     if (!S.state) {
       var b0 = $('#btnAdmin');
-      if (b0 && S.admin) { b0.classList.add('on'); b0.innerHTML = '🔓 <span>관리</span>'; }
+      if (b0 && S.admin) { b0.classList.add('on'); b0.innerHTML = H('🔓 <span>관리</span>'); }
       syncSwitches();
       return;
     }
@@ -1597,7 +2405,7 @@ strong,b{font-weight:700}
       return '<button class="kid-chip" data-kid="' + k.id + '" aria-pressed="' + (k.id === S.state.child.id) + '">' +
         '<span>' + t.em + '</span>' + esc(k.name) + '</button>';
     }).join('');
-    html += '<button class="kid-add" id="kidAdd">＋ 아이</button>';
+    html += H('<button class="kid-add" id="kidAdd">＋ 아이</button>');
     $('#familyBar').innerHTML = html;
     $$('#familyBar [data-kid]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -1607,18 +2415,18 @@ strong,b{font-weight:700}
     });
     var add = $('#kidAdd');
     if (add) add.addEventListener('click', function () { showStart('add'); });
-    $('#setFamName').textContent = (fam.church_linked ? fam.parent_name + ' 님 가정' : '우리 가정');
-    $('#setFamPhone').textContent = fam.phone_masked + ' · 가족 확인 코드 4자리';
+    $('#setFamName').textContent = (fam.church_linked ? fam.parent_name + H(' 님 가정') : H('우리 가정'));
+    $('#setFamPhone').textContent = fam.phone_masked + H(' · 가족 확인 코드 4자리');
     syncSwitches();
     var btn = $('#btnAdmin');
-    if (S.admin) { btn.classList.add('on'); btn.innerHTML = '🔓 <span>관리</span>'; }
-    else { btn.classList.remove('on'); btn.innerHTML = '🔒 <span>관리자</span>'; }
+    if (S.admin) { btn.classList.add('on'); btn.innerHTML = H('🔓 <span>관리</span>'); }
+    else { btn.classList.remove('on'); btn.innerHTML = H('🔒 <span>관리자</span>'); }
   }
 
   var TRACK = {
-    1: { id: 1, name: '새싹 트랙', level: '새싹 트랙', age: '유치· 초등 저학년 / 0~9세 추천', full: '새싹 트랙 · 유치· 초등 저학년 (0~9세)', short: '유치· 초등 저학년', em: '🌱', opts: 2, color: '#4E9A6A', desc: '그림 힌트와 두 개의 보기로, 소리 내어 읽으며 시작해요.' },
-    2: { id: 2, name: '줄기 트랙', level: '줄기 트랙', age: '초등 고학년 / 10~12세 추천', full: '줄기 트랙 · 초등 고학년 (10~12세)', short: '초등 고학년', em: '🌿', opts: 3, color: '#2E7D8C', desc: '세 개의 보기에서 고르고, 왜 그런지 한 줄로 설명해요.' },
-    3: { id: 3, name: '열매 트랙', level: '열매 트랙', age: '중고청 및 성인 / 12세 이상 부터 성인 연령 추천', full: '열매 트랙 · 중고청 및 성인 (12세 이상~성인)', short: '중고청 및 성인', em: '🌾', opts: 4, color: '#AC682B', desc: '네 개의 보기에서 고르고, 본문의 논리를 따라가요.' }
+    1: { id: 1, name: H('새싹 트랙'), level: H('새싹 트랙'), age: H('유치· 초등 저학년 / 0~9세 추천'), full: H('새싹 트랙 · 유치· 초등 저학년 (0~9세)'), short: H('유치· 초등 저학년'), em: '🌱', opts: 2, color: '#4E9A6A', desc: H('그림 힌트와 두 개의 보기로, 소리 내어 읽으며 시작해요.') },
+    2: { id: 2, name: H('줄기 트랙'), level: H('줄기 트랙'), age: H('초등 고학년 / 10~12세 추천'), full: H('줄기 트랙 · 초등 고학년 (10~12세)'), short: H('초등 고학년'), em: '🌿', opts: 3, color: '#2E7D8C', desc: H('세 개의 보기에서 고르고, 왜 그런지 한 줄로 설명해요.') },
+    3: { id: 3, name: H('열매 트랙'), level: H('열매 트랙'), age: H('중고청 및 성인 / 12세 이상 부터 성인 연령 추천'), full: H('열매 트랙 · 중고청 및 성인 (12세 이상~성인)'), short: H('중고청 및 성인'), em: '🌾', opts: 4, color: '#AC682B', desc: H('네 개의 보기에서 고르고, 본문의 논리를 따라가요.') }
   };
 
   // 트랙별 문항 수 (자료에 들어 있는 문제 수를 그대로 따릅니다)
@@ -1637,22 +2445,22 @@ strong,b{font-weight:700}
   var PZ_COLORS = ['#FDE2E4', '#E3F1D5', '#D9E5FF', '#FFF0C2', '#EBDFF9', '#D6F1EA', '#FFE4D2', '#EFEAFB'];
 
   var COURSES = [
-    { id: 'quiz', em: '🎯', name: '말씀 퀴즈', desc: '오늘 본문에서 배운 진리와 기초 성경 상식을 풀어요.', meta: ['4문제', '콤보 보너스'], reward: '정답마다 +2' },
-    { id: 'puzzle', em: '🧩', name: '말씀 순서 퍼즐', desc: '흩어진 어절 카드를 본문 순서대로 놓아요.', meta: ['어절 카드', '소리 듣기'], reward: '완성 +10' },
-    { id: 'buddy', em: '🤝', name: '짝꿍 미션', desc: '다른 친구나 가족과 함께 팀으로 완성해요.', meta: ['2명 협동', '팀 달란트'], reward: '완성 +10' }
+    { id: 'quiz', em: '🎯', name: H('말씀 퀴즈'), desc: H('오늘 본문에서 배운 진리와 기초 성경 상식을 풀어요.'), meta: [H('4문제'), H('콤보 보너스')], reward: H('정답마다 +2') },
+    { id: 'puzzle', em: '🧩', name: H('말씀 순서 퍼즐'), desc: H('흩어진 어절 카드를 본문 순서대로 놓아요.'), meta: [H('어절 카드'), H('소리 듣기')], reward: H('완성 +10') },
+    { id: 'buddy', em: '🤝', name: H('짝꿍 미션'), desc: H('다른 친구나 가족과 함께 팀으로 완성해요.'), meta: [H('2명 협동'), H('팀 달란트')], reward: H('완성 +10') }
   ];
 
   /* 구원의 서정 9단계 — 정식 명칭(한글·한자·영문)을 full에 그대로 두고, 좁은 배지에는 앞의 한글 명칭만 씁니다. */
   var STAGES = [
-    { n: 1, key: '소명', name: '부르심', em: '🕯️', past: true, full: '소명(부르심, 召命, Calling)' },
-    { n: 2, key: '중생', name: '거듭남', em: '🌱', past: true, full: '중생(거듭남, 重生, Regeneration)' },
-    { n: 3, key: '회심', name: '돌이킴', em: '🔄', past: true, full: '회심(돌이킴, 回心, Conversion)' },
-    { n: 4, key: '신앙', name: '믿음', em: '✝️', past: false, full: '신앙(믿음, 信仰, Faith)' },
-    { n: 5, key: '칭의', name: '의롭다하심', em: '⚖️', past: false, full: '칭의(의롭다하심, 稱義, Justification)' },
-    { n: 6, key: '수양', name: '양자됨', em: '🫂', past: false, full: '수양(양자됨, 養子, Adoption)' },
-    { n: 7, key: '성화', name: '거룩하게하심', em: '🌿', past: false, full: '성화(거룩하게하심, 聖化, Sanctification)' },
-    { n: 8, key: '성도의 견인', name: '견인', em: '🤝', past: false, full: '성도의 견인(聖徒의 堅忍, Perseverance of Saints)' },
-    { n: 9, key: '영화', name: '영화', em: '👑', past: false, full: '영화(榮華化, Glorification)' }
+    { n: 1, key: H('소명'), name: H('부르심'), em: '🕯️', past: true, full: H('소명(부르심, 召命, Calling)') },
+    { n: 2, key: H('중생'), name: H('거듭남'), em: '🌱', past: true, full: H('중생(거듭남, 重生, Regeneration)') },
+    { n: 3, key: H('회심'), name: H('돌이킴'), em: '🔄', past: true, full: H('회심(돌이킴, 回心, Conversion)') },
+    { n: 4, key: H('신앙'), name: H('믿음'), em: '✝️', past: false, full: H('신앙(믿음, 信仰, Faith)') },
+    { n: 5, key: H('칭의'), name: H('의롭다하심'), em: '⚖️', past: false, full: H('칭의(의롭다하심, 稱義, Justification)') },
+    { n: 6, key: H('수양'), name: H('양자됨'), em: '🫂', past: false, full: H('수양(양자됨, 養子, Adoption)') },
+    { n: 7, key: H('성화'), name: H('거룩하게하심'), em: '🌿', past: false, full: H('성화(거룩하게하심, 聖化, Sanctification)') },
+    { n: 8, key: H('성도의 견인'), name: H('견인'), em: '🤝', past: false, full: H('성도의 견인(聖徒의 堅忍, Perseverance of Saints)') },
+    { n: 9, key: H('영화'), name: H('영화'), em: '👑', past: false, full: H('영화(榮華化, Glorification)') }
   ];
 
   /* ---------------------------------------------------------------- 탭 이동 */
@@ -1689,10 +2497,11 @@ strong,b{font-weight:700}
   /* 아이 화면 위쪽 주간 탭 — 기본 활성 주간 + 다가오는 주일, 서버가 3개까지만 내려 줍니다. */
   function weekChipsHTML(cur) {
     return (S.state.lessons || []).map(function (x) {
+      var lx = locWeek(x);
       return '<button class="wchip' + (x.id === cur.id ? ' on' : '') + (x.locked ? ' is-locked' : '') +
         '" data-w="' + x.id + '">' +
         '<b>' + (x.locked ? '🔒 ' : '') + esc(md(x.iso)) + '</b>' +
-        '<span>' + esc(x.locked ? '주일 아침 오픈' : x.title) + '</span></button>';
+        '<span>' + esc(x.locked ? H('주일 아침 오픈') : lx.title) + '</span></button>';
     }).join('');
   }
 
@@ -1718,11 +2527,11 @@ strong,b{font-weight:700}
       '<span class="hero-date">' + esc(w.dateLabel) + '</span>' +
       '</div>' +
       '<div class="lock-big">🔒</div>' +
-      '<h1>' + esc(w.openNote || (md(w.iso) + ' 주일 아침에 오픈 됩니다.')) + '</h1>' +
-      '<p class="lock-lead">아직 그 주일이 오지 않았어요.<br>' + esc(md(w.iso)) + ' 주일 아침에 함께 모여 이 말씀을 펼쳐요.<br>' +
-      (base ? '그때까지 ' + esc(md(base.iso)) + ' 말씀을 가족과 함께 다시 읽어 보아요.' : '그때까지 이번 주 말씀을 다시 읽어 보아요.') + '</p>' +
+      '<h1>' + esc(T(w.openNote || (md(w.iso) + H(' 주일 아침에 오픈 됩니다.')))) + '</h1>' +
+      H('<p class="lock-lead">아직 그 주일이 오지 않았어요.<br>') + esc(md(w.iso)) + H(' 주일 아침에 함께 모여 이 말씀을 펼쳐요.<br>') +
+      (base ? H('그때까지 ') + esc(md(base.iso)) + H(' 말씀을 가족과 함께 다시 읽어 보아요.') : H('그때까지 이번 주 말씀을 다시 읽어 보아요.')) + '</p>' +
       '<div class="lock-act"><button class="btn btn-main" data-lock-back="1">' +
-      (base ? esc(md(base.iso)) + ' 말씀으로 돌아가기' : '이번 주 말씀으로 돌아가기') + '</button></div>' +
+      (base ? esc(md(base.iso)) + H(' 말씀으로 돌아가기') : H('이번 주 말씀으로 돌아가기')) + '</button></div>' +
       '</div>';
   }
 
@@ -1730,9 +2539,9 @@ strong,b{font-weight:700}
     var base = baseLesson();
     return '<div class="game-shell"><div class="card card-pad lock-card">' +
       '<div class="lock-big">🔒</div>' +
-      '<h2>' + esc(w.openNote || (md(w.iso) + ' 주일 아침에 오픈 됩니다.')) + '</h2>' +
-      '<p class="small muted" style="margin-top:10px">아직 그 주일이 오지 않았어요. ' + esc(md(w.iso)) + ' 주일 아침에 함께 열려요.<br>' +
-      (base ? esc(md(base.iso)) + ' 말씀을 다시 살펴보며 기다려 주세요.' : '이번 주 말씀을 다시 살펴보며 기다려 주세요.') + '</p>' +
+      '<h2>' + esc(T(w.openNote || (md(w.iso) + H(' 주일 아침에 오픈 됩니다.')))) + '</h2>' +
+      H('<p class="small muted" style="margin-top:10px">아직 그 주일이 오지 않았어요. ') + esc(md(w.iso)) + H(' 주일 아침에 함께 열려요.<br>') +
+      (base ? esc(md(base.iso)) + H(' 말씀을 다시 살펴보며 기다려 주세요.') : H('이번 주 말씀을 다시 살펴보며 기다려 주세요.')) + '</p>' +
       '<div class="lock-act"><button class="btn btn-gold" data-lock-back="1">' + esc(backLabel) + '</button></div>' +
       '</div></div>';
   }
@@ -1748,8 +2557,8 @@ strong,b{font-weight:700}
     var w = CUR();
     var host = $('#v-home');
     if (!w) {
-      host.innerHTML = '<div class="card card-pad" style="margin-top:24px"><h2>주일 자료를 준비하고 있어요</h2>' +
-        '<p class="small-muted" style="margin-top:8px">담임목사님이 주간 본문을 올리면 여기에 나타나요.</p></div>';
+      host.innerHTML = H('<div class="card card-pad" style="margin-top:24px"><h2>주일 자료를 준비하고 있어요</h2>') +
+        H('<p class="small-muted" style="margin-top:8px">담임목사님이 주간 본문을 올리면 여기에 나타나요.</p></div>');
       return;
     }
     var weekChips = weekChipsHTML(w);
@@ -1767,7 +2576,7 @@ strong,b{font-weight:700}
       '<div class="hero-top">' +
       '<span class="chip-stage">' + esc(w.stage.chip) + '</span>' +
       '<span class="chip-stage chip-gold">' + esc(w.sunday) + '</span>' +
-      '<span class="visit-today" data-visit hidden>Today 0명</span>' +
+      H('<span class="visit-today" data-visit hidden>Today 0명</span>') +
       '<span class="hero-date">' + esc(w.dateLabel) + '</span>' +
       '</div>' +
       '<h1>' + esc(w.title) + '</h1>' +
@@ -1775,10 +2584,10 @@ strong,b{font-weight:700}
       '<div class="hero-grid">' +
       '<div class="verse">' + verseHTML(w) +
       '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">' +
-      '<button class="btn btn-sm" id="btnRead" style="background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.3);color:#F4F1E6">🔊 본문 읽어 주기</button>' +
+      H('<button class="btn btn-sm" id="btnRead" style="background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.3);color:#F4F1E6">🔊 본문 읽어 주기</button>') +
       '</div></div>' +
       '<div class="hero-side">' +
-      '<div class="track-pick"><div class="lbl">🙋 내 나이에 맞는 트랙을 골라요</div>' +
+      H('<div class="track-pick"><div class="lbl">🙋 내 나이에 맞는 트랙을 골라요</div>') +
       '<div class="track-btns">' +
       [1, 2, 3].map(function (i) {
         var t = TRACK[i];
@@ -1787,53 +2596,53 @@ strong,b{font-weight:700}
       }).join('') +
       '</div><div class="track-desc">' + esc(tr.desc) + '</div></div>' +
       '<div class="hero-cta"><button class="btn ' + (dcDone ? 'btn-done' : 'btn-main') + '" id="btnStart">' +
-      (dcDone ? '✓ 오늘 탐험 완료 · 다시하기' : '⛪ ' + (dc > 0 ? '이어서 탐험하기' : '지금 탐험 시작')) + '</button>' +
-      '<div class="hero-note">같은 말씀, 다른 난이도 · 한 자리에 모여 함께</div></div>' +
+      (dcDone ? H('✓ 오늘 탐험 완료 · 다시하기') : '⛪ ' + (dc > 0 ? H('이어서 탐험하기') : H('지금 탐험 시작'))) + '</button>' +
+      H('<div class="hero-note">같은 말씀, 다른 난이도 · 한 자리에 모여 함께</div></div>') +
       '</div></div></div>' +
 
       '<div class="strip">' +
-      stat('🪙', 'MY 달란트', num(balance()), '개') +
-      stat('✅', '이번 주일 탐험', dc + '', '/3') +
-      stat('🗓️', '완주 스탬프', stampCount() + '', '/12') +
-      stat('📖', '주중 말씀 미션', mc + '', '/4') +
+      stat('🪙', H('MY 달란트'), num(balance()), LANG === 'en' ? '' : '개') +
+      stat('✅', H('이번 주일 탐험'), dc + '', '/3') +
+      stat('🗓️', H('완주 스탬프'), stampCount() + '', '/12') +
+      stat('📖', H('주중 말씀 미션'), mc + '', '/4') +
       '</div>' +
 
       '<div class="two">' +
       '<div class="card path-card"><div style="display:flex;align-items:center;gap:12px">' +
-      '<div class="path-ico sun">⛪</div><div><div class="tag sun">주일 오후 · 오후 1시 10분 모임</div><h3>주일 성경탐험</h3></div></div>' +
+      H('<div class="path-ico sun">⛪</div><div><div class="tag sun">주일 오후 · 오후 1시 10분 모임</div><h3>주일 성경탐험</h3></div></div>') +
       '<p>' + esc(w.theme) + '</p>' +
       '<div class="bar"><i style="width:' + Math.round(dc / 3 * 100) + '%"></i></div>' +
-      '<div class="foot"><span class="mini-note">3개 코스 중 ' + dc + '개 완료</span>' +
+      H('<div class="foot"><span class="mini-note">3개 코스 중 ') + dc + H('개 완료</span>') +
       '<button class="btn ' + (dcDone ? 'btn-done' : 'btn-main') + ' btn-sm" data-go="sunday">' +
-      (dcDone ? '✓ 완료 · 다시하기' : (dc > 0 ? '이어서' : '시작하기')) + '</button></div></div>' +
+      (dcDone ? H('✓ 완료 · 다시하기') : (dc > 0 ? H('이어서') : H('시작하기'))) + '</button></div></div>' +
 
       '<div class="card path-card"><div style="display:flex;align-items:center;gap:12px">' +
-      '<div class="path-ico week">🏡</div><div><div class="tag week">주중 1가지 · 월~토 중 하루</div><h3>주중 성경탐험</h3><p class="path-sub">(말씀 한 절 따라 읽기 &amp; 생활 미션)</p></div></div>' +
-      '<p>' + (S.solo ? '10분이면 충분해요. 혼자서도 말씀 앞에 서고, 토요일 저녁까지 마쳐요.' : '가정에서 10분이면 충분해요. 가족과 함께 말씀 앞에 서고, 토요일 저녁까지 마쳐요.') + '</p>' +
+      H('<div class="path-ico week">🏡</div><div><div class="tag week">주중 1가지 · 월~토 중 하루</div><h3>주중 성경탐험</h3><p class="path-sub">(말씀 한 절 따라 읽기 &amp; 생활 미션)</p></div></div>') +
+      '<p>' + (S.solo ? H('10분이면 충분해요. 혼자서도 말씀 앞에 서고, 토요일 저녁까지 마쳐요.') : H('가정에서 10분이면 충분해요. 가족과 함께 말씀 앞에 서고, 토요일 저녁까지 마쳐요.')) + '</p>' +
       '<div class="bar gold"><i style="width:' + Math.round(mc / 4 * 100) + '%"></i></div>' +
-      '<div class="foot"><span class="mini-note">4단계 중 ' + mc + '단계 완료 · +15 달란트</span>' +
+      H('<div class="foot"><span class="mini-note">4단계 중 ') + mc + H('단계 완료 · +15 달란트</span>') +
       '<button class="btn ' + (mcDone ? 'btn-done gold' : 'btn-gold') + ' btn-sm" data-go="week">' +
-      (mcDone ? '✓ 완료 · 다시하기' : (mc > 0 ? '이어서' : '미션 보기')) + '</button></div></div>' +
+      (mcDone ? H('✓ 완료 · 다시하기') : (mc > 0 ? H('이어서') : H('미션 보기'))) + '</button></div></div>' +
       '</div>' +
 
       '<div class="card card-pad" style="margin-top:22px">' +
-      '<div class="card-h"><h2>말씀 배지 도감</h2><span class="sub">구원의 서정 9단계</span>' +
+      H('<div class="card-h"><h2>말씀 배지 도감</h2><span class="sub">구원의 서정 9단계</span>') +
       '<span class="right">' + STAGES.filter(function (s) { return s.past; }).length + ' / 9</span></div>' +
       '<div class="badges">' +
       STAGES.map(function (s) {
         var on = s.past || s.n <= w.stage.n;
-        return '<div class="badge' + (on ? ' on' : '') + '" title="' + esc(s.full) + '"><div class="b-n">' + s.n + '단계</div>' +
+        return '<div class="badge' + (on ? ' on' : '') + '" title="' + esc(s.full) + '"><div class="b-n">' + s.n + H('단계</div>') +
           '<div class="b-em">' + s.em + '</div><div class="b-name">' + esc(s.key) + '</div></div>';
       }).join('') +
-      '</div><p class="small muted" style="margin-top:12px;margin-bottom:0">2026년에 ①②③을 함께 걸었고, 지금은 <b>' + esc(w.stage.chip) + '</b>이에요. 주일이 지날수록 배지가 하나씩 채워져요.</p></div>' +
+      H('</div><p class="small muted" style="margin-top:12px;margin-bottom:0">2026년에 ①②③을 함께 걸었고, 지금은 <b>') + esc(w.stage.chip) + H('</b>이에요. 주일이 지날수록 배지가 하나씩 채워져요.</p></div>') +
 
       '<p class="small muted" style="text-align:center;margin-top:22px;line-height:1.8">' +
-      '성현벧엘교회 · 2026~2028 3개년 목회 계획 「구원의 길을 함께 걷다」 연동<br>' +
-      '유치부부터 고등학생까지, 분반 없이 한 자리에 모여 함께 하는 주일학교 성경공부</p>';
+      H('성현벧엘교회 · 2026~2028 3개년 목회 계획 「구원의 길을 함께 걷다」 연동<br>') +
+      H('유치부부터 고등학생까지, 분반 없이 한 자리에 모여 함께 하는 주일학교 성경공부</p>');
 
     $('#btnRead').addEventListener('click', function () {
-      speak((w.verses || []).map(function (v) { return v.n + '절 ' + v.t; }).join(' '));
-      toast('본문을 읽어 드려요. 소리를 켜 주세요.');
+      speak((w.verses || []).map(function (v) { return v.n + H('절 ') + v.t; }).join(' '));
+      toast(H('본문을 읽어 드려요. 소리를 켜 주세요.'));
     });
     $('#btnStart').addEventListener('click', function () { sfx.tap(); go('sunday'); });
     $$('.track-btn', host).forEach(function (b) {
@@ -1853,9 +2662,9 @@ strong,b{font-weight:700}
   function setTrack(n) {
     if (n === track()) return;
     api('/track', { method: 'POST', body: { track: n } }).then(function (r) {
-      if (!r.ok) { toast(r.json.message || '트랙을 바꾸지 못했어요.'); return; }
+      if (!r.ok) { toast(r.json.message || H('트랙을 바꾸지 못했어요.')); return; }
       applyState(r.json.data);
-      toast(TRACK[n].level + '으로 바꿨어요.');
+      toast(TRACK[n].level + H('으로 바꿨어요.'));
       sfx.tap();
       if (S.G) { S.G = null; }
       if (S.tab === 'home') renderHome(); else if (S.tab === 'sunday') renderSunday();
@@ -1869,30 +2678,30 @@ strong,b{font-weight:700}
     var host = $('#v-sunday');
     if (S.G) { renderGame(); return; }
     var w = CUR();
-    if (!w) { host.innerHTML = '<p class="small muted" style="padding:24px 0">주일 자료를 준비하고 있어요.</p>'; return; }
-    if (w.locked) { host.innerHTML = lockCardHTML(w, '이번 주 말씀 보기'); bindLockBack(host); return; }
+    if (!w) { host.innerHTML = H('<p class="small muted" style="padding:24px 0">주일 자료를 준비하고 있어요.</p>'); return; }
+    if (w.locked) { host.innerHTML = lockCardHTML(w, H('이번 주 말씀 보기')); bindLockBack(host); return; }
     var d = doneOf(w), tr = TRACK[track()];
 
     host.innerHTML = '<div class="game-shell">' +
       '<div class="eyebrow" style="margin-bottom:10px"><span class="chip-stage">' + esc(w.stage.chip) + '</span>' +
       '<span>' + esc(w.dateLabel) + ' · ' + esc(w.passage) + '</span></div>' +
-      '<h1 style="font-size:1.5rem;letter-spacing:0;line-height:1.35">주일 성경탐험 <span style="font-size:.9rem;color:var(--ink-faint);font-weight:700">' + doneCount(w) + ' / 3 코스</span></h1>' +
-      '<p class="small muted" style="margin-top:6px">' + esc(w.title) + ' — 세 코스를 모두 마치면 오늘의 완주 스탬프를 받아요.</p>' +
+      H('<h1 style="font-size:1.5rem;letter-spacing:0;line-height:1.35">주일 성경탐험 <span style="font-size:.9rem;color:var(--ink-faint);font-weight:700">') + doneCount(w) + H(' / 3 코스</span></h1>') +
+      '<p class="small muted" style="margin-top:6px">' + esc(w.title) + H(' — 세 코스를 모두 마치면 오늘의 완주 스탬프를 받아요.</p>') +
 
       '<div class="card card-pad" style="margin-top:16px;display:flex;align-items:center;gap:14px">' +
       '<div class="path-ico sun" style="font-size:1.2rem">' + tr.em + '</div>' +
       '<div style="min-width:0"><b style="font-size:.95rem">' + esc(tr.full) + '</b>' +
       '<div class="small muted">' + esc(tr.desc) + '</div></div>' +
-      '<button class="btn btn-sm btn-ghost" id="btnSwitchTrack" style="margin-left:auto">트랙 바꾸기</button></div>' +
+      H('<button class="btn btn-sm btn-ghost" id="btnSwitchTrack" style="margin-left:auto">트랙 바꾸기</button></div>') +
 
       '<div class="courses" style="margin-top:14px">' +
       COURSES.map(function (c, i) {
         var on = !!d[c.id];
         var meta = c.meta.slice();
-        if (c.id === 'quiz') meta[0] = qCount() + '문제';
-        if (c.id === 'puzzle') meta[0] = pzCount() + '문제';
+        if (c.id === 'quiz') meta[0] = qCount() + H('문제');
+        if (c.id === 'puzzle') meta[0] = pzCount() + H('문제');
         return '<button class="course' + (on ? ' is-done' : '') + '" data-course="' + c.id + '">' +
-          '<div class="course-top"><span class="cnum">' + (i + 1) + '</span><span class="done-mark">✓ 완료</span></div>' +
+          '<div class="course-top"><span class="cnum">' + (i + 1) + H('</span><span class="done-mark">✓ 완료</span></div>') +
           '<div class="body"><h4>' + c.em + ' ' + esc(c.name) + '</h4>' +
           '<div class="desc">' + esc(c.desc) + '</div>' +
           '<div class="meta">' + meta.map(function (m) { return esc(m); }).join('<span class="dot"></span>') +
@@ -1901,11 +2710,11 @@ strong,b{font-weight:700}
       }).join('') + '</div>' +
 
       '<div class="card card-pad" style="margin-top:16px">' +
-      '<div class="card-h"><h2>함께 하는 방법</h2><span class="right">분반 없이 한 자리에서</span></div>' +
+      H('<div class="card-h"><h2>함께 하는 방법</h2><span class="right">분반 없이 한 자리에서</span></div>') +
       '<div class="checklist">' +
-      '<div><span class="ck">1</span><span>먼저 다 같이 본문을 소리 내어 읽어요. (첫 화면의 <b>본문 읽어 주기</b>를 함께 들으며)</span></div>' +
-      '<div><span class="ck">2</span><span>각자 자기 트랙으로 <b>말씀 퀴즈</b>와 <b>말씀 순서 퍼즐</b>을 풀어요. 같은 본문, 다른 난이도예요.</span></div>' +
-      '<div><span class="ck">3</span><span>마지막 <b>짝꿍 미션</b>은 다른 친구나 가족과 함께 팀을 이뤄요. 가위바위보를 통해서 이긴 사람은 참여하고, 진 사람은 힌트를 주며 함께 완성해요 ;)</span></div>' +
+      H('<div><span class="ck">1</span><span>먼저 다 같이 본문을 소리 내어 읽어요. (첫 화면의 <b>본문 읽어 주기</b>를 함께 들으며)</span></div>') +
+      H('<div><span class="ck">2</span><span>각자 자기 트랙으로 <b>말씀 퀴즈</b>와 <b>말씀 순서 퍼즐</b>을 풀어요. 같은 본문, 다른 난이도예요.</span></div>') +
+      H('<div><span class="ck">3</span><span>마지막 <b>짝꿍 미션</b>은 다른 친구나 가족과 함께 팀을 이뤄요. 가위바위보를 통해서 이긴 사람은 참여하고, 진 사람은 힌트를 주며 함께 완성해요 ;)</span></div>') +
       '</div></div></div>';
 
     $$('[data-course]', host).forEach(function (b) {
@@ -1918,8 +2727,8 @@ strong,b{font-weight:700}
   function startCourse(id) {
     resetTimer();
     var w = CUR();
-    if (!w) { toast('주일 자료가 아직 없어요.'); return; }
-    if (w.locked) { toast(w.openNote || (md(w.iso) + ' 주일 아침에 오픈 됩니다.')); return; }
+    if (!w) { toast(H('주일 자료가 아직 없어요.')); return; }
+    if (w.locked) { toast(T(w.openNote || (md(w.iso) + H(' 주일 아침에 오픈 됩니다.')))); return; }
     S.G = {
       id: id, qi: 0, pos: 0, answered: false, correct: 0, combo: 0, best: 0, earned: 0, wrong: 0,
       placed: 0, miss: 0, items: [], order: [], turns: [], turn: 0, sc: [0, 0], names: ['', ''],
@@ -1929,7 +2738,7 @@ strong,b{font-weight:700}
       api('/attend', { method: 'POST', body: { lesson: w.id } }).then(function (r) {
         if (r.ok && r.json.award) {
           prog(w).courses.attend = new Date().toISOString();
-          credit(r.json.award, '주일 오후 출석·참여', '🏕️');
+          credit(r.json.award, H('주일 오후 출석·참여'), '🏕️');
         }
       });
     }
@@ -1965,9 +2774,9 @@ strong,b{font-weight:700}
 
   function gameHead(title, sub) {
     return '<div class="game-head">' +
-      '<button class="back" id="btnBack" aria-label="코스 목록으로">‹</button>' +
+      H('<button class="back" id="btnBack" aria-label="코스 목록으로">‹</button>') +
       '<div class="t"><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></div>' +
-      '<div class="combo' + (S.G.combo > 1 ? ' on' : '') + '" id="comboPill">🔥 콤보 <b style="margin-left:2px">×' + Math.max(1, S.G.combo) + '</b></div></div>';
+      '<div class="combo' + (S.G.combo > 1 ? ' on' : '') + H('" id="comboPill">🔥 콤보 <b style="margin-left:2px">×') + Math.max(1, S.G.combo) + '</b></div></div>';
   }
 
   function renderGame() {
@@ -1980,7 +2789,7 @@ strong,b{font-weight:700}
 
   function renderQuiz(host) {
     var w = CUR(), tr = TRACK[track()];
-    if (!S.G.items.length) { host.innerHTML = '<p class="small muted" style="padding:24px 0">이 트랙의 퀴즈가 아직 없어요. 트랙을 바꾸거나 선생님께 알려 주세요.</p>'; return; }
+    if (!S.G.items.length) { host.innerHTML = H('<p class="small muted" style="padding:24px 0">이 트랙의 퀴즈가 아직 없어요. 트랙을 바꾸거나 선생님께 알려 주세요.</p>'); return; }
     if (S.G.qi >= S.G.items.length) {
       if (!S.G.finished) { S.G.finished = true; finishCourse('quiz'); }
       return renderResult(host, 'quiz');
@@ -1989,13 +2798,13 @@ strong,b{font-weight:700}
     var keys = ['1', '2', '3', '4'];
 
     host.innerHTML = '<div class="game-shell">' +
-      gameHead('말씀 퀴즈', w.passage + ' · ' + tr.full) +
+      gameHead(H('말씀 퀴즈'), w.passage + ' · ' + tr.full) +
       timerHTML() +
-      '<div class="perfect-tip">💡 틀리지 않고 모든 문제를 한 번에 맞히면 달란트 2배!</div>' +
+      H('<div class="perfect-tip">💡 틀리지 않고 모든 문제를 한 번에 맞히면 달란트 2배!</div>') +
       '<div class="qcard">' +
       '<div class="q-kicker"><span class="chip-stage">' + tr.em + ' ' + esc(tr.name) + '</span>' +
-      '<span>문제 ' + (S.G.qi + 1) + ' / ' + S.G.items.length + '</span>' +
-      '<span style="margin-left:auto;color:var(--gold-deep)">정답 +2</span></div>' +
+      H('<span>문제 ') + (S.G.qi + 1) + ' / ' + S.G.items.length + '</span>' +
+      H('<span style="margin-left:auto;color:var(--gold-deep)">정답 +2</span></div>') +
       '<div class="q-stem">' + q.q + '</div>' +
       (q.hint ? '<div class="q-hint">💬 ' + q.hint + '</div>' : '') +
       '<div class="opts" id="opts">' +
@@ -2003,8 +2812,8 @@ strong,b{font-weight:700}
         return '<button class="opt" data-opt="' + i + '"><span class="k">' + keys[i] + '</span><span>' + esc(o) + '</span></button>';
       }).join('') +
       '</div><div class="q-fb" id="fb"></div>' +
-      '<div class="q-foot"><span class="gain" id="gain" style="visibility:hidden">+0 달란트</span>' +
-      '<button class="btn btn-main btn-sm" id="btnNext" style="display:none">다음 문제 →</button></div>' +
+      H('<div class="q-foot"><span class="gain" id="gain" style="visibility:hidden">+0 달란트</span>') +
+      H('<button class="btn btn-main btn-sm" id="btnNext" style="display:none">다음 문제 →</button></div>') +
       '</div></div>';
 
     $('#btnBack').addEventListener('click', function () { sfx.tap(); stopTimer(); S.G = null; renderSunday(); });
@@ -2036,11 +2845,11 @@ strong,b{font-weight:700}
     var fb = $('#fb'), next = $('#btnNext');
     if (fb) {
       fb.className = 'q-fb no on';
-      fb.innerHTML = '⏰ <b>시간이 지났어요!</b> 괜찮아요, 정답은 <b>' + esc(q.opts[q.a]) + '</b>예요.<br>' + (q.why || '');
+      fb.innerHTML = H('⏰ <b>시간이 지났어요!</b> 괜찮아요, 정답은 <b>') + esc(q.opts[q.a]) + H('</b>예요.<br>') + (q.why || '');
     }
     if (next) {
       next.style.display = 'inline-flex';
-      next.textContent = (S.G.qi + 1 >= S.G.items.length) ? '결과 보기 →' : '다음 문제 →';
+      next.textContent = (S.G.qi + 1 >= S.G.items.length) ? H('결과 보기 →') : H('다음 문제 →');
       next.onclick = function () { sfx.tap(); S.G.qi++; S.G.answered = false; renderGame(); };
     }
   }
@@ -2067,29 +2876,29 @@ strong,b{font-weight:700}
         S.G.correct++; S.G.combo = r.ok ? (r.json.combo || S.G.combo + 1) : S.G.combo + 1;
         S.G.best = Math.max(S.G.best, S.G.combo);
         S.G.earned += award;
-        credit(award, '말씀 퀴즈 정답', '🎯');
+        credit(award, H('말씀 퀴즈 정답'), '🎯');
         sfx.correct(); vibe(18); confetti(26);
         fb.className = 'q-fb ok on';
-        fb.innerHTML = '🎉 <b>정답이에요!</b><br>' + (q.why || '') +
-          (r.ok && r.json.combo >= 3 ? '<br><b style="color:var(--gold-deep)">🔥 ' + r.json.combo + '연속! 콤보 보너스</b>' : '');
-        if (award) { gain.textContent = '+' + award + ' 달란트'; gain.style.visibility = 'visible'; }
+        fb.innerHTML = H('🎉 <b>정답이에요!</b><br>') + (q.why || '') +
+          (r.ok && r.json.combo >= 3 ? '<br><b style="color:var(--gold-deep)">🔥 ' + r.json.combo + H('연속! 콤보 보너스</b>') : '');
+        if (award) { gain.textContent = '+' + award + H(' 달란트'); gain.style.visibility = 'visible'; }
         speak(String(q.why || '').replace(/<[^>]+>/g, ''));
       } else {
         S.G.combo = 0;
         S.G.wrong++;
         sfx.wrong();
         fb.className = 'q-fb no on';
-        fb.innerHTML = '💬 <b>괜찮아요, 함께 알아가요.</b> 정답은 <b>' + esc(q.opts[a]) + '</b>예요.<br>' + (q.why || '');
+        fb.innerHTML = H('💬 <b>괜찮아요, 함께 알아가요.</b> 정답은 <b>') + esc(q.opts[a]) + H('</b>예요.<br>') + (q.why || '');
         gain.style.visibility = 'hidden';
       }
       var pill = $('#comboPill');
       if (pill) {
         pill.classList.toggle('on', S.G.combo > 1);
-        pill.innerHTML = '🔥 콤보 <b style="margin-left:2px">×' + Math.max(1, S.G.combo) + '</b>';
+        pill.innerHTML = H('🔥 콤보 <b style="margin-left:2px">×') + Math.max(1, S.G.combo) + '</b>';
         pill.classList.add('pop'); setTimeout(function () { pill.classList.remove('pop'); }, 360);
       }
       next.style.display = 'inline-flex';
-      next.textContent = (S.G.qi + 1 >= S.G.items.length) ? '결과 보기 →' : '다음 문제 →';
+      next.textContent = (S.G.qi + 1 >= S.G.items.length) ? H('결과 보기 →') : H('다음 문제 →');
       next.onclick = function () {
         sfx.tap(); S.G.qi++; S.G.answered = false; renderGame();
       };
@@ -2199,22 +3008,22 @@ strong,b{font-weight:700}
     var rounds = (S.G.puzzles || []).length;
     var last = S.G.pi + 1 >= rounds;
     host.innerHTML = '<div class="game-shell">' +
-      gameHead('말씀 순서 퍼즐', w.passage + ' · 어절 ' + S.G.target.length + '개') +
+      gameHead(H('말씀 순서 퍼즐'), w.passage + (LANG === 'en' ? ' · ' + S.G.target.length + ' word cards' : H(' · 어절 ') + S.G.target.length + '개')) +
       '<div class="timer done" id="timerBox2"><span class="hrt">🤍</span>' +
       '<span class="bar"><i style="width:0%"></i></span><span class="txt">⏱ 00:00</span></div>' +
       '<div class="qcard">' +
       '<div class="q-kicker"><span class="chip-stage">' + tr.em + ' ' + esc(tr.name) + '</span>' +
-      (rounds > 1 ? '<span>말씀 ' + (S.G.pi + 1) + ' / ' + rounds + '</span>' : '') +
-      '<span style="margin-left:auto;color:var(--gold-deep)">다음엔 할 수 있어요</span></div>' +
-      '<div class="q-stem" style="font-size:1.02rem">⏰ 시간이 지났어요! 말씀의 바른 순서는 이래요.</div>' +
+      (rounds > 1 ? H('<span>말씀 ') + (S.G.pi + 1) + ' / ' + rounds + '</span>' : '') +
+      H('<span style="margin-left:auto;color:var(--gold-deep)">다음엔 할 수 있어요</span></div>') +
+      H('<div class="q-stem" style="font-size:1.02rem">⏰ 시간이 지났어요! 말씀의 바른 순서는 이래요.</div>') +
       '<div class="pz-slot filled">' +
       S.G.target.map(function (t, i) {
         return '<span class="pz-word" style="--pz:' + (S.G.colors[i] || '#fff') + '">' + esc(t) + '</span>';
       }).join('') +
       '</div>' +
       '<div class="q-foot" style="gap:8px;flex-wrap:wrap">' +
-      '<button class="btn btn-sm btn-ghost" id="btnRetryPuzzle">↺ 이 말씀 다시 풀기</button>' +
-      '<button class="btn btn-main btn-sm" id="btnNextPuzzle">' + (last ? '결과 보기 →' : '다음 말씀 →') + '</button>' +
+      H('<button class="btn btn-sm btn-ghost" id="btnRetryPuzzle">↺ 이 말씀 다시 풀기</button>') +
+      '<button class="btn btn-main btn-sm" id="btnNextPuzzle">' + (last ? H('결과 보기 →') : H('다음 말씀 →')) + '</button>' +
       '</div></div></div>';
 
     $('#btnBack').addEventListener('click', function () { sfx.tap(); stopTimer(); S.G = null; renderSunday(); });
@@ -2240,7 +3049,7 @@ strong,b{font-weight:700}
 
   function renderPuzzle(host) {
     var w = CUR(), tr = TRACK[track()];
-    if (!S.G.target || !S.G.target.length) { host.innerHTML = '<p class="small muted" style="padding:24px 0">이 트랙의 퍼즐이 아직 없어요.</p>'; return; }
+    if (!S.G.target || !S.G.target.length) { host.innerHTML = H('<p class="small muted" style="padding:24px 0">이 트랙의 퍼즐이 아직 없어요.</p>'); return; }
     if (S.G.revealed) return renderPuzzleRevealed(host, w, tr);
     if (S.G.placed >= S.G.target.length) {
       if (S.G.pi + 1 < (S.G.puzzles || []).length) {
@@ -2248,7 +3057,7 @@ strong,b{font-weight:700}
         resetTimer();
         loadPuzzleRound();
         sfx.tap();
-        toast('말씀 ' + S.G.pi + '개 완성! 다음 말씀으로 이어가요.');
+        toast(LANG === 'en' ? ('Verse ' + S.G.pi + ' complete! On to the next verse.') : ('말씀 ' + S.G.pi + H('개 완성! 다음 말씀으로 이어가요.')));
         return renderGame();
       }
       finishCourse('puzzle');
@@ -2258,21 +3067,21 @@ strong,b{font-weight:700}
     var rounds = (S.G.puzzles || []).length;
 
     host.innerHTML = '<div class="game-shell">' +
-      gameHead('말씀 순서 퍼즐', w.passage + ' · 어절 ' + S.G.target.length + '개') +
+      gameHead(H('말씀 순서 퍼즐'), w.passage + (LANG === 'en' ? ' · ' + S.G.target.length + ' word cards' : H(' · 어절 ') + S.G.target.length + '개')) +
       timerHTML() +
-      '<div class="perfect-tip">💡 틀리지 않고 모든 문제를 한 번에 맞히면 달란트 2배!</div>' +
+      H('<div class="perfect-tip">💡 틀리지 않고 모든 문제를 한 번에 맞히면 달란트 2배!</div>') +
       '<div class="qcard">' +
       '<div class="q-kicker"><span class="chip-stage">' + tr.em + ' ' + esc(tr.name) + '</span>' +
-      (rounds > 1 ? '<span>말씀 ' + (S.G.pi + 1) + ' / ' + rounds + '</span>' : '') +
-      '<span>' + S.G.placed + ' / ' + S.G.target.length + ' 놓았어요</span>' +
-      '<span style="margin-left:auto;color:var(--gold-deep)">완성 +10</span></div>' +
-      '<div class="q-stem" style="font-size:1.06rem">흩어진 어절 카드를 말씀 순서대로 놓아 보세요.</div>' +
-      '<div class="q-hint">카드를 누르면 소리로도 들려줘요' + (S.G.miss ? ' · 다시 살펴봐요 (' + S.G.miss + '번)' : '') + '</div>' +
+      (rounds > 1 ? H('<span>말씀 ') + (S.G.pi + 1) + ' / ' + rounds + '</span>' : '') +
+      '<span>' + S.G.placed + ' / ' + S.G.target.length + H(' 놓았어요</span>') +
+      H('<span style="margin-left:auto;color:var(--gold-deep)">완성 +10</span></div>') +
+      H('<div class="q-stem" style="font-size:1.06rem">흩어진 어절 카드를 말씀 순서대로 놓아 보세요.</div>') +
+      H('<div class="q-hint">카드를 누르면 소리로도 들려줘요') + (S.G.miss ? H(' · 다시 살펴봐요 (') + S.G.miss + H('번)') : '') + '</div>' +
       '<div class="pz-slot' + (S.G.placed ? ' filled' : '') + '" id="slot">' +
       (S.G.placed ? placedWords.map(function (t, i) {
         return '<span class="pz-word" style="--pz:' + (S.G.colors[i] || '#fff') + '">' + esc(t) + '</span>';
       }).join('')
-        : '<span class="pz-empty">여기에 말씀이 차례대로 쌓여요</span>') +
+        : H('<span class="pz-empty">여기에 말씀이 차례대로 쌓여요</span>')) +
       '</div><div class="pz-pool" id="pool">' +
       S.G.pool.map(function (c, i) {
         var used = c.i < S.G.placed;
@@ -2280,15 +3089,15 @@ strong,b{font-weight:700}
           (S.G.colors[c.i] || '#fff') + '">' + esc(c.t) + '</button>';
       }).join('') +
       '</div><div class="q-foot">' +
-      '<button class="btn btn-sm btn-ghost" id="btnUndo" ' + (S.G.placed ? '' : 'disabled') + '>↩ 한 장 되돌리기</button>' +
-      '<button class="btn btn-sm btn-ghost" id="btnHint">🔊 본문 듣기</button></div>' +
+      '<button class="btn btn-sm btn-ghost" id="btnUndo" ' + (S.G.placed ? '' : 'disabled') + H('>↩ 한 장 되돌리기</button>') +
+      H('<button class="btn btn-sm btn-ghost" id="btnHint">🔊 본문 듣기</button></div>') +
       '</div></div>';
 
     $('#btnBack').addEventListener('click', function () { sfx.tap(); stopTimer(); S.G = null; renderSunday(); });
     startTimer(puzzleTimedOut, true);
     $('#btnHint').addEventListener('click', function () {
       speak(S.G.target.slice(0, S.G.placed + 1).join(' '));
-      toast('다음에 올 말씀을 들려드려요.');
+      toast(H('다음에 올 말씀을 들려드려요.'));
     });
     $('#btnUndo').addEventListener('click', function () {
       if (S.G.placed > 0) { S.G.placed--; sfx.tap(); renderGame(); }
@@ -2305,7 +3114,7 @@ strong,b{font-weight:700}
         } else {
           S.G.miss++; sfx.wrong();
           if (b.animate) b.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], { duration: 260 });
-          toast('순서가 조금 달라요. 다음에 올 말씀을 들어 보세요.');
+          toast(H('순서가 조금 달라요. 다음에 올 말씀을 들어 보세요.'));
         }
       });
     });
@@ -2313,32 +3122,32 @@ strong,b{font-weight:700}
 
   function renderBuddy(host) {
     var w = CUR();
-    if (!S.G.items.length) { host.innerHTML = '<p class="small muted" style="padding:24px 0">짝꿍 미션 문제가 아직 없어요.</p>'; return; }
+    if (!S.G.items.length) { host.innerHTML = H('<p class="small muted" style="padding:24px 0">짝꿍 미션 문제가 아직 없어요.</p>'); return; }
     if (S.G.turn >= S.G.items.length) { finishCourse('buddy'); return renderResult(host, 'buddy'); }
     var item = S.G.items[S.G.turn], q = item.q, who = item.who;
     var keys = ['1', '2', '3', '4'];
 
     host.innerHTML = '<div class="game-shell">' +
-      gameHead('짝꿍 미션', '동생 + 형·누나 · ' + S.G.items.length + '문제 함께') +
+      gameHead(H('짝꿍 미션'), H('도전자 + 힌트 도우미 · ') + S.G.items.length + H('문제 함께')) +
       '<div class="buddy-teams">' +
-      '<div class="buddy-team' + (who === 0 ? ' active' : '') + '"><div class="who">🌱 동생 (새싹 트랙)</div>' +
-      '<input id="nm0" value="' + esc(S.G.names[0]) + '" placeholder="이름" maxlength="8" aria-label="동생 이름"><div class="sc">' + S.G.sc[0] + '</div></div>' +
-      '<div class="buddy-team' + (who === 1 ? ' active' : '') + '"><div class="who">🌾 형·누나 (열매 트랙)</div>' +
-      '<input id="nm1" value="' + esc(S.G.names[1]) + '" placeholder="이름" maxlength="8" aria-label="형 누나 이름"><div class="sc">' + S.G.sc[1] + '</div></div>' +
+      '<div class="buddy-team' + (who === 0 ? ' active' : '') + H('"><div class="who">✋ 이긴 사람 (도전자)</div>') +
+      '<input id="nm0" value="' + esc(S.G.names[0]) + H('" placeholder="이름" maxlength="8" aria-label="이긴 사람 이름"><div class="sc">') + S.G.sc[0] + '</div></div>' +
+      '<div class="buddy-team' + (who === 1 ? ' active' : '') + H('"><div class="who">💡 진 사람 (힌트 도우미)</div>') +
+      '<input id="nm1" value="' + esc(S.G.names[1]) + H('" placeholder="이름" maxlength="8" aria-label="힌트 도우미 이름"><div class="sc">') + S.G.sc[1] + '</div></div>' +
       '</div>' +
       '<div class="qcard">' +
-      '<div class="q-kicker"><span class="chip-stage">' + (who === 0 ? '🌱 동생 차례' : '🌾 형·누나 차례') + '</span>' +
+      '<div class="q-kicker"><span class="chip-stage">' + (who === 0 ? H('✋ 이긴 사람 차례') : H('💡 힌트 도우미 차례')) + '</span>' +
       '<span>' + (S.G.turn + 1) + ' / ' + S.G.items.length + '</span>' +
-      '<span style="margin-left:auto;color:var(--gold-deep)">팀 완성 +10</span></div>' +
+      H('<span style="margin-left:auto;color:var(--gold-deep)">팀 완성 +10</span></div>') +
       '<div class="q-stem">' + q.q + '</div>' +
       (q.hint ? '<div class="q-hint">💬 ' + q.hint + '</div>' : '') +
       '<div class="opts" id="opts">' + q.opts.map(function (o, i) {
         return '<button class="opt" data-opt="' + i + '"><span class="k">' + keys[i] + '</span><span>' + esc(o) + '</span></button>';
       }).join('') + '</div>' +
       '<div class="q-fb" id="fb"></div>' +
-      '<div class="q-foot"><button class="btn btn-main btn-sm" id="btnNext" style="display:none;margin-left:auto">다음 →</button></div>' +
+      H('<div class="q-foot"><button class="btn btn-main btn-sm" id="btnNext" style="display:none;margin-left:auto">다음 →</button></div>') +
       '</div>' +
-      '<p class="small muted" style="margin-top:12px;line-height:1.75">형·누나는 <b>정답을 알려 주지 말고 힌트만</b> 주세요. 동생이 스스로 고를 때까지 기다려 주는 것이 이 미션의 목적이에요.</p>' +
+      H('<p class="small muted" style="margin-top:12px;line-height:1.75">진 사람은 <b>정답을 알려 주지 말고 힌트만</b> 주세요. 도전자가 스스로 고를 때까지 기다려 주는 것이 이 미션의 목적이에요.</p>') +
       '</div>';
 
     $('#btnBack').addEventListener('click', function () { sfx.tap(); S.G = null; renderSunday(); });
@@ -2360,13 +3169,13 @@ strong,b{font-weight:700}
         var fb = $('#fb'), next = $('#btnNext');
         if (right) {
           S.G.sc[who]++; sfx.correct(); confetti(24); vibe(16);
-          fb.className = 'q-fb ok on'; fb.innerHTML = '🎉 <b>맞았어요!</b> ' + (q.why || '');
+          fb.className = 'q-fb ok on'; fb.innerHTML = H('🎉 <b>맞았어요!</b> ') + (q.why || '');
         } else {
           sfx.wrong();
-          fb.className = 'q-fb no on'; fb.innerHTML = '💬 정답은 <b>' + esc(q.opts[q.a]) + '</b>예요. ' + (q.why || '');
+          fb.className = 'q-fb no on'; fb.innerHTML = H('💬 정답은 <b>') + esc(q.opts[q.a]) + H('</b>예요. ') + (q.why || '');
         }
         next.style.display = 'inline-flex';
-        next.textContent = (S.G.turn + 1 >= S.G.items.length) ? '결과 보기 →' : '다음 →';
+        next.textContent = (S.G.turn + 1 >= S.G.items.length) ? H('결과 보기 →') : H('다음 →');
         next.onclick = function () {
           sfx.tap(); S.G.turn++; S.G.answered = false; renderGame();
         };
@@ -2387,15 +3196,15 @@ strong,b{font-weight:700}
     api('/course/done', { method: 'POST', body: body }).then(function (r) {
       if (!r.ok) return;
       prog(w).courses[course] = new Date().toISOString();
-      if (r.json.course_award) credit(r.json.course_award, course === 'puzzle' ? '말씀 순서 퍼즐 완성' : (course === 'buddy' ? '짝꿍 미션 완성' : '말씀 퀴즈 완주'), course === 'puzzle' ? '🧩' : (course === 'buddy' ? '🤝' : '🎯'));
+      if (r.json.course_award) credit(r.json.course_award, course === 'puzzle' ? H('말씀 순서 퍼즐 완성') : (course === 'buddy' ? H('짝꿍 미션 완성') : H('말씀 퀴즈 완주')), course === 'puzzle' ? '🧩' : (course === 'buddy' ? '🤝' : '🎯'));
       if (r.json.perfect_award) setTimeout(function () {
-        credit(r.json.perfect_award, course === 'puzzle' ? '퍼즐 한 번에 완성 2배' : '퀴즈 한 번에 다 맞혀 2배', '✨');
-        sfx.stamp(); toast('한 번도 틀리지 않았어요! 달란트 2배 보너스 🎉');
+        credit(r.json.perfect_award, course === 'puzzle' ? H('퍼즐 한 번에 완성 2배') : H('퀴즈 한 번에 다 맞혀 2배'), '✨');
+        sfx.stamp(); toast(H('한 번도 틀리지 않았어요! 달란트 2배 보너스 🎉'));
       }, 400);
       if (r.json.stamp_award) {
         setTimeout(function () {
-          credit(r.json.stamp_award, '완주 스탬프 · 개근 보너스', '🗓️');
-          sfx.stamp(); toast('오늘의 탐험 완주! 스탬프를 받았어요.');
+          credit(r.json.stamp_award, H('완주 스탬프 · 개근 보너스'), '🗓️');
+          sfx.stamp(); toast(H('오늘의 탐험 완주! 스탬프를 받았어요.'));
         }, 700);
       }
       S.state.stamps.count = r.json.stamps;
@@ -2412,32 +3221,34 @@ strong,b{font-weight:700}
       var total = S.G.items.length;
       var rate = total ? S.G.correct / total : 0;
       em = rate === 1 ? '🏆' : rate >= .6 ? '🎉' : '🌱';
-      title = rate === 1 ? '전부 맞혔어요!' : '오늘의 퀴즈 완주!';
-      lead = total + '문제 중 <b>' + S.G.correct + '문제</b>를 맞혔어요. 가장 길게 이어진 콤보는 <b>×' + S.G.best + '</b>예요.<br>' + esc(w.title) + ' — ' + esc(w.passage);
+      title = rate === 1 ? H('전부 맞혔어요!') : H('오늘의 퀴즈 완주!');
+      lead = total + H('문제 중 <b>') + S.G.correct + H('문제</b>를 맞혔어요. 가장 길게 이어진 콤보는 <b>×') + S.G.best + H('</b>예요.<br>') + esc(w.title) + ' — ' + esc(w.passage);
       var qPerfect = (S.G.wrong === 0 && S.G.correct === total);
-      rewards = '<span class="reward">🪙 +' + (qPerfect ? S.G.earned * 2 : S.G.earned) + ' 달란트</span>' +
-        (qPerfect ? '<span class="reward olive">✨ 한 번에 다 맞혀 2배</span>' : '') +
-        (rate === 1 ? '<span class="reward olive">🏆 만점 배지</span>' : '');
-      acts = '<button class="btn btn-main" data-again="quiz">다시 풀기</button><button class="btn btn-ghost" data-list="1">코스 목록으로</button>';
+      rewards = '<span class="reward">🪙 +' + (qPerfect ? S.G.earned * 2 : S.G.earned) + H(' 달란트</span>') +
+        (qPerfect ? H('<span class="reward olive">✨ 한 번에 다 맞혀 2배</span>') : '') +
+        (rate === 1 ? H('<span class="reward olive">🏆 만점 배지</span>') : '');
+      acts = H('<button class="btn btn-main" data-again="quiz">다시 풀기</button><button class="btn btn-ghost" data-list="1">코스 목록으로</button>');
       sfx.win(); confetti(rate === 1 ? 120 : 70);
     }
     if (kind === 'puzzle') {
       var rounds = (S.G.puzzles || []).length;
-      em = '🧩'; title = '말씀을 완성했어요!';
-      lead = (rounds > 1 ? '말씀 ' + rounds + '개를 모두 순서대로 놓았어요. ' : '어절을 순서대로 놓았어요. ') +
-        (S.G.miss ? '다시 살펴본 ' + S.G.miss + '번이 말씀을 더 기억하게 해 줬어요.' : '한 번에 해냈어요!');
-      rewards = '<span class="reward">🪙 +' + (S.G.miss ? 10 : 20) + ' 달란트</span>' +
-        (S.G.miss ? '' : '<span class="reward olive">✨ 한 번에 완성 2배</span>');
-      acts = '<button class="btn btn-main" data-read="1">🔊 완성된 말씀 듣기</button><button class="btn btn-ghost" data-list="1">코스 목록으로</button>';
+      em = '🧩'; title = H('말씀을 완성했어요!');
+      lead = (rounds > 1 ? (LANG === 'en' ? rounds + ' verses in the right order. ' : '말씀 ' + rounds + H('개를 모두 순서대로 놓았어요. ')) : H('어절을 순서대로 놓았어요. ')) +
+        (S.G.miss ? H('다시 살펴본 ') + S.G.miss + H('번이 말씀을 더 기억하게 해 줬어요.') : H('한 번에 해냈어요!'));
+      rewards = '<span class="reward">🪙 +' + (S.G.miss ? 10 : 20) + H(' 달란트</span>') +
+        (S.G.miss ? '' : H('<span class="reward olive">✨ 한 번에 완성 2배</span>'));
+      acts = H('<button class="btn btn-main" data-read="1">🔊 완성된 말씀 듣기</button><button class="btn btn-ghost" data-list="1">코스 목록으로</button>');
       sfx.win(); confetti(80);
     }
     if (kind === 'buddy') {
-      var n0 = S.G.names[0] || '동생', n1 = S.G.names[1] || '형·누나';
-      em = '🤝'; title = '짝꿍 미션 완성!';
-      lead = esc(n0) + ' <b>' + S.G.sc[0] + '</b> · ' + esc(n1) + ' <b>' + S.G.sc[1] + '</b> — 둘이 함께 ' + S.G.items.length + '문제를 끝냈어요.' +
-        (S.G.sc[0] === 2 ? '<br>동생이 두 문제를 <b>스스로</b> 맞혔어요. 형·누나의 기다림이 큰 힘이 되었어요.' : '<br>다음에는 정답 대신 질문으로 힌트를 주면 동생이 더 스스로 하게 돼요.');
-      rewards = '<span class="reward">🪙 +10 달란트</span>' + (S.G.sc[0] === 2 ? '<span class="reward olive">💛 형·누나 도움 달란트 +10</span>' : '');
-      acts = '<button class="btn btn-main" data-list="1">코스 목록으로</button>';
+      var n0 = S.G.names[0] || H('이긴 사람'), n1 = S.G.names[1] || H('힌트 도우미');
+      em = '🤝'; title = H('짝꿍 미션 완성!');
+      lead = esc(n0) + ' <b>' + S.G.sc[0] + '</b> · ' + esc(n1) + ' <b>' + S.G.sc[1] + H('</b> — 둘이 함께 ') + S.G.items.length + H('문제를 끝냈어요.') +
+        (S.G.sc[0] === 2 ? H('<br>이긴 사람이 두 문제를 <b>스스로</b> 맞혔어요. 힌트 도우미의 기다림이 큰 힘이 되었어요.') : H('<br>다음에는 정답 대신 질문으로 힌트를 주면 도전자가 더 스스로 하게 돼요.'));
+      // 함께 완성하면 역할과 상관없이 힌트 도우미 몫의 협동 보너스(+10)가 함께 쌓입니다.
+      rewards = H('<span class="reward">🪙 +20 달란트</span>') +
+        H('<span class="reward olive">💡 힌트 도우미 협동 보너스 +10</span>');
+      acts = H('<button class="btn btn-main" data-list="1">코스 목록으로</button>');
       sfx.win(); confetti(100);
     }
 
@@ -2445,8 +3256,8 @@ strong,b{font-weight:700}
     host.innerHTML = '<div class="game-shell"><div class="card result">' +
       '<div class="big">' + em + '</div><h2>' + title + '</h2><p class="lead">' + lead + '</p>' +
       '<div class="rewards">' + rewards + '</div><div class="acts">' + acts + '</div>' +
-      '<p class="small muted" style="margin-top:22px">이번 주일 탐험 ' + dc + ' / 3 코스' +
-      (dc === 3 ? ' · 완주 스탬프를 받았어요 🗓️' : ' · 남은 코스를 마치면 스탬프를 받아요') + '</p></div></div>';
+      H('<p class="small muted" style="margin-top:22px">이번 주일 탐험 ') + dc + H(' / 3 코스') +
+      (dc === 3 ? H(' · 완주 스탬프를 받았어요 🗓️') : H(' · 남은 코스를 마치면 스탬프를 받아요')) + '</p></div></div>';
 
     var again = $('[data-again]', host);
     if (again) again.addEventListener('click', function () { startCourse(again.dataset.again); });
@@ -2455,17 +3266,17 @@ strong,b{font-weight:700}
     var rd = $('[data-read]', host);
     if (rd) rd.addEventListener('click', function () {
       speak(pzLines(w).join(' '));
-      toast('말씀을 읽어 드려요.');
+      toast(H('말씀을 읽어 드려요.'));
     });
   }
 
   /* ---------------------------------------------------------------- 주중 말씀 미션 (파스텔) */
 
   var STEP_ART = [
-    { c: 'mint', ic: IC.book, label: '읽기' },
-    { c: 'sky', ic: IC.chat, label: '가족 나눔' },
-    { c: 'apricot', ic: IC.heart, label: '생활 미션' },
-    { c: 'lilac', ic: IC.pencil, label: '감사 소감' }
+    { c: 'mint', ic: IC.book, label: H('읽기') },
+    { c: 'sky', ic: IC.chat, label: H('가족 나눔') },
+    { c: 'apricot', ic: IC.heart, label: H('생활 미션') },
+    { c: 'lilac', ic: IC.pencil, label: H('감사 소감') }
   ];
 
   // 혼자 참여해요(solo)일 때, 주중 미션 1~4단계 문구를 혼자 묵상·실천 문구로 바꿔 보여 줍니다.
@@ -2481,39 +3292,39 @@ strong,b{font-weight:700}
     } else if (i === 1) {
       // 가족도 함께 같은 구절을 읽고, 한 단어를 서로 나누어요 → 다시 천천히 읽고 한 단어를 골라 묵상해요
       if (/같은 구절을 읽고/.test(t)) {
-        t = '구절을 다시 천천히 읽고, 마음에 남는 한 단어를 골라 묵상해요';
+        t = H('구절을 다시 천천히 읽고, 마음에 남는 한 단어를 골라 묵상해요');
       } else {
-        t = t.replace(/^가족\s*(과|도)?\s*함께\s*/, '').replace(/\s*소리 내어 함께 외워요/, ' 소리 내어 외워 보세요');
+        t = t.replace(/^가족\s*(과|도)?\s*함께\s*/, '').replace(/\s*소리 내어 함께 외워요/, H(' 소리 내어 외워 보세요'));
       }
-      s = s.replace(/골라도 좋아요\s*$/, '골라 마음에 새겨 보세요')
-           .replace(/가족과 이야기해 보아도 좋아요/, '마음에 되새겨 보아도 좋아요');
+      s = s.replace(/골라도 좋아요\s*$/, H('골라 마음에 새겨 보세요'))
+           .replace(/가족과 이야기해 보아도 좋아요/, H('마음에 되새겨 보아도 좋아요'));
     } else if (i === 2) {
       // 생활 미션을 가족과 함께 약속하고 실천해요 → 마음에 새기고 삶에서 실천해요
-      t = t.replace(/가족\s*과\s*함께\s*약속하고\s*실천해요/, '마음에 새기고 삶에서 실천해요')
+      t = t.replace(/가족\s*과\s*함께\s*약속하고\s*실천해요/, H('마음에 새기고 삶에서 실천해요'))
            .replace(/가족\s*(과|도)?\s*함께\s*/, '');
-      s = s.replace(/가족 한 사람에게/, '가까운 사람이나 가족에게')
-           .replace(/가족 앞에서 서로 고백해요/, '혼자 소리 내어 고백해도 좋아요')
-           .replace(/가족에게 먼저 함께 지켜 가요/, '가까운 사람에게 먼저 지켜 가요')
-           .replace(/가족과 함께 나누기/, '마음에 새기며 묵상하기')
-           .replace(/가족이 함께 기도할 소원/, '내가 기도할 소원');
+      s = s.replace(/가족 한 사람에게/, H('가까운 사람이나 가족에게'))
+           .replace(/가족 앞에서 서로 고백해요/, H('혼자 소리 내어 고백해도 좋아요'))
+           .replace(/가족에게 먼저 함께 지켜 가요/, H('가까운 사람에게 먼저 지켜 가요'))
+           .replace(/가족과 함께 나누기/, H('마음에 새기며 묵상하기'))
+           .replace(/가족이 함께 기도할 소원/, H('내가 기도할 소원'));
     } else {
       // 가족이 나눈 한마디도 함께 적어 주면 더 좋아요 → 오늘 마음에 남은 감사나 기도를 한 줄로 남겨 보세요
-      s = s.replace(/가족이 나눈 한마디도 함께 적어 주면 더 좋아요/, '오늘 마음에 남은 감사나 기도를 한 줄로 남겨 보세요');
+      s = s.replace(/가족이 나눈 한마디도 함께 적어 주면 더 좋아요/, H('오늘 마음에 남은 감사나 기도를 한 줄로 남겨 보세요'));
     }
 
     // 위 문구에 없는 새 표현이 들어와도 '가족'이 남아 있으면 혼자 참여에 맞게 다듬습니다.
     // (이미 '가까운 사람이나 가족에게'로 다듬은 곳은 그대로 둡니다.)
-    t = t.replace(/가까운 사람이나 가족에게/g, '\u0000').replace(/가족/g, '가까운 사람')
-         .replace(/\u0000/g, '가까운 사람이나 가족에게').replace(/\s{2,}/g, ' ').trim();
-    s = s.replace(/가까운 사람이나 가족에게/g, '\u0000').replace(/가족/g, '가까운 사람')
-         .replace(/\u0000/g, '가까운 사람이나 가족에게').replace(/\s{2,}/g, ' ').trim();
+    t = t.replace(/가까운 사람이나 가족에게/g, '\u0000').replace(/가족/g, H('가까운 사람'))
+         .replace(/\u0000/g, H('가까운 사람이나 가족에게')).replace(/\s{2,}/g, ' ').trim();
+    s = s.replace(/가까운 사람이나 가족에게/g, '\u0000').replace(/가족/g, H('가까운 사람'))
+         .replace(/\u0000/g, H('가까운 사람이나 가족에게')).replace(/\s{2,}/g, ' ').trim();
     return { t: t, s: s };
   }
 
   function renderWeek() {
     var w = CUR(), host = $('#v-week');
-    if (!w) { host.innerHTML = '<p class="small muted" style="padding:24px 0">주간 자료를 준비하고 있어요.</p>'; return; }
-    if (w.locked) { host.innerHTML = lockCardHTML(w, '이번 주 말씀 보기'); bindLockBack(host); return; }
+    if (!w) { host.innerHTML = H('<p class="small muted" style="padding:24px 0">주간 자료를 준비하고 있어요.</p>'); return; }
+    if (w.locked) { host.innerHTML = lockCardHTML(w, H('이번 주 말씀 보기')); bindLockBack(host); return; }
     var m = mis(w), n = misCount(w);
     var steps = (w.mission && w.mission.steps) || [];
     var solo = !!S.solo;
@@ -2522,80 +3333,82 @@ strong,b{font-weight:700}
       '<div class="mission-hero pastel">' +
       '<div class="mission-scene">' + SCENE + '</div>' +
       '<div class="eyebrow" style="margin-bottom:10px">' +
-      '<span class="chip-stage">주중 1가지 특별 성경공부</span>' +
-      '<span class="day">월~토 중 하루 · 토요일 저녁에 마감됩니다.</span></div>' +
-      '<h2>말씀 한 절 따라 읽기<br>&amp; 생활 미션</h2>' +
+      H('<span class="chip-stage">주중 1가지 특별 성경공부</span>') +
+      H('<span class="day">월~토 중 하루 · 토요일 저녁에 마감됩니다.</span></div>') +
+      H('<h2>말씀 한 절 따라 읽기<br>&amp; 생활 미션</h2>') +
       '<p>' + esc(w.passage) + ' — “' + esc(w.mission && w.mission.verseLine || '') + '”<br>' +
-      (solo ? '10분이면 충분해요. 혼자서도 말씀 앞에 서요.' : '가정에서 10분, 가족과 함께 말씀 앞에 서요.') +
-      ' 네 단계를 모두 마치면 <b style="color:#2F7A57">+15 달란트</b>를 받아요.</p>' +
+      (solo ? H('10분이면 충분해요. 혼자서도 말씀 앞에 서요.') : H('가정에서 10분, 가족과 함께 말씀 앞에 서요.')) +
+      H(' 네 단계를 모두 마치면 <b style="color:#2F7A57">+15 달란트</b>를 받아요.</p>') +
       '<div class="pastel-badges">' +
-      '<span class="pastel-badge">⏱ 10분</span>' +
-      '<span class="pastel-badge sky">' + (solo ? '🙋 혼자 참여' : '🏠 가족과 함께') + '</span>' +
-      '<span class="pastel-badge apricot">🪙 +15 달란트</span>' +
-      '<span class="pastel-badge lilac">🔑 ' + (solo ? '내 확인 코드 인증' : '부모님 인증') + '</span>' +
+      H('<span class="pastel-badge">⏱ 10분</span>') +
+      '<span class="pastel-badge sky">' + (solo ? H('🙋 혼자 참여') : H('🏠 가족과 함께')) + '</span>' +
+      H('<span class="pastel-badge apricot">🪙 +15 달란트</span>') +
+      '<span class="pastel-badge lilac">🔑 ' + (solo ? H('내 확인 코드 인증') : H('부모님 인증')) + '</span>' +
       '</div>' +
       '<div class="steps">' +
       steps.map(function (s, i) {
         var on = i < 3 ? !!m.steps[i] : (m.paid || !!(m.note || '').trim());
         var art = STEP_ART[i] || STEP_ART[0];
-        var txt = solo ? soloStepText(s, i) : { t: s.t, s: s.s };
+        var txt = (LANG === 'en' && w.enAll && w.enAll.mission && w.enAll.mission.soloSteps && w.enAll.mission.soloSteps[i])
+          ? w.enAll.mission.soloSteps[i]
+          : (solo ? soloStepText(s, i) : { t: s.t, s: s.s });
         return '<button class="step' + (on ? ' on' : '') + '" data-step="' + i + '">' +
           badge(art.c, art.ic, 38) +
-          '<span class="st"><b>' + (i + 1) + '단계 · ' + esc(txt.t) + '</b><span>' + esc(txt.s) + '</span></span>' +
+          '<span class="st"><b>' + (i + 1) + H('단계 · ') + esc(txt.t) + '</b><span>' + esc(txt.s) + '</span></span>' +
           '<span class="box" style="margin-left:auto">' + (on ? '✓' : '') + '</span></button>';
       }).join('') +
       '</div></div>' +
 
       '<div class="note-box">' +
       '<label for="noteArea" style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:.9rem">' +
-      badge('lilac', IC.pencil, 32) + '4단계 · 한 줄 감사·소감</label>' +
-      '<textarea id="noteArea" style="margin-top:8px" placeholder="오늘 읽은 말씀에서 마음에 남은 것 한 줄을 적어 보세요.">' + esc(m.note) + '</textarea>' +
+      badge('lilac', IC.pencil, 32) + H('4단계 · 한 줄 감사·소감</label>') +
+      H('<textarea id="noteArea" style="margin-top:8px" placeholder="오늘 읽은 말씀에서 마음에 남은 것 한 줄을 적어 보세요.">') + esc(m.note) + '</textarea>' +
       '<div class="mission-foot">' +
       '<div class="prog"><div class="bar gold"><i id="misBar" style="width:' + Math.round(n / 4 * 100) + '%"></i></div>' +
-      '<div class="mini-note" id="misTxt" style="margin-top:6px">' + n + ' / 4 단계 완료</div></div>' +
+      '<div class="mini-note" id="misTxt" style="margin-top:6px">' + n + H(' / 4 단계 완료</div></div>') +
       (m.paid
-        ? '<span class="pill-code">✓ ' + (solo ? '내 확인 코드 인증 완료' : '부모님 인증 완료') + ' · +15 달란트</span>'
-        : '<button class="btn btn-sm btn-ghost" id="btnToVerify">' + (solo ? '내 확인 코드로 인증하기 ↓' : '부모님 인증으로 이동 ↓') + '</button>') +
+        ? '<span class="pill-code">✓ ' + (solo ? H('내 확인 코드 인증 완료') : H('부모님 인증 완료')) + H(' · +15 달란트</span>')
+        : '<button class="btn btn-sm btn-ghost" id="btnToVerify">' + (solo ? H('내 확인 코드로 인증하기 ↓') : H('부모님 인증으로 이동 ↓')) + '</button>') +
       '</div></div>' +
 
       (!m.paid ? '<div class="admin-card" id="verifyCard" style="background:linear-gradient(160deg,#F4FAFF,#F3FBF4);border-color:#DDEDEA">' +
         '<div class="card-h" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
         badge('sky', IC.hands, 36) +
-        '<h2 style="font-family:var(--font-title);font-size:1.1rem;font-weight:400">' + (solo ? '내 확인 코드로 미션 완료' : '부모님 인증하고 미션 완료') + '</h2>' +
-        '<span class="right" style="margin-left:auto;color:var(--gold-deep);font-weight:800">+15 달란트</span></div>' +
+        '<h2 style="font-family:var(--font-title);font-size:1.1rem;font-weight:400">' + (solo ? H('내 확인 코드로 미션 완료') : H('부모님 인증하고 미션 완료')) + '</h2>' +
+        H('<span class="right" style="margin-left:auto;color:var(--gold-deep);font-weight:800">+15 달란트</span></div>') +
         '<p class="small-muted" style="margin-top:8px">' + (solo
-          ? '혼자 참여 중이시라면 <b>내 전화번호</b>와 <b>확인 코드 4자리</b>를 입력해 미션을 완료해 주세요. +15 달란트가 쌓여요.'
-          : '함께한 부모님이 <b>부모님 전화번호</b>와 <b>가족 확인 코드 4자리</b>를 넣으면 미션이 최종 완료되고 +15 달란트가 쌓여요.') + '</p>' +
+          ? H('혼자 참여 중이시라면 <b>내 전화번호</b>와 <b>확인 코드 4자리</b>를 입력해 미션을 완료해 주세요. +15 달란트가 쌓여요.')
+          : H('함께한 부모님이 <b>부모님 전화번호</b>와 <b>가족 확인 코드 4자리</b>를 넣으면 미션이 최종 완료되고 +15 달란트가 쌓여요.')) + '</p>' +
         '<div class="field-2">' +
-        '<div class="field"><label for="vPhone">' + (solo ? '본인 전화번호' : '부모님 전화번호') + '</label>' +
+        '<div class="field"><label for="vPhone">' + (solo ? H('본인 전화번호') : H('부모님 전화번호')) + '</label>' +
         '<input id="vPhone" type="tel" inputmode="numeric" placeholder="' + esc(S.state.family.phone_masked) + '"></div>' +
-        '<div class="field"><label for="vCode">' + (solo ? '내 확인 코드 4자리' : '가족 확인 코드 4자리') + '</label>' +
+        '<div class="field"><label for="vCode">' + (solo ? H('내 확인 코드 4자리') : H('가족 확인 코드 4자리')) + '</label>' +
         '<input id="vCode" type="tel" inputmode="numeric" maxlength="4" placeholder="0000"></div>' +
         '</div>' +
         '<div class="form-msg" id="verifyMsg"></div>' +
-        '<button class="btn btn-main" id="btnVerify" style="width:100%;margin-top:14px">' + (solo ? '내 확인 코드로 미션 완료' : '부모님 인증하고 미션 완료') + '</button>' +
+        '<button class="btn btn-main" id="btnVerify" style="width:100%;margin-top:14px">' + (solo ? H('내 확인 코드로 미션 완료') : H('부모님 인증하고 미션 완료')) + '</button>' +
         '</div>' : '') +
 
       '<div class="card card-pad" style="margin-top:16px">' +
       '<div class="card-h" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
       badge('rose', IC.house, 36) +
-      '<h2 style="font-family:var(--font-title);font-size:1.1rem;font-weight:400">' + (solo ? '말씀 앞에 선 나에게' : '함께하는 가족분들께') + '</h2>' +
+      '<h2 style="font-family:var(--font-title);font-size:1.1rem;font-weight:400">' + (solo ? H('말씀 앞에 선 나에게') : H('함께하는 가족분들께')) + '</h2>' +
       '<span class="right" style="margin-left:auto">' + esc(w.dateLabel) + '</span></div>' +
       '<div class="fam-icons" style="margin-top:12px">' +
-      '<span class="fi"><span class="ic" style="background:' + PASTEL.mint[0] + ';color:' + PASTEL.mint[1] + '">' + IC.book + '</span>' + (solo ? '혼자 읽기' : '같이 읽기') + '</span>' +
-      '<span class="fi"><span class="ic" style="background:' + PASTEL.sky[0] + ';color:' + PASTEL.sky[1] + '">' + IC.chat + '</span>' + (solo ? '한 단어 묵상' : '한 단어 나눔') + '</span>' +
-      '<span class="fi"><span class="ic" style="background:' + PASTEL.apricot[0] + ';color:' + PASTEL.apricot[1] + '">' + IC.heart + '</span>생활 약속</span>' +
-      '<span class="fi"><span class="ic" style="background:' + PASTEL.lilac[0] + ';color:' + PASTEL.lilac[1] + '">' + IC.pencil + '</span>한 줄 기록</span>' +
+      '<span class="fi"><span class="ic" style="background:' + PASTEL.mint[0] + ';color:' + PASTEL.mint[1] + '">' + IC.book + '</span>' + (solo ? H('혼자 읽기') : H('같이 읽기')) + '</span>' +
+      '<span class="fi"><span class="ic" style="background:' + PASTEL.sky[0] + ';color:' + PASTEL.sky[1] + '">' + IC.chat + '</span>' + (solo ? H('한 단어 묵상') : H('한 단어 나눔')) + '</span>' +
+      '<span class="fi"><span class="ic" style="background:' + PASTEL.apricot[0] + ';color:' + PASTEL.apricot[1] + '">' + IC.heart + H('</span>생활 약속</span>') +
+      '<span class="fi"><span class="ic" style="background:' + PASTEL.lilac[0] + ';color:' + PASTEL.lilac[1] + '">' + IC.pencil + H('</span>한 줄 기록</span>') +
       '</div>' +
       '<div class="checklist">' +
       (solo
-        ? '<div><span class="ck">·</span><span>이 미션은 숙제가 아니라 <b>혼자서 말씀 앞에 서는 시간</b>이에요. 요일을 정해 두면(예: 수요일 저녁) 거룩한 습관이 돼요.</span></div>' +
-          '<div><span class="ck">·</span><span>혼자 묵상할 때는 마음에 남은 한 구절을 천천히 되새겨 보세요. 가족이나 친구와 나누고 싶은 마음이 생기면 함께 나눠도 좋아요.</span></div>' +
-          '<div><span class="ck">·</span><span>생활 미션은 <b>이번 주 나의 작은 약속</b>이에요. 작게라도 실천하고 스스로를 격려해 주세요.</span></div>'
-        : '<div><span class="ck">·</span><span>이 미션은 <b>아이의 숙제가 아니라 가족이 함께 말씀 앞에 서는 시간</b>이에요. 요일을 정해 두면(예: 수요일 저녁) 온 가족의 거룩한 습관이 돼요.</span></div>' +
-          '<div><span class="ck">·</span><span>가족이 먼저 <b>신앙의 양육자이자 동반자</b>로 함께 앉아 주세요. 아이의 읽기를 다듬어 주기보다, 같은 말씀을 함께 읽고 가족의 생각을 먼저 들려주시면 아이도 책임감을 느끼며 참여하게 돼요.</span></div>' +
-          '<div><span class="ck">·</span><span>생활 미션은 <b>이번 주 우리 가족의 공동 약속</b>이에요. 가족이 먼저 작은 실천을 보여 주시고, 아이가 스스로 지켜 낸 것을 서로 격려해 주세요.</span></div>') +
-      '<div><span class="ck">·</span><span>달란트는 <b>「MY 달란트」 통장</b>에 쌓여요. 교회에서 상품으로 교환할 때 담임목사님이 그만큼 차감해 주세요.</span></div>' +
+        ? H('<div><span class="ck">·</span><span>이 미션은 숙제가 아니라 <b>혼자서 말씀 앞에 서는 시간</b>이에요. 요일을 정해 두면(예: 수요일 저녁) 거룩한 습관이 돼요.</span></div>') +
+          H('<div><span class="ck">·</span><span>혼자 묵상할 때는 마음에 남은 한 구절을 천천히 되새겨 보세요. 가족이나 친구와 나누고 싶은 마음이 생기면 함께 나눠도 좋아요.</span></div>') +
+          H('<div><span class="ck">·</span><span>생활 미션은 <b>이번 주 나의 작은 약속</b>이에요. 작게라도 실천하고 스스로를 격려해 주세요.</span></div>')
+        : H('<div><span class="ck">·</span><span>이 미션은 <b>아이의 숙제가 아니라 가족이 함께 말씀 앞에 서는 시간</b>이에요. 요일을 정해 두면(예: 수요일 저녁) 온 가족의 거룩한 습관이 돼요.</span></div>') +
+          H('<div><span class="ck">·</span><span>가족이 먼저 <b>신앙의 양육자이자 동반자</b>로 함께 앉아 주세요. 아이의 읽기를 다듬어 주기보다, 같은 말씀을 함께 읽고 가족의 생각을 먼저 들려주시면 아이도 책임감을 느끼며 참여하게 돼요.</span></div>') +
+          H('<div><span class="ck">·</span><span>생활 미션은 <b>이번 주 우리 가족의 공동 약속</b>이에요. 가족이 먼저 작은 실천을 보여 주시고, 아이가 스스로 지켜 낸 것을 서로 격려해 주세요.</span></div>')) +
+      H('<div><span class="ck">·</span><span>달란트는 <b>「MY 달란트」 통장</b>에 쌓여요. 교회에서 상품으로 교환할 때 담임목사님이 그만큼 차감해 주세요.</span></div>') +
       '</div></div>' +
       '</div>';
 
@@ -2605,18 +3418,18 @@ strong,b{font-weight:700}
         if (i === 3) {
           if (m.paid) return;
           toast(solo
-            ? '4단계는 내 확인 코드로 완성돼요. 아래에서 전화번호와 코드를 넣어 주세요.'
-            : '4단계는 부모님 인증으로 완성돼요. 아래에서 전화번호와 코드를 넣어 주세요.');
+            ? H('4단계는 내 확인 코드로 완성돼요. 아래에서 전화번호와 코드를 넣어 주세요.')
+            : H('4단계는 부모님 인증으로 완성돼요. 아래에서 전화번호와 코드를 넣어 주세요.'));
           var vc = $('#verifyCard');
           if (vc) vc.scrollIntoView({ behavior: 'smooth', block: 'center' });
           return;
         }
-        if (m.paid) { toast(solo ? '이미 확인 코드 인증까지 마친 미션이에요.' : '이미 부모님 인증까지 마친 미션이에요.'); return; }
+        if (m.paid) { toast(solo ? H('이미 확인 코드 인증까지 마친 미션이에요.') : H('이미 부모님 인증까지 마친 미션이에요.')); return; }
         var on = !m.steps[i];
         m.steps[i] = on;
         sfx.tap();
         api('/mission/step', { method: 'POST', body: { lesson: w.id, step: i, on: on } }).then(function (r) {
-          if (!r.ok) { m.steps[i] = !on; toast(r.json.message || '저장하지 못했어요.'); }
+          if (!r.ok) { m.steps[i] = !on; toast(r.json.message || H('저장하지 못했어요.')); }
           renderWeek();
         });
         renderWeek();
@@ -2631,7 +3444,7 @@ strong,b{font-weight:700}
         m.note = v;
         var k = misCount(w);
         $('#misBar').style.width = Math.round(k / 4 * 100) + '%';
-        $('#misTxt').textContent = k + ' / 4 단계 완료';
+        $('#misTxt').textContent = k + H(' / 4 단계 완료');
         clearTimeout(tmo);
         tmo = setTimeout(function () {
           api('/mission/note', { method: 'POST', body: { lesson: w.id, note: v } });
@@ -2654,21 +3467,21 @@ strong,b{font-weight:700}
         var phone = vp.value.replace(/[^0-9]/g, '');
         var code = $('#vCode').value.replace(/[^0-9]/g, '');
         vmsg.className = 'form-msg on err';
-        if (phone.length < 9) { vmsg.textContent = '부모님 전화번호를 적어 주세요.'; return; }
-        if (code.length !== 4) { vmsg.textContent = '가족 확인 코드 4자리를 적어 주세요.'; return; }
+        if (phone.length < 9) { vmsg.textContent = H('부모님 전화번호를 적어 주세요.'); return; }
+        if (code.length !== 4) { vmsg.textContent = H('가족 확인 코드 4자리를 적어 주세요.'); return; }
         vmsg.className = 'form-msg';
-        var btn = $('#btnVerify'); btn.disabled = true; btn.textContent = '확인하는 중…';
+        var btn = $('#btnVerify'); btn.disabled = true; btn.textContent = H('확인하는 중…');
         api('/mission/verify', { method: 'POST', body: { lesson: w.id, phone: phone, code: code } }).then(function (r) {
-          btn.disabled = false; btn.textContent = solo ? '내 확인 코드로 미션 완료' : '부모님 인증하고 미션 완료';
+          btn.disabled = false; btn.textContent = solo ? H('내 확인 코드로 미션 완료') : H('부모님 인증하고 미션 완료');
           if (!r.ok) {
             vmsg.className = 'form-msg on err';
-            vmsg.textContent = r.json.message || '인증하지 못했어요.';
+            vmsg.textContent = r.json.message || H('인증하지 못했어요.');
             return;
           }
           m.paid = true; m.steps[3] = true;
-          if (r.json.award) credit(r.json.award, '주중 말씀 미션 완료', '📖');
+          if (r.json.award) credit(r.json.award, H('주중 말씀 미션 완료'), '📖');
           sfx.win(); confetti(90);
-          toast('주중 미션 완료! +' + (r.json.award || 0) + ' 달란트');
+          toast(H('주중 미션 완료! +') + (r.json.award || 0) + H(' 달란트'));
           renderWeek(); renderPill();
         });
       });
@@ -2678,10 +3491,18 @@ strong,b{font-weight:700}
   /* ---------------------------------------------------------------- MY 달란트 */
 
   /* 금관·은관·동관 — 1~3위 왕관. 금색·은색·동색이 한눈에 구분되게 그립니다. */
+  /* 1 → 1st, 2 → 2nd … — 영어 화면의 순위 표기 */
+  function ord(n) {
+    n = parseInt(n, 10) || 0;
+    if (LANG !== 'en') return n + '위';
+    var s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  }
+
   var CROWN_METAL = {
-    1: { id: 'crGold', label: '금관', from: '#FFEFA8', mid: '#E7B12B', to: '#B0731A', line: '#8A5709', jewel: '#FFF8DC' },
-    2: { id: 'crSilver', label: '은관', from: '#FFFFFF', mid: '#D5DDE5', to: '#96A2AE', line: '#6C7885', jewel: '#FFFFFF' },
-    3: { id: 'crBronze', label: '동관', from: '#F7CBA3', mid: '#CE8748', to: '#8F521C', line: '#6B3C13', jewel: '#FFEAD6' }
+    1: { id: 'crGold', label: H('금관'), from: '#FFEFA8', mid: '#E7B12B', to: '#B0731A', line: '#8A5709', jewel: '#FFF8DC' },
+    2: { id: 'crSilver', label: H('은관'), from: '#FFFFFF', mid: '#D5DDE5', to: '#96A2AE', line: '#6C7885', jewel: '#FFFFFF' },
+    3: { id: 'crBronze', label: H('동관'), from: '#F7CBA3', mid: '#CE8748', to: '#8F521C', line: '#6B3C13', jewel: '#FFEAD6' }
   };
 
   function crownSVG(rank) {
@@ -2701,13 +3522,13 @@ strong,b{font-weight:700}
 
   function rankRowHTML(r) {
     var crown = r.rank <= 3;
-    var sub = crown ? (CROWN_METAL[r.rank].label + ' · ' + r.rank + '위') : '';
+    var sub = crown ? (T(CROWN_METAL[r.rank].label) + ' · ' + ord(r.rank)) : '';
     return '<div class="rank-row' + (r.me ? ' me' : '') + (crown ? ' top' : '') + '">' +
       '<span class="rk">' + (crown ? crownSVG(r.rank) : '<span class="n">' + r.rank + '</span>') + '</span>' +
-      '<span class="nm"><b>' + esc(r.name) + (r.me ? '<span class="tag">내 순위</span>' : '') + '</b>' +
+      '<span class="nm"><b>' + esc(r.name) + (r.me ? H('<span class="tag">내 순위</span>') : '') + '</b>' +
       (sub ? '<span class="rank-name">' + esc(sub) + '</span>' : '') +
       '</span>' +
-      '<span class="bal">' + num(r.balance) + '<small>달란트</small></span>' +
+      '<span class="bal">' + num(r.balance) + H('<small>달란트</small></span>') +
       '</div>';
   }
 
@@ -2717,13 +3538,13 @@ strong,b{font-weight:700}
     var top = (rk && rk.top) || [];
     var inTop = top.some(function (r) { return r.me; });
     var meOut = (rk && rk.my_rank && !inTop);
-    return '<div class="card-h"><h2>🏆 달란트 랭킹</h2><span class="right">1~10위 · 보유 달란트</span></div>' +
+    return H('<div class="card-h"><h2>🏆 달란트 랭킹</h2><span class="right">1~10위 · 보유 달란트</span></div>') +
       (top.length
         ? '<div class="rank-list">' + top.map(rankRowHTML).join('') + '</div>' +
-          (meOut ? '<div class="rank-me"><span>내 순위 <b>' + rk.my_rank + '위</b> · ' + esc(S.state.child.name) + '</span>' +
-            '<span class="bal">' + num(rk.my_balance) + ' 달란트</span></div>' : '')
-        : '<div class="rank-empty">아직 달란트를 모은 친구가 없어요.<br>첫 번째 금관의 주인공이 되어 보세요! 🌟</div>') +
-      '<p class="small muted" style="margin-top:12px;margin-bottom:0;line-height:1.7">지금 <b>가진 달란트</b>(적립 − 교환 차감)가 많은 순서예요. 퀴즈·퍼즐·짝꿍·주중 미션으로 모으면 올라가고, 상품으로 교환하면 내려가요.</p>';
+          (meOut ? H('<div class="rank-me"><span>내 순위 <b>') + ord(rk.my_rank) + '</b> · ' + esc(S.state.child.name) + '</span>' +
+            '<span class="bal">' + num(rk.my_balance) + H(' 달란트</span></div>') : '')
+        : H('<div class="rank-empty">아직 달란트를 모은 친구가 없어요.<br>첫 번째 금관의 주인공이 되어 보세요! 🌟</div>')) +
+      H('<p class="small muted" style="margin-top:12px;margin-bottom:0;line-height:1.7">지금 <b>가진 달란트</b>(적립 − 교환 차감)가 많은 순서예요. 퀴즈·퍼즐·짝꿍·주중 미션으로 모으면 올라가고, 상품으로 교환하면 내려가요.</p>');
   }
 
   function rankCardHTML(rk) {
@@ -2748,7 +3569,7 @@ strong,b{font-weight:700}
           S.state.talents.balance = b;
           renderPill();
           var big = $('#v-talent .tal-big .v');
-          if (S.tab === 'talent' && big) big.innerHTML = num(b) + '<small>달란트</small>';
+          if (S.tab === 'talent' && big) big.innerHTML = num(b) + H('<small>달란트</small>');
         }
         if (S.tab === 'talent') paintRanking(r.json.data);
       }
@@ -2772,12 +3593,12 @@ strong,b{font-weight:700}
     var t = Date.parse(isoStr);
     if (isNaN(t)) return '';
     var d = Date.now() - t;
-    if (d < 60000) return '방금';
-    if (d < 3600000) return Math.floor(d / 60000) + '분 전';
-    if (d < 86400000) return Math.floor(d / 3600000) + '시간 전';
-    if (d < 86400000 * 7) return Math.floor(d / 86400000) + '일 전';
+    if (d < 60000) return H('방금');
+    if (d < 3600000) return Math.floor(d / 60000) + H('분 전');
+    if (d < 86400000) return Math.floor(d / 3600000) + H('시간 전');
+    if (d < 86400000 * 7) return Math.floor(d / 86400000) + H('일 전');
     var dt = new Date(t);
-    return (dt.getMonth() + 1) + '월 ' + dt.getDate() + '일';
+    return (dt.getMonth() + 1) + H('월 ') + dt.getDate() + H('일');
   }
 
   function renderTalent() {
@@ -2788,49 +3609,49 @@ strong,b{font-weight:700}
 
     host.innerHTML = '<div class="game-shell">' +
       '<div class="tal-top">' +
-      '<div class="tal-big"><div class="k">🪙 MY 달란트</div>' +
-      '<div class="v">' + num(balance()) + '<small>달란트</small></div>' +
-      '<div class="wk">이번 주 +' + num(S.state.talents.week_total) + '</div>' +
-      '<p style="margin-top:16px;font-size:.78rem;line-height:1.7;color:rgba(246,241,228,.74)">주일 3코스와 주중 미션으로 쌓여요.<br>교회에서 상품으로 교환할 때 담임목사님이 차감해 주세요.</p></div>' +
-      '<div class="stamp-card"><div class="card-h" style="margin-bottom:8px"><h2 style="font-size:.98rem">완주 스탬프</h2>' +
+      H('<div class="tal-big"><div class="k">🪙 MY 달란트</div>') +
+      '<div class="v">' + num(balance()) + H('<small>달란트</small></div>') +
+      H('<div class="wk">이번 주 +') + num(S.state.talents.week_total) + '</div>' +
+      H('<p style="margin-top:16px;font-size:.78rem;line-height:1.7;color:rgba(246,241,228,.74)">주일 3코스와 주중 미션으로 쌓여요.<br>교회에서 상품으로 교환할 때 담임목사님이 차감해 주세요.</p></div>') +
+      H('<div class="stamp-card"><div class="card-h" style="margin-bottom:8px"><h2 style="font-size:.98rem">완주 스탬프</h2>') +
       '<span class="right">' + stn + ' / 12</span></div>' +
       '<div class="stamp-grid">' +
       Array.apply(null, Array(12)).map(function (_, i) {
         var on = i < filled;
         return '<div class="stamp' + (on ? ' on' : '') + '">' + (on ? '✓' : (i + 1)) + '</div>';
       }).join('') +
-      '</div><p class="small muted" style="margin-top:12px;margin-bottom:0">주일 3코스를 모두 마치면 스탬프 1개. <b>네 개</b>를 모으면 개근 보너스 +20 달란트예요.</p></div>' +
+      H('</div><p class="small muted" style="margin-top:12px;margin-bottom:0">주일 3코스를 모두 마치면 스탬프 1개. <b>네 개</b>를 모으면 개근 보너스 +20 달란트예요.</p></div>') +
       '</div>' +
 
       '<div class="card card-pad" style="margin-top:16px">' +
-      '<div class="card-h"><h2>달란트 적립·사용 내역</h2><span class="right">최근 40건</span></div>' +
+      H('<div class="card-h"><h2>달란트 적립·사용 내역</h2><span class="right">최근 40건</span></div>') +
       '<div class="log">' +
       (log.length ? log.map(function (r) {
         var neg = r.amount < 0;
         return '<div class="log-row"><span class="ic">' + (r.ic || '🪙') + '</span>' +
-          '<span class="lbl"><b>' + esc(r.label) + (neg ? ' <span style="color:#A34B60">(-' + num(Math.abs(r.amount)) + ' 달란트)</span>' : '') + '</b>' +
+          '<span class="lbl"><b>' + esc(T(r.label)) + (neg ? ' <span style="color:#A34B60">(-' + num(Math.abs(r.amount)) + H(' 달란트)</span>') : '') + '</b>' +
           '<span>' + timeAgo(r.at) + '</span></span>' +
           '<span class="amt" style="' + (neg ? 'color:#A34B60' : '') + '">' + (neg ? '-' : '+') + num(Math.abs(r.amount)) + '</span></div>';
-      }).join('') : '<p class="small muted" style="padding:12px 0;margin:0">아직 적립 내역이 없어요. 주일 성경탐험이나 주중 미션을 시작해 보세요.</p>') +
+      }).join('') : H('<p class="small muted" style="padding:12px 0;margin:0">아직 적립 내역이 없어요. 주일 성경탐험이나 주중 미션을 시작해 보세요.</p>')) +
       '</div></div>' +
 
       '<div class="card card-pad" style="margin-top:16px">' +
-      '<div class="card-h"><h2>달란트 적립 기준</h2><span class="sub">주일학교</span></div>' +
+      H('<div class="card-h"><h2>달란트 적립 기준</h2><span class="sub">주일학교</span></div>') +
       '<div class="rules">' +
       (S.state.rules || []).map(function (r) {
-        return '<div class="rule-row"><span style="width:1.4em;flex:none">' + r.ic + '</span><span class="rn">' + esc(r.k) + '</span><b>' +
-          (typeof r.v === 'number' ? '+' + r.v : esc(String(r.v))) + '</b></div>';
+        return '<div class="rule-row"><span style="width:1.4em;flex:none">' + r.ic + '</span><span class="rn">' + esc(T(r.k)) + '</span><b>' +
+          (typeof r.v === 'number' ? '+' + r.v : esc(T(String(r.v)))) + '</b></div>';
       }).join('') +
-      '</div><p class="small muted" style="margin-top:14px;line-height:1.75;margin-bottom:0">모은 달란트는 교회에서 상품으로 교환하세요. 문의: 성현벧엘교회 카카오채널</p></div>' +
+      H('</div><p class="small muted" style="margin-top:14px;line-height:1.75;margin-bottom:0">모은 달란트는 교회에서 상품으로 교환하세요. 문의: 성현벧엘교회 카카오채널</p></div>') +
 
       (w ? '<div class="card card-pad" style="margin-top:16px">' +
-        '<div class="card-h"><h2>이번 주 내 기록</h2><span class="right">' + esc((w.iso || '').slice(5).replace('-', '/')) + ' 주일</span></div>' +
+        H('<div class="card-h"><h2>이번 주 내 기록</h2><span class="right">') + esc((w.iso || '').slice(5).replace('-', '/')) + H(' 주일</span></div>') +
         '<div class="rules">' +
-        '<div class="rule-row"><span style="width:1.4em">🎯</span><span class="rn">말씀 퀴즈</span><b>' + (doneOf(w).quiz ? '완료' : '—') + '</b></div>' +
-        '<div class="rule-row"><span style="width:1.4em">🧩</span><span class="rn">말씀 순서 퍼즐</span><b>' + (doneOf(w).puzzle ? '완료' : '—') + '</b></div>' +
-        '<div class="rule-row"><span style="width:1.4em">🤝</span><span class="rn">짝꿍 미션</span><b>' + (doneOf(w).buddy ? '완료' : '—') + '</b></div>' +
-        '<div class="rule-row"><span style="width:1.4em">📖</span><span class="rn">주중 말씀 미션</span><b>' + (mis(w).paid ? '완료' : misCount(w) + '/4') + '</b></div>' +
-        '<div class="rule-row"><span style="width:1.4em">🗓️</span><span class="rn">완주 스탬프</span><b>' + ((S.state.stamps.lessons || []).indexOf(w.id) >= 0 ? '받음' : '—') + '</b></div>' +
+        H('<div class="rule-row"><span style="width:1.4em">🎯</span><span class="rn">말씀 퀴즈</span><b>') + (doneOf(w).quiz ? H('완료') : '—') + '</b></div>' +
+        H('<div class="rule-row"><span style="width:1.4em">🧩</span><span class="rn">말씀 순서 퍼즐</span><b>') + (doneOf(w).puzzle ? H('완료') : '—') + '</b></div>' +
+        H('<div class="rule-row"><span style="width:1.4em">🤝</span><span class="rn">짝꿍 미션</span><b>') + (doneOf(w).buddy ? H('완료') : '—') + '</b></div>' +
+        H('<div class="rule-row"><span style="width:1.4em">📖</span><span class="rn">주중 말씀 미션</span><b>') + (mis(w).paid ? H('완료') : misCount(w) + '/4') + '</b></div>' +
+        H('<div class="rule-row"><span style="width:1.4em">🗓️</span><span class="rn">완주 스탬프</span><b>') + ((S.state.stamps.lessons || []).indexOf(w.id) >= 0 ? H('받음') : '—') + '</b></div>' +
         '</div></div>' : '') +
       rankCardHTML(S.state.ranking) +
       '</div>';
@@ -2840,52 +3661,52 @@ strong,b{font-weight:700}
 
   /* 3개년 구원의 서정 9단계 — 목사님이 주신 정식 명칭 그대로. */
   var PLAN = [
-    { n: 1, key: '소명(부르심, 召命, Calling)', p: '2026년 1~4월', m: '초청 · 회복 · 거룩 · 생명' },
-    { n: 2, key: '중생(거듭남, 重生, Regeneration)', p: '2026년 5~8월', m: '새 창조 · 성령 · 변화 · 자유' },
-    { n: 3, key: '회심(돌이킴, 回心, Conversion)', p: '2026년 9~12월', m: '회개 · 돌이킴 · 항복 · 고백' },
-    { n: 4, key: '신앙(믿음, 信仰, Faith)', p: '2027년 1~4월', m: '진리 · 영접 · 신뢰 · 확신' },
-    { n: 5, key: '칭의(의롭다하심, 稱義, Justification)', p: '2027년 5~8월', m: '은혜 · 전가 · 선언 · 화평' },
-    { n: 6, key: '수양(양자됨, 養子, Adoption)', p: '2027년 9~12월', m: '자녀 · 상속 · 친밀함 · 상속자' },
-    { n: 7, key: '성화(거룩하게하심, 聖化, Sanctification)', p: '2028년 1~4월', m: '구별 · 영적 전투 · 성장 · 열매' },
-    { n: 8, key: '성도의 견인(聖徒의 堅忍, Perseverance of Saints)', p: '2028년 5~8월', m: '붙드심 · 연단 · 인내 · 승리' },
-    { n: 9, key: '영화(榮華化, Glorification)', p: '2028년 9~12월', m: '부활 · 온전함 · 영광 · 완성' }
+    { n: 1, key: H('소명(부르심, 召命, Calling)'), p: H('2026년 1~4월'), m: H('초청 · 회복 · 거룩 · 생명') },
+    { n: 2, key: H('중생(거듭남, 重生, Regeneration)'), p: H('2026년 5~8월'), m: H('새 창조 · 성령 · 변화 · 자유') },
+    { n: 3, key: H('회심(돌이킴, 回心, Conversion)'), p: H('2026년 9~12월'), m: H('회개 · 돌이킴 · 항복 · 고백') },
+    { n: 4, key: H('신앙(믿음, 信仰, Faith)'), p: H('2027년 1~4월'), m: H('진리 · 영접 · 신뢰 · 확신') },
+    { n: 5, key: H('칭의(의롭다하심, 稱義, Justification)'), p: H('2027년 5~8월'), m: H('은혜 · 전가 · 선언 · 화평') },
+    { n: 6, key: H('수양(양자됨, 養子, Adoption)'), p: H('2027년 9~12월'), m: H('자녀 · 상속 · 친밀함 · 상속자') },
+    { n: 7, key: H('성화(거룩하게하심, 聖化, Sanctification)'), p: H('2028년 1~4월'), m: H('구별 · 영적 전투 · 성장 · 열매') },
+    { n: 8, key: H('성도의 견인(聖徒의 堅忍, Perseverance of Saints)'), p: H('2028년 5~8월'), m: H('붙드심 · 연단 · 인내 · 승리') },
+    { n: 9, key: H('영화(榮華化, Glorification)'), p: H('2028년 9~12월'), m: H('부활 · 온전함 · 영광 · 완성') }
   ];
 
   function renderGuide() {
     var w = CUR(), host = $('#v-guide');
     host.innerHTML = '<div class="game-shell">' +
-      '<div class="eyebrow" style="margin-bottom:8px"><span class="chip-stage">🧭 진행 가이드</span><span>담임목사님 · 교사용</span></div>' +
-      '<h1 style="font-size:1.44rem;letter-spacing:.01em;line-height:1.35">주일 오후 20분, 이렇게 진행해요</h1>' +
-      '<p class="small muted" style="margin-top:6px">주일 오후 모임(오후 1시 10분) 뒤, 한 자리에 모여 20분이면 끝나요. 분반 교사 없이도 진행할 수 있게 짰어요. 대신에,<br>' +
-      '다음세대 주일 오후 성경공부가 진행될 때, 한 자리에 모여 주일말씀활동을 진행해요.<br>' +
-      '주일 오후 성경공부 모임이 없을 때에는 집에서 부모님과 함께 진행해요.<br>' +
-      '교회에서 해도, 집에서 해도 달란트를 모을 수 있습니다.👍</p>' +
+      H('<div class="eyebrow" style="margin-bottom:8px"><span class="chip-stage">🧭 진행 가이드</span><span>담임목사님 · 교사용</span></div>') +
+      H('<h1 style="font-size:1.44rem;letter-spacing:.01em;line-height:1.35">주일 오후 20분, 이렇게 진행해요</h1>') +
+      H('<p class="small muted" style="margin-top:6px">주일 오후 모임(오후 1시 10분) 뒤, 한 자리에 모여 20분이면 끝나요. 분반 교사 없이도 진행할 수 있게 짰어요. 대신에,<br>') +
+      H('다음세대 주일 오후 성경공부가 진행될 때, 한 자리에 모여 주일말씀활동을 진행해요.<br>') +
+      H('주일 오후 성경공부 모임이 없을 때에는 집에서 부모님과 함께 진행해요.<br>') +
+      H('교회에서 해도, 집에서 해도 달란트를 모을 수 있습니다.👍</p>') +
 
       '<div class="card card-pad" style="margin-top:16px">' +
-      '<div class="card-h"><h2>한 주일의 흐름</h2><span class="right">총 20분</span></div>' +
+      H('<div class="card-h"><h2>한 주일의 흐름</h2><span class="right">총 20분</span></div>') +
       '<div class="flow">' +
-      '<div class="flow-row"><div class="flow-time">0~5분</div><div class="flow-body"><b>함께 읽기 (전 세대 한 자리)</b><p>화면에 본문을 띄우고 다 같이 소리 내어 읽어요. 새싹은 <b>본문 읽어 주기</b>를 들으며 따라 읽어요. 오늘의 한 문장을 정해 모두 함께 외쳐 봐요.</p></div></div>' +
-      '<div class="flow-row"><div class="flow-time">5~13분</div><div class="flow-body"><b>트랙별 코스 (같은 본문, 다른 난이도)</b><p>각자 자기 트랙으로 <b>말씀 퀴즈</b>와 <b>말씀 순서 퍼즐</b>을 풀어요. 기기가 모자라면 한 기기를 둘이 함께 봐도 괜찮아요.</p></div></div>' +
-      '<div class="flow-row"><div class="flow-time">13~20분</div><div class="flow-body"><b>짝꿍 미션 (형제자매 + 동생 + 친구 + 부모 등)</b><p>1. 자신을 기준으로 다른 사람과 1:1로 짝을 이뤄요.<br>' +
-      '2. 가위바위보를 통해서 순서를 정해요.<br>' +
-      '3. 이긴 사람은 답을 입력하고, 진 사람은 옆에서 힌트를 줘요.<br>' +
-      '4. 모두 함께 힘을 합쳐 미션을 클리어하면, 달란트가 같이 쌓여요.</p></div></div>' +
-      '<div class="flow-row"><div class="flow-time">마침</div><div class="flow-body"><b>달란트 확인 &amp; 주중 미션 안내</b><p>「MY 달란트」 화면을 함께 보고, 이번 주 <b>주중 말씀 미션</b> 카드를 가정에 안내해요. 미션은 토요일 밤까지 마치면 돼요. 주일 아침에 새로운 미션 카드가 오픈 됩니다.</p></div></div>' +
+      H('<div class="flow-row"><div class="flow-time">0~5분</div><div class="flow-body"><b>함께 읽기 (전 세대 한 자리)</b><p>화면에 본문을 띄우고 다 같이 소리 내어 읽어요. 새싹은 <b>본문 읽어 주기</b>를 들으며 따라 읽어요. 오늘의 한 문장을 정해 모두 함께 외쳐 봐요.</p></div></div>') +
+      H('<div class="flow-row"><div class="flow-time">5~13분</div><div class="flow-body"><b>트랙별 코스 (같은 본문, 다른 난이도)</b><p>각자 자기 트랙으로 <b>말씀 퀴즈</b>와 <b>말씀 순서 퍼즐</b>을 풀어요. 기기가 모자라면 한 기기를 둘이 함께 봐도 괜찮아요.</p></div></div>') +
+      H('<div class="flow-row"><div class="flow-time">13~20분</div><div class="flow-body"><b>짝꿍 미션 (형제자매 + 동생 + 친구 + 부모 등)</b><p>1. 자신을 기준으로 다른 사람과 1:1로 짝을 이뤄요.<br>') +
+      H('2. 가위바위보를 통해서 순서를 정해요.<br>') +
+      H('3. 이긴 사람은 답을 입력하고, 진 사람은 옆에서 힌트를 줘요.<br>') +
+      H('4. 모두 함께 힘을 합쳐 미션을 클리어하면, 달란트가 같이 쌓여요.</p></div></div>') +
+      H('<div class="flow-row"><div class="flow-time">마침</div><div class="flow-body"><b>달란트 확인 &amp; 주중 미션 안내</b><p>「MY 달란트」 화면을 함께 보고, 이번 주 <b>주중 말씀 미션</b> 카드를 가정에 안내해요. 미션은 토요일 밤까지 마치면 돼요. 주일 아침에 새로운 미션 카드가 오픈 됩니다.</p></div></div>') +
       '</div></div>' +
 
       '<div class="card card-pad" style="margin-top:16px">' +
-      '<div class="card-h"><h2>트랙 설계</h2><span class="sub">같은 본문 · 다른 난이도</span></div>' +
+      H('<div class="card-h"><h2>트랙 설계</h2><span class="sub">같은 본문 · 다른 난이도</span></div>') +
       '<div class="rules">' +
       [1, 2, 3].map(function (i) {
         var t = TRACK[i];
         return '<div class="rule-row"><span style="width:1.5em;flex:none">' + t.em + '</span>' +
           '<span class="rn"><b style="color:var(--ink)">' + esc(t.level) + '</b> (' + esc(t.age) + ')<br>' +
-          '<span class="small muted">' + esc(t.desc) + '</span></span><b>' + t.opts + '지선다</b></div>';
+          '<span class="small muted">' + esc(t.desc) + '</span></span><b>' + t.opts + H('지선다</b></div>');
       }).join('') +
-      '</div><p class="small muted" style="margin-top:12px;line-height:1.75;margin-bottom:0">세 트랙이 <b>같은 본문·같은 주제</b>를 다뤄요. 그래서 마지막에 한 자리로 모였을 때 같은 이야기를 나눌 수 있어요.<br>말씀 퀴즈는 새싹 3문제·줄기 5문제·열매 5문제, 말씀 순서 퍼즐은 새싹 1문제·줄기 2문제·열매 2문제예요. 2번째 퍼즐은 본문 핵심 구절 → 연관 성구 → 잠언 → 시편 순서로 골라요.</p></div>' +
+      H('</div><p class="small muted" style="margin-top:12px;line-height:1.75;margin-bottom:0">세 트랙이 <b>같은 본문·같은 주제</b>를 다뤄요. 그래서 마지막에 한 자리로 모였을 때 같은 이야기를 나눌 수 있어요.<br>말씀 퀴즈는 새싹 3문제·줄기 5문제·열매 5문제, 말씀 순서 퍼즐은 새싹 1문제·줄기 2문제·열매 2문제예요. 2번째 퍼즐은 본문 핵심 구절 → 연관 성구 → 잠언 → 시편 순서로 골라요.</p></div>') +
 
       '<div class="card card-pad" style="margin-top:16px">' +
-      '<div class="card-h"><h2>3개년 구원의 서정 9단계</h2><span class="right">2026~2028</span></div>' +
+      H('<div class="card-h"><h2>3개년 구원의 서정 9단계</h2><span class="right">2026~2028</span></div>') +
       '<div class="rules">' +
       PLAN.map(function (p) {
         var cur = w && p.n === w.stage.n;
@@ -2910,7 +3731,7 @@ strong,b{font-weight:700}
   function closeAdminLogin() { $('#adminLogin').classList.remove('on'); }
 
   function adminMsg(text, kind) {
-    var m = $('#adminMsg'); m.className = 'form-msg on ' + (kind || 'err'); m.textContent = text;
+    var m = $('#adminMsg'); m.className = 'form-msg on ' + (kind || 'err'); m.textContent = T(text);
   }
 
   function bindAdminLogin() {
@@ -2919,14 +3740,14 @@ strong,b{font-weight:700}
     $('#adminForm').addEventListener('submit', function (e) {
       e.preventDefault();
       var u = $('#aUser').value.trim(), p = $('#aPw').value;
-      if (!u || !p) { adminMsg('아이디와 비밀번호를 적어 주세요.'); return; }
+      if (!u || !p) { adminMsg(H('아이디와 비밀번호를 적어 주세요.')); return; }
       adminApi('/admin/login', { method: 'POST', body: { username: u, password: p } }).then(function (r) {
-        if (!r.ok) { adminMsg(r.json.message || '로그인하지 못했어요.'); return; }
+        if (!r.ok) { adminMsg(r.json.message || H('로그인하지 못했어요.')); return; }
         S.admin = r.json.token; S.adminName = r.json.name;
         st(LS.admin, S.admin);
         $('#aPw').value = '';
         closeAdminLogin();
-        toast(r.json.name + ' 담임목사님, 관리자로 들어왔어요.');
+        toast(r.json.name + H(' 담임목사님, 관리자로 들어왔어요.'));
         $('#tabAdmin').classList.remove('hidden');
         renderChrome();
         if (S.state) go('admin'); else enterAdminOnly();
@@ -2958,7 +3779,7 @@ strong,b{font-weight:700}
             st(LS.admin, S.admin);
             $('#tabAdmin').classList.remove('hidden');
             renderChrome();
-            toast(j.name + ' 담임목사님으로 인식했어요. 「관리자」에서 참여 현황을 볼 수 있어요.');
+            toast(j.name + H(' 담임목사님으로 인식했어요. 「관리자」에서 참여 현황을 볼 수 있어요.'));
           } else { next(idx + 1); }
         })
         .catch(function () { next(idx + 1); });
@@ -2968,26 +3789,26 @@ strong,b{font-weight:700}
   function renderAdmin() {
     var host = $('#v-admin');
     if (!S.admin) {
-      host.innerHTML = '<div class="admin-card"><h2>관리자 로그인</h2><p class="small-muted" style="margin-top:8px">담임목사 계정으로 들어오면 가정별 달란트·완주 현황을 보고, 달란트를 차감할 수 있어요.</p>' +
-        '<button class="btn btn-main" id="admLoginBtn" style="margin-top:14px">관리자 로그인</button></div>';
+      host.innerHTML = H('<div class="admin-card"><h2>관리자 로그인</h2><p class="small-muted" style="margin-top:8px">담임목사 계정으로 들어오면 가정별 달란트·완주 현황을 보고, 달란트를 차감할 수 있어요.</p>') +
+        H('<button class="btn btn-main" id="admLoginBtn" style="margin-top:14px">관리자 로그인</button></div>');
       $('#admLoginBtn').addEventListener('click', openAdminLogin);
       return;
     }
-    host.innerHTML = (S.state ? '' : '<button class="admin-back" id="admToStart">← 가정 시작 화면으로</button>') +
-      '<div class="admin-card"><div class="row"><h2 style="font-size:1.2rem">주일학교 참여 현황</h2>' +
-      '<span class="sp"></span><span class="pill-code">🔑 ' + esc(S.adminName) + ' 담임목사</span></div>' +
-      '<p class="small-muted" style="margin-top:6px">불러오는 중…</p></div>';
+    host.innerHTML = (S.state ? '' : H('<button class="admin-back" id="admToStart">← 가정 시작 화면으로</button>')) +
+      H('<div class="admin-card"><div class="row"><h2 style="font-size:1.2rem">주일학교 참여 현황</h2>') +
+      '<span class="sp"></span><span class="pill-code">🔑 ' + esc(S.adminName) + H(' 담임목사</span></div>') +
+      H('<p class="small-muted" style="margin-top:6px">불러오는 중…</p></div>');
     adminApi('/admin/overview').then(function (r) {
       if (!r.ok) {
         if (r.status === 401) {
           S.admin = ''; del(LS.admin); $('#tabAdmin').classList.add('hidden'); renderChrome();
           if (!S.state) { $('#app').hidden = true; showStart('start'); }
-          host.innerHTML = '<div class="admin-card"><p class="small-muted">관리자 세션이 끝났어요. 다시 로그인해 주세요.</p>' +
-            '<button class="btn btn-main" id="admLoginBtn" style="margin-top:12px">관리자 로그인</button></div>';
+          host.innerHTML = H('<div class="admin-card"><p class="small-muted">관리자 세션이 끝났어요. 다시 로그인해 주세요.</p>') +
+            H('<button class="btn btn-main" id="admLoginBtn" style="margin-top:12px">관리자 로그인</button></div>');
           $('#admLoginBtn').addEventListener('click', openAdminLogin);
           return;
         }
-        host.innerHTML = '<div class="admin-card"><p class="small-muted">' + esc(r.json.message || '현황을 불러오지 못했어요.') + '</p></div>';
+        host.innerHTML = '<div class="admin-card"><p class="small-muted">' + esc(r.json.message || H('현황을 불러오지 못했어요.')) + '</p></div>';
         return;
       }
       S.adminData = r.json.data;
@@ -3002,18 +3823,18 @@ strong,b{font-weight:700}
 
     var rows = d.families.map(function (f) {
       var head = '<tr class="fam-head"><td colspan="6">' +
-        '<span style="font-size:.86rem">' + esc(f.phone_masked) + ' 가정</span> ' +
-        (f.church_linked ? '<span class="tag-mini">교인 가정 연결</span>' : '<span class="tag-mini warn">앱 미가입 번호</span>') +
+        '<span style="font-size:.86rem">' + esc(f.phone_masked) + H(' 가정</span> ') +
+        (f.church_linked ? H('<span class="tag-mini">교인 가정 연결</span>') : H('<span class="tag-mini warn">앱 미가입 번호</span>')) +
         '</td></tr>';
       var kids = f.children.map(function (k) {
         return '<tr><td><b>' + esc(k.name) + '</b></td>' +
-          '<td><span class="tag-mini">' + esc((d.tracks[String(k.track)] || {}).name || '') + '</span></td>' +
+          '<td><span class="tag-mini">' + esc(T((d.tracks[String(k.track)] || {}).name || '')) + '</span></td>' +
           '<td class="n">' + num(k.balance) + '</td>' +
           '<td class="n">' + k.courses_done + '</td>' +
           '<td class="n">' + k.stamps + '</td>' +
-          '<td style="text-align:right;white-space:nowrap"><button class="btn btn-sm" data-redeem="' + k.id + '" data-name="' + esc(k.name) + '" data-bal="' + k.balance + '" style="padding:6px 10px;font-size:.78rem">달란트 차감</button>' +
-          '<button class="btn btn-sm" data-reset="' + k.id + '" data-name="' + esc(k.name) + '" style="padding:6px 8px;font-size:.74rem;margin-left:4px">초기화</button>' +
-          '<button class="btn btn-sm" data-del="' + k.id + '" data-name="' + esc(k.name) + '" style="padding:6px 8px;font-size:.74rem;margin-left:4px;color:#A34B60">삭제</button></td></tr>';
+          '<td style="text-align:right;white-space:nowrap"><button class="btn btn-sm" data-redeem="' + k.id + '" data-name="' + esc(k.name) + '" data-bal="' + k.balance + H('" style="padding:6px 10px;font-size:.78rem">달란트 차감</button>') +
+          '<button class="btn btn-sm" data-reset="' + k.id + '" data-name="' + esc(k.name) + H('" style="padding:6px 8px;font-size:.74rem;margin-left:4px">초기화</button>') +
+          '<button class="btn btn-sm" data-del="' + k.id + '" data-name="' + esc(k.name) + H('" style="padding:6px 8px;font-size:.74rem;margin-left:4px;color:#A34B60">삭제</button></td></tr>');
       }).join('');
       return head + kids;
     }).join('');
@@ -3021,10 +3842,10 @@ strong,b{font-weight:700}
     var recent = (d.recent || []).map(function (r) {
       return '<div class="log-row" style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line-soft)">' +
         '<span>' + (r.amount < 0 ? '🎁' : '🪙') + '</span>' +
-        '<span style="flex:1;min-width:0"><b style="font-size:.84rem">' + esc(r.child_name) + '</b> · ' + esc(r.label) +
+        '<span style="flex:1;min-width:0"><b style="font-size:.84rem">' + esc(r.child_name) + '</b> · ' + esc(T(r.label)) +
         '<span class="small-muted" style="display:block;font-size:.72rem">' + timeAgo(r.at) + '</span></span>' +
         '<b style="font-size:.86rem;color:' + (r.amount < 0 ? '#A34B60' : 'var(--olive-deep)') + '">' + (r.amount < 0 ? '-' : '+') + num(Math.abs(r.amount)) + '</b>' +
-        (r.amount < 0 ? '<button class="btn btn-sm" data-undo="' + r.id + '" style="padding:4px 8px;font-size:.72rem">되돌리기</button>' : '') +
+        (r.amount < 0 ? '<button class="btn btn-sm" data-undo="' + r.id + H('" style="padding:4px 8px;font-size:.72rem">되돌리기</button>') : '') +
         '</div>';
     }).join('');
 
@@ -3032,31 +3853,31 @@ strong,b{font-weight:700}
       return '<div class="log-row" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line-soft)">' +
         '<span style="flex:1;min-width:0"><b style="font-size:.84rem">' + esc(l.title) + '</b>' +
         '<span class="small-muted" style="display:block;font-size:.74rem">' + esc(l.iso) + ' · ' + esc(l.passage) + '</span></span>' +
-        '<span class="tag-mini' + (l.active ? '' : ' warn') + '">' + (l.active ? '공개' : '숨김') + '</span>' +
-        '<button class="btn btn-sm" data-toggle="' + l.id + '" style="padding:4px 8px;font-size:.72rem">' + (l.active ? '숨기기' : '공개') + '</button>' +
+        '<span class="tag-mini' + (l.active ? '' : ' warn') + '">' + (l.active ? H('공개') : H('숨김')) + '</span>' +
+        '<button class="btn btn-sm" data-toggle="' + l.id + '" style="padding:4px 8px;font-size:.72rem">' + (l.active ? H('숨기기') : H('공개')) + '</button>' +
         '</div>';
     }).join('');
 
     host.innerHTML =
-      (S.state ? '' : '<button class="admin-back" id="admToStart">← 가정 시작 화면으로</button>') +
-      '<div class="admin-card"><div class="row"><h2 style="font-size:1.22rem">주일학교 참여 현황</h2>' +
-      '<span class="sp"></span><span class="pill-code">🔑 ' + esc(S.adminName) + ' 담임목사</span>' +
-      '<button class="btn btn-sm" id="admOut" style="padding:6px 10px;font-size:.76rem">나가기</button></div>' +
+      (S.state ? '' : H('<button class="admin-back" id="admToStart">← 가정 시작 화면으로</button>')) +
+      H('<div class="admin-card"><div class="row"><h2 style="font-size:1.22rem">주일학교 참여 현황</h2>') +
+      '<span class="sp"></span><span class="pill-code">🔑 ' + esc(S.adminName) + H(' 담임목사</span>') +
+      H('<button class="btn btn-sm" id="admOut" style="padding:6px 10px;font-size:.76rem">나가기</button></div>') +
       '<div class="adm-num four" style="margin-top:12px">' +
-      '<div><b>' + d.family_count + '</b><span>가정</span></div>' +
-      '<div><b>' + d.child_count + '</b><span>아이</span></div>' +
-      '<div><b>' + num(totalTal) + '</b><span>모인 달란트</span></div>' +
-      '<div><b>' + num((d.visitors && d.visitors.today) || 0) + '</b><span>오늘 방문자</span></div>' +
+      '<div><b>' + d.family_count + H('</b><span>가정</span></div>') +
+      '<div><b>' + d.child_count + H('</b><span>아이</span></div>') +
+      '<div><b>' + num(totalTal) + H('</b><span>모인 달란트</span></div>') +
+      '<div><b>' + num((d.visitors && d.visitors.today) || 0) + H('</b><span>오늘 방문자</span></div>') +
       '</div>' +
-      '<p class="small-muted" style="margin-top:10px;margin-bottom:0">코스 완료 ' + totalDone + '회 · 가정별로 아이를 누르면 달란트를 차감(상품 교환)할 수 있어요.</p>' +
+      H('<p class="small-muted" style="margin-top:10px;margin-bottom:0">코스 완료 ') + totalDone + H('회 · 가정별로 아이를 누르면 달란트를 차감(상품 교환)할 수 있어요.</p>') +
       '</div>' +
 
-      '<div class="admin-card"><div class="card-h"><h2 style="font-size:1.02rem">오늘 방문자</h2>' +
-      '<span class="right">Today ' + num((d.visitors && d.visitors.today) || 0) + '명</span></div>' +
+      H('<div class="admin-card"><div class="card-h"><h2 style="font-size:1.02rem">오늘 방문자</h2>') +
+      '<span class="right">Today ' + num((d.visitors && d.visitors.today) || 0) + H('명</span></div>') +
       '<div class="adm-num" style="margin-top:12px">' +
-      '<div><b>' + num((d.visitors && d.visitors.today) || 0) + '</b><span>오늘</span></div>' +
-      '<div><b>' + num((d.visitors && d.visitors.month) || 0) + '</b><span>이번 달</span></div>' +
-      '<div><b>' + num((d.visitors && d.visitors.total) || 0) + '</b><span>전체</span></div>' +
+      '<div><b>' + num((d.visitors && d.visitors.today) || 0) + H('</b><span>오늘</span></div>') +
+      '<div><b>' + num((d.visitors && d.visitors.month) || 0) + H('</b><span>이번 달</span></div>') +
+      '<div><b>' + num((d.visitors && d.visitors.total) || 0) + H('</b><span>전체</span></div>') +
       '</div>' +
       (function () {
         var ds = (d.visitors && d.visitors.days) || [];
@@ -3064,28 +3885,28 @@ strong,b{font-weight:700}
         var max = Math.max.apply(null, ds.map(function (x) { return x.visitors; }).concat([1]));
         return '<div class="visit-bars">' + ds.map(function (x, i) {
           var h = Math.max(6, Math.round(x.visitors / max * 46));
-          return '<i class="' + (i === ds.length - 1 ? 'today' : '') + '" style="height:' + h + 'px" title="' + esc(x.date) + ' · ' + x.visitors + '명"></i>';
+          return '<i class="' + (i === ds.length - 1 ? 'today' : '') + '" style="height:' + h + 'px" title="' + esc(x.date) + ' · ' + x.visitors + H('명"></i>');
         }).join('') + '</div>' +
         '<div class="visit-days">' + ds.map(function (x) {
           return '<span>' + esc(x.date.slice(5).replace('-', '/')) + '</span>';
         }).join('') + '</div>' +
-        '<p class="small-muted" style="margin-top:8px;margin-bottom:0">최근 7일 · 같은 사람이 여러 번 들어와도 하루에 한 번만 셉니다.</p>';
+        H('<p class="small-muted" style="margin-top:8px;margin-bottom:0">최근 7일 · 같은 사람이 여러 번 들어와도 하루에 한 번만 셉니다.</p>');
       })() +
       '</div>' +
 
-      '<div class="admin-card"><div class="card-h"><h2 style="font-size:1.02rem">가정 · 아이별 현황</h2><span class="right">' + d.child_count + '명</span></div>' +
+      H('<div class="admin-card"><div class="card-h"><h2 style="font-size:1.02rem">가정 · 아이별 현황</h2><span class="right">') + d.child_count + H('명</span></div>') +
       (d.family_count ? '<div style="overflow-x:auto"><table class="admin-tbl" style="margin-top:8px">' +
-        '<thead><tr><th>아이</th><th>트랙</th><th class="n" style="text-align:right">달란트</th><th class="n" style="text-align:right">코스</th><th class="n" style="text-align:right">스탬프</th><th></th></tr></thead>' +
+        H('<thead><tr><th>아이</th><th>트랙</th><th class="n" style="text-align:right">달란트</th><th class="n" style="text-align:right">코스</th><th class="n" style="text-align:right">스탬프</th><th></th></tr></thead>') +
         '<tbody>' + rows + '</tbody></table></div>'
-        : '<p class="small-muted" style="margin-top:10px">아직 등록한 가정이 없어요. 아이들이 /nextgen 에서 시작하면 여기에 나타나요.</p>') +
+        : H('<p class="small-muted" style="margin-top:10px">아직 등록한 가정이 없어요. 아이들이 /nextgen 에서 시작하면 여기에 나타나요.</p>')) +
       '</div>' +
 
-      '<div class="admin-card"><div class="card-h"><h2 style="font-size:1.02rem">최근 달란트 내역</h2><span class="right">최근 25건</span></div>' +
-      '<div class="mini-log" style="margin-top:6px">' + (recent || '<p class="small-muted">내역이 없어요.</p>') + '</div></div>' +
+      H('<div class="admin-card"><div class="card-h"><h2 style="font-size:1.02rem">최근 달란트 내역</h2><span class="right">최근 25건</span></div>') +
+      '<div class="mini-log" style="margin-top:6px">' + (recent || H('<p class="small-muted">내역이 없어요.</p>')) + '</div></div>' +
 
-      '<div class="admin-card"><div class="card-h"><h2 style="font-size:1.02rem">주간 자료</h2>' +
-      '<button class="btn btn-sm" id="admNewLesson" style="margin-left:auto;padding:6px 10px;font-size:.78rem">＋ 새 주간</button></div>' +
-      '<div style="margin-top:6px">' + (lessons || '<p class="small-muted">자료가 없어요.</p>') + '</div></div>';
+      H('<div class="admin-card"><div class="card-h"><h2 style="font-size:1.02rem">주간 자료</h2>') +
+      H('<button class="btn btn-sm" id="admNewLesson" style="margin-left:auto;padding:6px 10px;font-size:.78rem">＋ 새 주간</button></div>') +
+      '<div style="margin-top:6px">' + (lessons || H('<p class="small-muted">자료가 없어요.</p>')) + '</div></div>';
 
     $$('[data-redeem]', host).forEach(function (b) {
       b.addEventListener('click', function () {
@@ -3094,11 +3915,11 @@ strong,b{font-weight:700}
     });
     $$('[data-del]', host).forEach(function (b) {
       b.addEventListener('click', function () {
-        var nm = b.dataset.name || '이 아이';
-        if (!window.confirm(nm + ' 어린이의 달란트·완주·미션 기록을 모두 지웁니다. 되돌릴 수 없어요. 계속할까요?')) return;
+        var nm = b.dataset.name || H('이 아이');
+        if (!window.confirm(nm + H(' 어린이의 달란트·완주·미션 기록을 모두 지웁니다. 되돌릴 수 없어요. 계속할까요?'))) return;
         adminApi('/admin/child/delete', { method: 'POST', body: { child_id: parseInt(b.dataset.del, 10) } }).then(function (r) {
-          if (!r.ok) { toast(r.json.message || '지우지 못했어요.'); return; }
-          toast(r.json.message || '기록을 지웠어요.');
+          if (!r.ok) { toast(r.json.message || H('지우지 못했어요.')); return; }
+          toast(r.json.message || H('기록을 지웠어요.'));
           renderAdmin();
           refreshState(function () { if (S.tab === 'talent') renderTalent(); });
         });
@@ -3106,11 +3927,11 @@ strong,b{font-weight:700}
     });
     $$('[data-reset]', host).forEach(function (b) {
       b.addEventListener('click', function () {
-        var nm = b.dataset.name || '이 아이';
-        if (!window.confirm(nm + ' 어린이의 달란트와 진행 상황을 0으로 되돌립니다. 아이·가정은 그대로 남고, 되돌릴 수 없어요. 계속할까요?')) return;
+        var nm = b.dataset.name || H('이 아이');
+        if (!window.confirm(nm + H(' 어린이의 달란트와 진행 상황을 0으로 되돌립니다. 아이·가정은 그대로 남고, 되돌릴 수 없어요. 계속할까요?'))) return;
         adminApi('/admin/child/reset', { method: 'POST', body: { child_id: parseInt(b.dataset.reset, 10) } }).then(function (r) {
-          if (!r.ok) { toast(r.json.message || '초기화하지 못했어요.'); return; }
-          toast(r.json.message || '진행 상황을 초기화했어요.');
+          if (!r.ok) { toast(r.json.message || H('초기화하지 못했어요.')); return; }
+          toast(r.json.message || H('진행 상황을 초기화했어요.'));
           renderAdmin();
           refreshState(function () { if (S.tab === 'talent') renderTalent(); });
         });
@@ -3118,10 +3939,10 @@ strong,b{font-weight:700}
     });
     $$('[data-undo]', host).forEach(function (b) {
       b.addEventListener('click', function () {
-        if (!window.confirm('이 달란트 교환(차감) 기록을 되돌릴까요? 차감했던 달란트가 다시 채워집니다.')) return;
+        if (!window.confirm(H('이 달란트 교환(차감) 기록을 되돌릴까요? 차감했던 달란트가 다시 채워집니다.'))) return;
         adminApi('/admin/redeem/undo', { method: 'POST', body: { id: parseInt(b.dataset.undo, 10) } }).then(function (r) {
-          if (!r.ok) { toast(r.json.message || '되돌리지 못했어요.'); return; }
-          toast('교환 기록을 되돌렸어요.');
+          if (!r.ok) { toast(r.json.message || H('되돌리지 못했어요.')); return; }
+          toast(H('교환 기록을 되돌렸어요.'));
           renderAdmin(); refreshState(function () { if (S.tab === 'talent') renderTalent(); });
         });
       });
@@ -3129,7 +3950,7 @@ strong,b{font-weight:700}
     $$('[data-toggle]', host).forEach(function (b) {
       b.addEventListener('click', function () {
         adminApi('/admin/lesson/toggle', { method: 'POST', body: { id: b.dataset.toggle } }).then(function (r) {
-          if (!r.ok) { toast(r.json.message || '바꾸지 못했어요.'); return; }
+          if (!r.ok) { toast(r.json.message || H('바꾸지 못했어요.')); return; }
           renderAdmin();
           refreshState(function () { if (S.tab === 'home') renderHome(); });
         });
@@ -3143,15 +3964,15 @@ strong,b{font-weight:700}
     if (out) out.addEventListener('click', function () {
       S.admin = ''; del(LS.admin); $('#tabAdmin').classList.add('hidden'); renderChrome();
       if (S.state) go('home'); else { $('#app').hidden = true; showStart('start'); }
-      toast('관리자에서 나왔어요.');
+      toast(H('관리자에서 나왔어요.'));
     });
   }
 
   var redeemTarget = null;
   function openRedeem(childId, name, bal) {
     redeemTarget = childId;
-    $('#redeemWho').innerHTML = '<b>' + esc(name) + '</b> 어린이의 달란트를 상품 교환으로 차감해요.';
-    $('#redeemBal').textContent = '남은 달란트 ' + num(bal) + '개';
+    $('#redeemWho').innerHTML = '<b>' + esc(name) + H('</b> 어린이의 달란트를 상품 교환으로 차감해요.');
+    $('#redeemBal').textContent = H('남은 달란트 ') + num(bal) + (LANG === 'en' ? '' : '개');
     $('#rAmount').value = ''; $('#rReason').value = '';
     var m = $('#redeemMsg'); m.className = 'form-msg'; m.textContent = '';
     $('#redeemBox').classList.add('on');
@@ -3171,15 +3992,15 @@ strong,b{font-weight:700}
       var reason = $('#rReason').value.trim();
       var m = $('#redeemMsg');
       m.className = 'form-msg on err';
-      if (!amount || amount <= 0) { m.textContent = '차감할 달란트를 1개 이상 적어 주세요.'; return; }
-      if (!reason) { m.textContent = '교환 사유를 적어 주세요.'; return; }
+      if (!amount || amount <= 0) { m.textContent = H('차감할 달란트를 1개 이상 적어 주세요.'); return; }
+      if (!reason) { m.textContent = H('교환 사유를 적어 주세요.'); return; }
       var btn = e.target.querySelector('button[type="submit"]');
       btn.disabled = true;
       adminApi('/admin/redeem', { method: 'POST', body: { child_id: redeemTarget, amount: amount, reason: reason } }).then(function (r) {
         btn.disabled = false;
-        if (!r.ok) { m.textContent = r.json.message || '차감하지 못했어요.'; return; }
+        if (!r.ok) { m.textContent = r.json.message || H('차감하지 못했어요.'); return; }
         closeRedeem();
-        toast(r.json.message || '달란트를 차감했어요.');
+        toast(r.json.message || H('달란트를 차감했어요.'));
         if (S.state && S.state.child.id === redeemTarget) {
           refreshState(function () { if (S.tab === 'talent') renderTalent(); });
         }
@@ -3218,14 +4039,14 @@ strong,b{font-weight:700}
       };
       var m = $('#lessonMsg');
       m.className = 'form-msg on err';
-      if (!body.iso || !body.title || !body.passage) { m.textContent = '날짜·제목·본문을 적어 주세요.'; return; }
+      if (!body.iso || !body.title || !body.passage) { m.textContent = H('날짜·제목·본문을 적어 주세요.'); return; }
       var btn = e.target.querySelector('button[type="submit"]');
       btn.disabled = true;
       adminApi('/admin/lesson', { method: 'POST', body: body }).then(function (r) {
         btn.disabled = false;
-        if (!r.ok) { m.textContent = r.json.message || '저장하지 못했어요.'; return; }
+        if (!r.ok) { m.textContent = r.json.message || H('저장하지 못했어요.'); return; }
         closeLesson();
-        toast('새 주간 자료를 저장했어요.');
+        toast(H('새 주간 자료를 저장했어요.'));
         renderAdmin();
         refreshState(function () { if (S.tab === 'home') renderHome(); });
       });
@@ -3280,12 +4101,12 @@ strong,b{font-weight:700}
     $$('[data-sheet-tr]').forEach(function (b) {
       b.addEventListener('click', function () {
         var n = parseInt(b.dataset.sheetTr, 10);
-        if (n === track()) { toast('이미 이 트랙이에요.'); return; }
+        if (n === track()) { toast(H('이미 이 트랙이에요.')); return; }
         setTrack(n);
       });
     });
     $('#btnLogout').addEventListener('click', function () {
-      if (!window.confirm('이 기기에서 가정 화면을 나갈까요? 달란트 기록은 서버에 그대로 남아요.')) return;
+      if (!window.confirm(H('이 기기에서 가정 화면을 나갈까요? 달란트 기록은 서버에 그대로 남아요.'))) return;
       api('/logout', { method: 'POST' }).then(function () {
         signOutLocal(); closeSettings(); showStart('start');
       });
@@ -3300,7 +4121,7 @@ strong,b{font-weight:700}
   function renderVisits() {
     var n = (S.visits && S.visits.today) || 0;
     $$('[data-visit]').forEach(function (el) {
-      if (n > 0) { el.textContent = 'Today ' + num(n) + '명'; el.hidden = false; }
+      if (n > 0) { el.textContent = LANG === 'en' ? 'Today ' + num(n) : 'Today ' + num(n) + '명'; el.hidden = false; }
       else { el.hidden = true; }
     });
   }
@@ -3327,6 +4148,11 @@ strong,b{font-weight:700}
     S.token = g(LS.token, '');
     S.solo = g(LS.mode, 'family') === 'solo';
     bindStart(); bindChrome(); bindAdminLogin(); bindRedeem(); bindLesson(); syncSwitches();
+    applyLangMeta();
+    if (LANG === 'en') applyStaticI18n();
+    $$('#lang-seg button, #lang-seg-start button').forEach(function (b) {
+      b.addEventListener('click', function () { sfx.tap(); setLang(b.dataset.lang); });
+    });
     tryAdminAuto();
     if (S.token) {
       api('/state').then(function (r) {

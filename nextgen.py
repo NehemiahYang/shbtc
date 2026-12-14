@@ -38,7 +38,7 @@ TALENT_RULES = [
     {"k": "말씀 순서 퍼즐 완성", "v": 10, "ic": "🧩"},
     {"k": "말씀 순서 퍼즐 한 번에 완성하면", "v": "2배 (+10)", "ic": "✨"},
     {"k": "짝꿍 미션 완성", "v": 10, "ic": "🤝"},
-    {"k": "동생이 스스로 맞혔을 때 (형·누나에게)", "v": 10, "ic": "💛"},
+    {"k": "짝꿍 미션 협동 보너스 (힌트 도우미에게)", "v": 10, "ic": "💡"},
     {"k": "주중 말씀 미션 4단계 완료", "v": 15, "ic": "📖"},
     {"k": "오늘의 탐험 완주 스탬프 1개", "v": 5, "ic": "🗓️"},
     {"k": "스탬프 4개 (한 달 개근)", "v": 20, "ic": "🎖️"},
@@ -186,6 +186,7 @@ def make_blueprint(helpers):
 
     bp = Blueprint("nextgen", __name__)
     seed_path = os.path.join(base_dir, "nextgen_seed.json")
+    seed_en_path = os.path.join(base_dir, "nextgen_seed_en.json")
     font_dir = os.path.join(base_dir, "fonts", "nextgen")
     NG_FONTS = {"Jua-Regular.woff2", "NanumSquareRound-Regular.woff2", "NanumSquareRound-Bold.woff2"}
 
@@ -200,6 +201,37 @@ def make_blueprint(helpers):
                 return json.load(f)
         except Exception:
             return []
+
+    # 영문 자료(주간 id → English block) — nextgen_seed_en.json 은 nextgen_seed.json 과
+    # 1:1로 맞춘 별도 파일입니다. 한국어 자료(DB)는 그대로 두고, 영어 화면(lang=en)일 때만
+    # 주간 JSON 에 "en" 블록을 붙여 내려 줍니다. 관리자 화면에서 새로 만든 주간처럼 영문 자료가
+    # 없는 주간은 그 블록이 비어 있고, 화면은 한국어 본문을 그대로 보여 줍니다.
+    _en_map = {"data": None}
+    _en_map_lock = threading.Lock()
+
+    def _seed_en_map():
+        if _en_map["data"] is not None:
+            return _en_map["data"]
+        with _en_map_lock:
+            if _en_map["data"] is None:
+                try:
+                    with open(seed_en_path, encoding="utf-8") as f:
+                        raw = json.load(f)
+                    _en_map["data"] = {
+                        k: v for k, v in (raw or {}).items()
+                        if not str(k).startswith("_") and isinstance(v, dict)
+                    }
+                except Exception as exc:  # noqa: BLE001 — 영문 자료가 없어도 앱은 뜹니다.
+                    current_app.logger.warning("nextgen english seed skipped: %s", exc)
+                    _en_map["data"] = {}
+        return _en_map["data"]
+
+    def _req_lang():
+        """?lang=en 일 때만 영문 화면용 자료를 함께 내려 줍니다."""
+        try:
+            return "en" if (request.args.get("lang") or "").lower().startswith("en") else "ko"
+        except Exception:  # noqa: BLE001
+            return "ko"
 
     def _ensure(con):
         con.executescript(SCHEMA)
@@ -564,7 +596,7 @@ def make_blueprint(helpers):
             return base
         return visible[0] if visible else None
 
-    def _lesson_public(row, today=None):
+    def _lesson_public(row, today=None, lang="ko"):
         if not row:
             return None
         today = today or _today_kst()
@@ -585,7 +617,7 @@ def make_blueprint(helpers):
             mission = json.loads(row["mission_json"] or "{}")
         except Exception:
             mission = {}
-        return {
+        out = {
             "id": row["id"],
             "iso": row["iso_date"],
             "dateLabel": row["date_label"] or "",
@@ -603,6 +635,9 @@ def make_blueprint(helpers):
             "locked": locked,
             "openNote": _lock_note(row["iso_date"]) if locked else "",
         }
+        if lang == "en":
+            out["enAll"] = _seed_en_map().get(row["id"]) or None
+        return out
 
     def _stamp_lessons(con, child_id):
         rows = con.execute(
@@ -741,10 +776,10 @@ def make_blueprint(helpers):
 
     # ------------------------------------------------------------ 아이 화면 상태
 
-    def _state(con, fam, child, tok, extra=None):
+    def _state(con, fam, child, tok, extra=None, lang="ko"):
         visible, base = _week_window(con)
         today = _today_kst()
-        lessons = [_lesson_public(r, today) for r in visible]
+        lessons = [_lesson_public(r, today, lang) for r in visible]
         stamps = _stamp_lessons(con, child["id"])
         data = {
             "family": _family_public(con, fam),
@@ -870,7 +905,11 @@ def make_blueprint(helpers):
         con.commit()
         return jsonify(
             ok=True,
-            data=_state(con, fam, child, tok, {"is_new_family": is_new_family, "is_new_child": is_new_child}),
+            data=_state(
+                con, fam, child, tok,
+                {"is_new_family": is_new_family, "is_new_child": is_new_child},
+                _req_lang(),
+            ),
             token=tok,
         )
 
@@ -889,7 +928,7 @@ def make_blueprint(helpers):
             return jsonify(ok=False, code="not_child", message="이 가정의 아이가 아니에요."), 403
         _touch(con, s, fam, child)
         con.commit()
-        return jsonify(ok=True, data=_state(con, fam, child, s["token"]))
+        return jsonify(ok=True, data=_state(con, fam, child, s["token"], None, _req_lang()))
 
     @bp.post("/api/nextgen/logout")
     def ng_logout():
@@ -912,7 +951,7 @@ def make_blueprint(helpers):
             return jsonify(ok=False, code="no_child", message="아이를 먼저 등록해 주세요."), 400
         _touch(con, s, fam, child)
         con.commit()
-        return jsonify(ok=True, data=_state(con, fam, child, s["token"]))
+        return jsonify(ok=True, data=_state(con, fam, child, s["token"], None, _req_lang()))
 
     # ------------------------------------------------------------ 게임 진행
 
@@ -962,7 +1001,7 @@ def make_blueprint(helpers):
         con.execute("UPDATE nextgen_children SET track=? WHERE id=?", (track, child["id"]))
         con.commit()
         child = con.execute("SELECT * FROM nextgen_children WHERE id=?", (child["id"],)).fetchone()
-        return jsonify(ok=True, data=_state(con, fam, child, s["token"]))
+        return jsonify(ok=True, data=_state(con, fam, child, s["token"], None, _req_lang()))
 
     @bp.post("/api/nextgen/attend")
     def ng_attend():
@@ -1173,19 +1212,17 @@ def make_blueprint(helpers):
                 10,
                 dedupe="buddy:%s:%s" % (child["id"], lesson["id"]),
             )
-            try:
-                young = int(d.get("young_score") or 0)
-            except Exception:
-                young = 0
-            if young >= 2:
-                award += _award(
-                    con,
-                    child["id"],
-                    "buddy_help",
-                    "동생이 스스로 해냈어요",
-                    10,
-                    dedupe="buddyhelp:%s:%s" % (child["id"], lesson["id"]),
-                )
+            # 짝꿍 미션(도전자 + 힌트 도우미)을 함께 완성하면, 역할과 상관없이
+            # 힌트 도우미 몫의 협동 보너스 +10 달란트를 함께 줍니다.
+            # (같은 주일·같은 아이에게는 dedupe 로 한 번만 지급합니다.)
+            award += _award(
+                con,
+                child["id"],
+                "buddy_help",
+                "짝꿍 미션 협동 보너스",
+                10,
+                dedupe="buddyhelp:%s:%s" % (child["id"], lesson["id"]),
+            )
 
         stamp_award = 0
         complete = con.execute(

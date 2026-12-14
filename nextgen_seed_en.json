@@ -1,0 +1,277 @@
+{
+ "_note": "가족 성경 탐험(/nextgen) 영문 자료 — nextgen_seed.json 의 주간 id 와 1:1로 맞춥니다. 성경 본문은 ESV(English Standard Version)를 따랐고, 퀴즈는 한국어 문항과 같은 순서·같은 정답 번호(a)를 지킵니다.",
+ "_scripture": "Scripture quotations are from the ESV® Bible (The Holy Bible, English Standard Version®), copyright © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.",
+ "w20261213": {
+  "dateLabel": "December 13, 2026 (Sunday)",
+  "sunday": "Bible Sunday · Christmas Concert",
+  "title": "Peace from God of Hope",
+  "passage": "Romans 15:13",
+  "stageChip": "③ Conversion · December confession",
+  "theme": "On Bible Sunday before Christmas, we sing together the promise that the God of hope fills us with all joy and peace in believing and makes hope overflow by the power of the Holy Spirit.",
+  "verses": [
+   {"n": "13", "t": "May the God of hope fill you with all joy and peace in believing, so that by the power of the Holy Spirit you may abound in hope."}
+  ],
+  "puzzle": {
+   "1": ["fill you with all joy and peace in believing"],
+   "2": ["May the God of hope fill you with all joy and peace in believing", "hope does not put us to shame, because God's love has been poured into our hearts"],
+   "3": ["May the God of hope fill you with all joy and peace in believing, so that you may abound in hope", "hope does not put us to shame, because God's love has been poured into our hearts through the Holy Spirit"]
+  },
+  "quiz": {
+   "1": [
+    {"q": "Who does today's verse say gives us hope?", "hint": "Think of the first words of the verse — “the God of ( ).”", "opts": ["The God of hope", "A shop that sells hope"], "a": 0, "why": "“<b>The God of hope</b>” — the One who fills our hearts with hope is God."},
+    {"q": "What does God fill us with, together with peace?", "hint": "“all ( ) and peace” — the joy of Christmas.", "opts": ["Joy", "Worry"], "a": 0, "why": "“fill you with all <b>joy</b> and peace” — God fills us with joy and peace."},
+    {"q": "Where do that joy and peace become full?", "hint": "It is the place where we trust God's promise.", "opts": ["In believing", "At the playground"], "a": 0, "why": "“in believing” — joy and peace fill the heart that trusts and waits for God."}
+   ],
+   "2": [
+    {"q": "In today's passage, what does Paul call God as he prays?", "hint": "Look at the first two words of the verse.", "opts": ["The God of hope", "The God of peace", "The God of joy"], "a": 0, "why": "Paul calls God “<b>the God of hope</b>.” That name teaches us where hope comes from."},
+    {"q": "Which is the best meaning of “peace”?", "hint": "Being quiet and being at peace are a little different.", "opts": ["A calm heart and broken relationships restored", "Doing everything you want to do", "Nothing ever happening at all"], "a": 0, "why": "Peace comes from the Hebrew word “shalom” and holds both <b>peace of heart and restored relationships</b>."},
+    {"q": "Where does Paul say joy and peace become “full”?", "hint": "“as you ( ) in him”", "opts": ["In believing", "When you win a prize", "When you have many friends"], "a": 0, "why": "“fill you with all joy and peace <b>in believing</b>” — faith is the vessel that holds joy and peace."},
+    {"q": "Where does the power that makes hope overflow come from?", "hint": "It is at the end of the verse.", "opts": ["The power of the Holy Spirit", "My mood", "Good weather"], "a": 0, "why": "“so that by the power of the <b>Holy Spirit</b> you may abound in hope” — hope grows not by our feelings but by the Spirit's power."},
+    {"q": "On what ground could Paul call God “the God of hope”?", "hint": "Find in the verse where joy and peace are filled.", "opts": ["Because he gives them in believing God's promise", "Because he gives them only when I feel good", "Because he gives them when I have many friends"], "a": 0, "why": "“fill you with all joy and peace <b>in believing</b>” — the ground of hope is not my condition but faith in God's promise."}
+   ],
+   "3": [
+    {"q": "Paul calls God “the God of hope” in Romans 15:13. In the same chapter, at 15:33, what does he call God?", "hint": "Romans 15:33 — “The God of ( ) be with you all.”", "opts": ["The God of peace", "The God of hope", "The God of glory", "The God of love"], "a": 0, "why": "15:13 is “the God of hope” and 15:33 is “<b>the God of peace</b>.” Hope and peace come from the same God."},
+    {"q": "Why does Paul say joy and peace come “in believing”?", "hint": "The standard is not our achievement but God's promise.", "opts": ["Because they are given where God's promise is trusted", "Because they are given only when many believers gather", "Because they are given only as much as we keep the law", "Because they are given only when we feel good"], "a": 0, "why": "Joy and peace are not a prize for meeting conditions; they are a gift given <b>in believing God's promise</b>."},
+    {"q": "Why do “fill” and “abound” appear together in one verse?", "hint": "Picture being filled and then overflowing.", "opts": ["Because he does not stop at filling us but makes us overflow", "Because we must fill ourselves", "Because it is given only at Christmas time", "Because the church building must be full"], "a": 0, "why": "Joy and peace filled by the Spirit do not stay inside us; they become <b>hope that overflows to our neighbors</b>."},
+    {"q": "On Bible Sunday before Christmas, what hope does this verse give?", "hint": "Christmas is the event where the promise was kept.", "opts": ["The God who kept his promise at Christmas fills our hearts with hope today", "Christmas is past and has nothing to do with today", "Hope is a feeling we make for ourselves", "Joy and peace come only on Christmas Day and fade away"], "a": 0, "why": "Christmas is the event where God <b>kept</b> his promise. Looking at that faithfulness, hope overflows even in today's waiting."},
+    {"q": "Which best explains the relation of “fill” and “abound” in Romans 15:13?", "hint": "Distinguish being filled from overflowing.", "opts": ["Joy and peace are filled in believing, and hope overflows by the power of the Holy Spirit", "Joy is filled by the Spirit's power, and hope overflows by faith", "We fill joy by keeping the law, and make hope overflow by effort", "Joy fills when feelings improve, and hope overflows when we are praised"], "a": 0, "why": "Joy and peace are filled <b>in believing</b>, and the overflow happens <b>by the power of the Holy Spirit</b>."}
+   ]
+  },
+  "mission": {
+   "verseRef": "Romans 15:13",
+   "verseLine": "May the God of hope fill you with all joy and peace in believing",
+   "life": "This week, sing again one song you heard at the Christmas concert with your family, and tell one family member about “the hope I am waiting for.”",
+   "steps": [
+    {"t": "I read one verse of today's passage aloud in front of my family", "s": "Romans 15:13 — May the God of hope fill you with all joy and peace in believing"},
+    {"t": "My family reads the same verse too, and we share one word that stays with us", "s": "Choose one of “hope,” “joy,” or “peace.”"},
+    {"t": "We promise and practice this week's life mission together", "s": "Tell one family member about the hope I am waiting for (and sing the song from the Christmas concert together)"},
+    {"t": "I write one line about today's Word and thanks", "s": "It is even better to write down a word your family shared"}
+   ],
+   "soloSteps": [
+    {"t": "I quietly read one verse of today's passage aloud", "s": "Romans 15:13 — May the God of hope fill you with all joy and peace in believing"},
+    {"t": "I read the verse slowly again and choose one word to meditate on", "s": "Choose one of “hope,” “joy,” or “peace.”"},
+    {"t": "I keep this week's life mission in my heart and practice it", "s": "Tell someone close to you about the hope I am waiting for"},
+    {"t": "I write one line of thanks or prayer that stayed with me today", "s": "Write down one line of thanks or prayer from today"}
+   ]
+  }
+ },
+ "w1": {
+  "dateLabel": "December 20, 2026 (Sunday)",
+  "sunday": "Fourth Sunday of Advent",
+  "title": "Born Into a Living Hope",
+  "passage": "1 Peter 1:3-4",
+  "stageChip": "③ Conversion · December confession",
+  "theme": "As we close the year, we thank God who caused us to be born again, and we confess Jesus as the Lord of our lives.",
+  "verses": [
+   {"n": "3", "t": "Blessed be the God and Father of our Lord Jesus Christ! According to his great mercy, he has caused us to be born again to a living hope through the resurrection of Jesus Christ from the dead,"},
+   {"n": "4", "t": "to an inheritance that is imperishable, undefiled, and unfading, kept in heaven for you,"}
+  ],
+  "puzzle": {
+   "1": ["he has caused us to be born again to a living hope"],
+   "2": ["According to his great mercy, he has caused us to be born again to a living hope", "to an inheritance that is imperishable, undefiled, and unfading"],
+   "3": ["Blessed be the God and Father of our Lord Jesus Christ! He has caused us to be born again to a living hope", "to an inheritance that is imperishable, undefiled, and unfading, kept in heaven for you"]
+  },
+  "quiz": {
+   "1": [
+    {"q": "What kind of hope do we have because Jesus rose again?", "hint": "Not a hope that stopped like something dead, but a living hope.", "opts": ["A living hope", "A hope that is fun for a moment"], "a": 0, "why": "Because of Jesus' resurrection, Peter says we have a <b>living hope</b>. A living hope does not end in disappointment."},
+    {"q": "How did Peter address God when he praised him?", "hint": "Think of the beginning of verse 3.", "opts": ["The God and Father of our Lord Jesus Christ", "A neighbor who helps us"], "a": 0, "why": "“Blessed be the God and Father of our Lord Jesus Christ” — he praised the God who is Father to us."},
+    {"q": "What has God kept in heaven for us?", "hint": "Something very precious that we will inherit.", "opts": ["An inheritance", "A treasure chest"], "a": 0, "why": "It is the <b>inheritance</b> kept in heaven — the eternal possession God gives his children."}
+   ],
+   "2": [
+    {"q": "In 1 Peter 1:3, what is the ground for our new birth?", "hint": "Not because we did well, but because of what God did.", "opts": ["God raised Jesus Christ from the dead", "Because we did many good deeds", "Because people praised us"], "a": 0, "why": "The ground of new birth is <b>God's great mercy</b> and <b>Jesus' resurrection</b>. It is not our merit."},
+    {"q": "Which is the best meaning of “a living hope”?", "hint": "“Living” means alive.", "opts": ["A hope that is dead and powerless", "A hope that is alive and working, not ending in disappointment", "A hope borrowed from other people"], "a": 1, "why": "A living hope is rooted in Jesus' resurrection, so it is not broken even in trials."},
+    {"q": "Which is <u>not</u> one of the three marks of the inheritance in verse 4?", "hint": "The three are imperishable, undefiled, and unfading.", "opts": ["Imperishable", "Undefiled", "Shaking"], "a": 2, "why": "The inheritance is imperishable, undefiled, and unfading. “Shaking” is not in the verse."},
+    {"q": "For whom is the inheritance in heaven prepared?", "hint": "Look at the end of verse 4.", "opts": ["Only for angels", "For you", "Only for very rich people"], "a": 1, "why": "“kept in heaven <b>for you</b>” — an inheritance for me, my family, and our church."},
+    {"q": "What does it show that Peter calls God “the Father of our Lord Jesus Christ”?", "hint": "Look at where the new birth began.", "opts": ["That the new birth given through Jesus' resurrection comes from God", "That we made the new birth ourselves", "That an angel gave the new birth as a gift"], "a": 0, "why": "New birth rests on <b>God's great mercy</b> and <b>Christ's resurrection</b>, so it comes from God, not from our own hands."}
+   ],
+   "3": [
+    {"q": "Which correctly explains “new birth” in 1 Peter 1:3?", "hint": "It connects with ② Regeneration in the order of salvation.", "opts": ["Our whole being is made new on the ground of God's great mercy and Christ's resurrection", "A result earned by our faithful religious life", "A change that happens when the world approves us", "A change that comes by meeting good circumstances by chance"], "a": 0, "why": "New birth is not our diligence but a change of being given by <b>God's mercy</b> and <b>the power of the resurrection</b> (② Regeneration)."},
+    {"q": "With which flow of the order of salvation does “inheritance” in verse 4 connect?", "hint": "You must become a child to inherit.", "opts": ["⑥ Adoption and inheritance — becoming a child and receiving the estate", "① Calling — it ends once you are called", "③ Conversion — completed at the moment of turning", "Before ⑤ Justification — not yet declared righteous"], "a": 0, "why": "It moves through ⑥ Adoption, being placed as God's child, into October's theme of “inheritance” — the road we walk from September to December 2027."},
+    {"q": "In 1 Peter 1:3-9, why can believers rejoice greatly even in various trials?", "hint": "Read verses 4 and 5 together.", "opts": ["Because the inheritance kept in heaven and the prepared salvation are certain", "Because the trials end completely right away", "Because trials never come to believers", "Because rewards are given visibly"], "a": 0, "why": "Because the unseen inheritance is certain, a brief trial cannot overcome hope. Hope is bigger than the trial."},
+    {"q": "Which contrasts best with “an inheritance that is imperishable, undefiled, and unfading”?", "hint": "What happens to earthly possessions?", "opts": ["Earthly inheritances perish, are defiled and wear out, but the heavenly inheritance is eternal", "Earthly inheritances are eternal and the heavenly one is brief", "Both perish and wear out alike", "The heavenly inheritance is enjoyed only on earth"], "a": 0, "why": "All three adjectives are <b>negatives</b>. The heavenly inheritance has what earthly things cannot have."},
+    {"q": "Which best explains the relation of “new birth” and “inheritance” in the order of salvation?", "hint": "Think of the order: become a child, then an heir.", "opts": ["We are born again and become God's children, and as children we inherit the heavenly inheritance", "We receive the inheritance first and are born again after", "The inheritance is received first as earthly wealth", "New birth and inheritance have nothing to do with each other"], "a": 0, "why": "As in the flow of ⑥ Adoption, <b>the one who becomes a child becomes an heir</b> and receives the inheritance."}
+   ]
+  },
+  "mission": {
+   "verseRef": "1 Peter 1:3",
+   "verseLine": "he has caused us to be born again to a living hope",
+   "life": "This week, say aloud one thing you are thankful to God for as he waits for you. (Alone, or with your family.)",
+   "steps": [
+    {"t": "I read one verse of the passage aloud in front of my family", "s": "1 Peter 1:3 — he has caused us to be born again to a living hope"},
+    {"t": "My family reads the same verse too, and we share one word that stays with us", "s": "Choose one of “mercy,” “living hope,” or “inheritance.”"},
+    {"t": "We promise and practice this week's life mission together", "s": "Say aloud one thing you are thankful for (confess it to each other in front of the family)"},
+    {"t": "I write one line about today's Word and thanks", "s": "It is even better to write down a word your family shared"}
+   ],
+   "soloSteps": [
+    {"t": "I quietly read one verse of today's passage aloud", "s": "1 Peter 1:3 — he has caused us to be born again to a living hope"},
+    {"t": "I read the verse slowly again and choose one word to meditate on", "s": "Choose one of “mercy,” “living hope,” or “inheritance.”"},
+    {"t": "I keep this week's life mission in my heart and practice it", "s": "Say aloud one thing you are thankful for this week"},
+    {"t": "I write one line of thanks or prayer that stayed with me today", "s": "Write down one line of thanks or prayer from today"}
+   ]
+  }
+ },
+ "w20261227": {
+  "dateLabel": "December 27, 2026 (Sunday)",
+  "sunday": "Year-End Sunday",
+  "title": "Amen, Come, Lord Jesus",
+  "passage": "Revelation 22:20",
+  "stageChip": "③ Conversion · December confession",
+  "theme": "On Year-End Sunday we welcome with “Amen” the Jesus who promised to come again — thanking him for the year past and beginning the new year with hope.",
+  "verses": [
+   {"n": "20", "t": "He who testifies to these things says, “Surely I am coming soon.” Amen. Come, Lord Jesus!"}
+  ],
+  "puzzle": {
+   "1": ["Surely I am coming soon"],
+   "2": ["He who testifies to these things says, Surely I am coming soon", "waiting for our blessed hope, the appearing of the glory of our great God and Savior Jesus Christ"],
+   "3": ["He who testifies to these things says, Surely I am coming soon. Amen. Come, Lord Jesus", "waiting for our blessed hope, the appearing of the glory of our great God and Savior Jesus Christ"]
+  },
+  "quiz": {
+   "1": [
+    {"q": "In today's verse, what did Jesus say when he promised to come again?", "hint": "“Surely I am coming ( ).”", "opts": ["Soon", "Slowly"], "a": 0, "why": "Jesus promised, “Surely I am <b>coming soon</b>.” He comes without delay, and he will surely come."},
+    {"q": "What did John answer when he heard Jesus' promise?", "hint": "It is the last sentence of the verse.", "opts": ["Amen. Come, Lord Jesus!", "See you next time"], "a": 0, "why": "John answered gladly, “<b>Amen. Come, Lord Jesus!</b>” We wait with the same heart."},
+    {"q": "What does “Amen” mean?", "hint": "We say “Amen” at the end of a prayer.", "opts": ["Truly so; let it be so", "Goodbye"], "a": 0, "why": "“Amen” is the answer of faith: <b>“Truly so; let it be so.”</b>"}
+   ],
+   "2": [
+    {"q": "In Revelation 22:20, who is “he who testifies to these things”?", "hint": "Right after, he says, “Surely I am coming soon.”", "opts": ["Jesus", "The apostle John", "An angel"], "a": 0, "why": "The one who testifies is <b>Jesus</b>. John is passing on his words exactly."},
+    {"q": "Why did John answer with “Amen”?", "hint": "It was a heart that trusted the promise.", "opts": ["Because he believed Jesus' promise would surely be kept", "Because he did not want to ask any more", "Because he wanted people's praise"], "a": 0, "why": "John answered “Amen” because he trusted <b>the certainty of the promise</b>. Faith turns waiting into prayer."},
+    {"q": "What does the prayer “Come, Lord Jesus” teach us today?", "hint": "Think of how waiting changes life.", "opts": ["To live today faithfully while waiting for the coming Jesus", "To enjoy only today", "To make no plans at all"], "a": 0, "why": "The one who waits for the return does not count dates but lives <b>faithfully in today's place</b>."},
+    {"q": "What is the best attitude for closing the year on Year-End Sunday?", "hint": "Think of the past and the new year together.", "opts": ["Look back with thanks and begin the new year with hope", "Boast only about what went well", "Forget every mistake"], "a": 0, "why": "People of faith close the past with <b>thanks</b> and begin the future with <b>hope</b>."},
+    {"q": "Which is the best meaning of “Amen”?", "hint": "Think of the heart when you say “Amen” at the end of a prayer.", "opts": ["A word that believes and accepts — “let it be so”", "A word meaning “let me think more”", "A word meaning “let's stop here”"], "a": 0, "why": "Amen is the answer <b>“So it is; I believe.”</b> John accepted Jesus' promise by faith."}
+   ],
+   "3": [
+    {"q": "In “Surely I am coming soon,” what is the best meaning of “soon”?", "hint": "Look at the nature of the promise rather than the speed.", "opts": ["The certainty that he comes without delay", "That he comes tomorrow morning", "That he uses very fast transport", "That John should write quickly"], "a": 0, "why": "“Soon” carries <b>the certainty that he does not delay</b>. The faithfulness of the God who knows the times is in it."},
+    {"q": "What kind of saying is “Amen. Come, Lord Jesus!” in the Bible?", "hint": "What does “Come” do here?", "opts": ["A prayer and confession that holds the promise", "A command", "A question", "An exclamation"], "a": 0, "why": "These are the <b>prayer and confession</b> at the very end of the Bible. The church has waited for the Lord with this prayer from the beginning."},
+    {"q": "Which life best fits one who waits for Jesus' return?", "hint": "Waiting is not escape but preparation.", "opts": ["Living faithfully and awake in today's place", "Hating and avoiding all worldly things", "Calculating dates and putting off duties", "Only waiting, indifferent to neighbors"], "a": 0, "why": "Faith in the return does not avoid reality. It lets us <b>take up today's work the Lord entrusted</b>, awake."},
+    {"q": "What hope does this verse give us at year's end?", "hint": "Both the past and the future are in God's hands.", "opts": ["God held the past by grace, and the coming Lord will lead the new year to the end", "The new year must be a success", "The past never returns", "Christmas and the return have nothing to do with each other"], "a": 0, "why": "Remembering the Lord who came and waiting for the Lord who comes places <b>both the past and the future in grace</b>."},
+    {"q": "Which is <u>not</u> something faith in the return gives to today's life?", "hint": "Check whether you calculate dates or keep your post.", "opts": ["Putting off work in order to calculate the date of the end", "Living awake in prayer", "Living faithfully in the place given", "Living in love for neighbors"], "a": 0, "why": "Faith in the return is not date-counting; it makes us <b>awake and faithful in today's place</b>."}
+   ]
+  },
+  "mission": {
+   "verseRef": "Revelation 22:20",
+   "verseLine": "He who testifies to these things says, “Surely I am coming soon.”",
+   "life": "This week, with your family, count three things you are thankful for as you look back on the year, and choose one wish your family will pray for in the new year.",
+   "steps": [
+    {"t": "I read one verse of today's passage aloud in front of my family", "s": "Revelation 22:20 — “Surely I am coming soon.” Amen. Come, Lord Jesus!"},
+    {"t": "We say “Amen. Come, Lord Jesus!” aloud together as a family", "s": "You may also talk with your family about what “Amen” means"},
+    {"t": "We promise and practice this week's life mission together", "s": "Share three thanksgivings for the year and one hope for the new year, and choose a wish your family will pray for together"},
+    {"t": "I write one line about today's Word and thanks", "s": "It is even better to write down a word your family shared"}
+   ],
+   "soloSteps": [
+    {"t": "I quietly read one verse of today's passage aloud", "s": "Revelation 22:20 — “Surely I am coming soon.” Amen. Come, Lord Jesus!"},
+    {"t": "I say “Amen. Come, Lord Jesus!” aloud once more and think about its meaning", "s": "Think about what “Amen” means to me"},
+    {"t": "I keep this week's life mission in my heart and practice it", "s": "Count three thanksgivings for the year and choose one wish to pray for in the new year"},
+    {"t": "I write one line of thanks or prayer that stayed with me today", "s": "Write down one line of thanks or prayer from today"}
+   ]
+  }
+ },
+ "w2": {
+  "dateLabel": "January 3, 2027 (Sunday)",
+  "sunday": "New Year Thanksgiving Sunday",
+  "title": "Truth Sets You Free",
+  "passage": "John 8:31-32",
+  "stageChip": "④ Faith · January truth",
+  "theme": "On the first Sunday of the new year, we learn together the freedom of truth that we enjoy by abiding in Jesus' word.",
+  "verses": [
+   {"n": "31", "t": "So Jesus said to the Jews who had believed him, “If you abide in my word, you are truly my disciples,"},
+   {"n": "32", "t": "and you will know the truth, and the truth will set you free.”"}
+  ],
+  "puzzle": {
+   "1": ["and the truth will set you free"],
+   "2": ["If you abide in my word, you are truly my disciples", "and you will know the truth, and the truth will set you free"],
+   "3": ["So Jesus said to the Jews who had believed him, If you abide in my word, you are truly my disciples", "and you will know the truth, and the truth will set you free"]
+  },
+  "quiz": {
+   "1": [
+    {"q": "To whom did Jesus say, “If you abide in my word, you are truly my disciples”?", "hint": "Look at the beginning of verse 31.", "opts": ["To those who had believed him", "To those who hated him"], "a": 0, "why": "He spoke “to the Jews who had believed him.” Faith grows by staying in the word."},
+    {"q": "What does a person who abides in Jesus' word become?", "hint": "It is at the end of verse 31.", "opts": ["Truly his disciple", "A very good friend"], "a": 0, "why": "The one who abides in the word is a <b>true disciple</b>. A disciple walks with Jesus."},
+    {"q": "What happens when we know the truth?", "hint": "Read verse 32 aloud.", "opts": ["We become free", "We fall asleep"], "a": 0, "why": "“the truth will <b>set you free</b>” — the truth releases us from what bound us."}
+   ],
+   "2": [
+    {"q": "Which is the best meaning of “if you abide in my word”?", "hint": "“Abide” means “to stay and live.”", "opts": ["To hear Jesus' word and to stay and live in it", "To listen to the word once in a while", "To memorize the word and boast about it"], "a": 0, "why": "Abiding is not a brief listen but a <b>life that stays</b>. The daily word and the Sunday word are that place."},
+    {"q": "What does the truth give us in today's passage?", "hint": "Find the promise in verse 32.", "opts": ["Freedom", "Money", "Honor"], "a": 0, "why": "Truth → freedom. Jesus promised freedom."},
+    {"q": "Reading John 8:34-36, freedom from what?", "hint": "Verse 34: “Everyone who commits sin is a slave to sin.”", "opts": ["Freedom from a life as a slave to sin", "Freedom from our parents' words", "Freedom from school rules"], "a": 0, "why": "Parents and rules are a fence that protects us. What Jesus breaks is the chain of <b>slavery to sin</b>."},
+    {"q": "Where is the theme verse of our church's 2027 motto, “A Life Lived by Faith”?", "hint": "The 2027 motto is a verse from Romans.", "opts": ["Romans 1:17", "John 3:16", "Psalm 23:1"], "a": 0, "why": "The 2027 motto is <b>Romans 1:17</b>, “A Life Lived by Faith” — the word our church will walk with this year."},
+    {"q": "What did Jesus name as the way to become “truly my disciples”?", "hint": "Think of “if you ( ) in my word.”", "opts": ["Abiding in Jesus' word", "Giving a lot of money", "Praying very long prayers"], "a": 0, "why": "“If you <b>abide in my word</b>, you are truly my disciples” — the disciple's life begins by staying in the word."}
+   ],
+   "3": [
+    {"q": "Which is the right order of the logic in John 8:31-32?", "hint": "Follow the order Jesus spoke.", "opts": ["Abide in the word → become a true disciple → know the truth → freedom", "Freedom → truth → disciple → word", "Truth → freedom → word → disciple", "Disciple → freedom → truth → word"], "a": 0, "why": "Abiding comes first. Becoming a disciple and knowing the truth are <b>the fruit of staying</b>, and freedom is at the end."},
+    {"q": "Which is the deepest meaning of “know” in “you will know the truth”?", "hint": "In the Bible, “know” is not mere knowledge.", "opts": ["Knowing beyond the head — experiencing and relating personally", "Memorizing exam answers", "Knowing a trendy word"], "a": 0, "why": "Biblical knowing is <b>the knowing of relationship</b>. To know Jesus is to know the truth."},
+    {"q": "In ④ Faith of the order of salvation, what does January's “truth” mean?", "hint": "January–April 2027 is the ④ Faith stage.", "opts": ["Knowing the truth of the gospel that saves me, not the world's knowledge", "Checking how much common sense I have", "Truth-knowers becoming superior people"], "a": 0, "why": "January's truth is knowing <b>the truth of the gospel that saves me</b>. On it are built February's receiving, March's trust, and April's assurance."},
+    {"q": "Which correctly links the order-of-salvation stage of January–April 2027 with the monthly themes?", "hint": "January truth → February receiving → March trust → April assurance.", "opts": ["④ Faith · January truth", "⑤ Justification · January truth", "⑥ Adoption · January truth", "③ Conversion · January truth"], "a": 0, "why": "January–April 2027 is <b>④ Faith</b>, continuing to ⑤ Justification (May–August) and ⑥ Adoption (September–December)."},
+    {"q": "Which is <u>not</u> the “freedom” spoken of in John 8:31-32?", "hint": "Think about whether doing whatever you like is freedom.", "opts": ["Freedom released from slavery to sin to become God's child", "Freedom to do whatever you want", "Freedom to gladly live by the truth", "Freedom from the rule of sin"], "a": 1, "why": "Biblical freedom is <b>release from slavery to sin into a life that belongs to God</b>. Doing whatever you want is not freedom."}
+   ]
+  },
+  "mission": {
+   "verseRef": "John 8:32",
+   "verseLine": "and you will know the truth, and the truth will set you free",
+   "life": "This week, pass on one “true thing” to someone in a single sentence. (Choose one: not teasing a friend, telling your parents the truth, keeping a promise.)",
+   "steps": [
+    {"t": "I read one verse of the passage aloud in front of my family", "s": "John 8:32 — and you will know the truth, and the truth will set you free"},
+    {"t": "My family reads the same verse too, and we share one word that stays with us", "s": "Choose one of “truth,” “freedom,” or “disciple.”"},
+    {"t": "We promise and practice this week's life mission together", "s": "Pass on one true thing to someone in a sentence (keep it first with your family)"},
+    {"t": "I write one line about today's Word and thanks", "s": "It is even better to write down a word your family shared"}
+   ],
+   "soloSteps": [
+    {"t": "I quietly read one verse of today's passage aloud", "s": "John 8:32 — and you will know the truth, and the truth will set you free"},
+    {"t": "I read the verse slowly again and choose one word to meditate on", "s": "Choose one of “truth,” “freedom,” or “disciple.”"},
+    {"t": "I keep this week's life mission in my heart and practice it", "s": "Pass on one true thing to someone close to me in a sentence"},
+    {"t": "I write one line of thanks or prayer that stayed with me today", "s": "Write down one line of thanks or prayer from today"}
+   ]
+  }
+ },
+ "w3": {
+  "dateLabel": "January 10, 2027 (Sunday)",
+  "sunday": "Mission Sunday · Officers' meeting of each fellowship",
+  "title": "The Word of Truth",
+  "passage": "Ephesians 1:13-14",
+  "stageChip": "④ Faith · January truth",
+  "theme": "We heard the word of truth, the gospel of our salvation, and believed — and we were sealed with the promised Holy Spirit.",
+  "verses": [
+   {"n": "13", "t": "In him you also, when you heard the word of truth, the gospel of your salvation, and believed in him, were sealed with the promised Holy Spirit,"},
+   {"n": "14", "t": "who is the guarantee of our inheritance until we acquire possession of it, to the praise of his glory."}
+  ],
+  "puzzle": {
+   "1": ["were sealed with the promised Holy Spirit"],
+   "2": ["when you heard the word of truth, the gospel of your salvation, and believed in him", "who is the guarantee of our inheritance until we acquire possession of it"],
+   "3": ["when you heard the word of truth, the gospel of your salvation, and believed in him, were sealed with the promised Holy Spirit", "who is the guarantee of our inheritance until we acquire possession of it, to the praise of his glory"]
+  },
+  "quiz": {
+   "1": [
+    {"q": "What did we receive when we heard and believed the gospel of salvation?", "hint": "It is at the end of verse 13.", "opts": ["The seal of the promised Holy Spirit", "A very big certificate"], "a": 0, "why": "To those who hear and believe the gospel, God gives <b>the seal of the Spirit</b> — a mark that says, “This one is mine.”"},
+    {"q": "What is the good news we heard called?", "hint": "Look in the middle of verse 13.", "opts": ["The word of truth, the gospel of salvation", "An entertaining old story"], "a": 0, "why": "It is <b>the word of truth, the gospel of salvation</b> — the news that Jesus saved us."},
+    {"q": "What does the Spirit become for our inheritance?", "hint": "The beginning of verse 14.", "opts": ["A guarantee", "A calculator"], "a": 0, "why": "The Spirit is the <b>guarantee</b> of our inheritance — the sure sign that God will keep his promise."}
+   ],
+   "2": [
+    {"q": "Which is the best meaning of “sealed”?", "hint": "In old days people stamped important documents.", "opts": ["Stamping to confirm ownership and promise", "Drawing a mark on the face", "Writing only a name on a letter"], "a": 0, "why": "Sealing is the stamp that confirms we are <b>God's possession</b>. So we live with assurance."},
+    {"q": "What did we <u>hear</u> in today's passage?", "hint": "The order in verse 13 is hear → believe → sealed.", "opts": ["The word of truth, the gospel of salvation", "Wise stories of the world", "A teacher's praise"], "a": 0, "why": "Hear → believe → sealed. God speaks, and we respond by believing."},
+    {"q": "Why is the Spirit the guarantee of our inheritance?", "hint": "End of verse 14: “to the praise of his glory.”", "opts": ["Because he confirms in advance what we will fully receive", "Because we must guarantee it ourselves", "Because no guarantee is needed"], "a": 0, "why": "We have not yet received the whole inheritance, but the Spirit <b>guarantees it in advance</b>, making our hope certain."},
+    {"q": "Which is the best meaning of “the promised Holy Spirit”?", "hint": "It means God gave us the One he promised.", "opts": ["That God gave us the Holy Spirit he promised", "That the Spirit has not yet come", "That the Spirit is a feeling we make"], "a": 0, "why": "God gave us the Spirit <b>as he promised</b>. That is why he is called the promised Holy Spirit."},
+    {"q": "What did God give us after we heard and believed the gospel?", "hint": "Look at the end of the passage.", "opts": ["The seal of the promised Holy Spirit", "Much wealth", "High wisdom"], "a": 0, "why": "“when you believed, you were <b>sealed with the promised Holy Spirit</b>” — God stamped believers with the Spirit."}
+   ],
+   "3": [
+    {"q": "Which is the order of salvation in Ephesians 1:13?", "hint": "Find the actions in verse 13 in order.", "opts": ["Hearing the gospel → believing → sealed with the Spirit", "Sealed → believing → hearing", "Believing → sealed → hearing", "Hearing → sealed → believing"], "a": 0, "why": "Hear → believe → sealed. The seal is <b>God's confirmation</b> given to those who believe."},
+    {"q": "What does the “guarantee” of verse 14 mean for us today?", "hint": "A down payment makes a contract certain.", "opts": ["God confirms in advance that the heavenly inheritance we do not yet fully enjoy is surely ours", "We give something to God as security", "It shows salvation depends on our effort", "It shows we may give up the inheritance"], "a": 0, "why": "A guarantee is a pledge that it <b>will surely be fulfilled</b>. The Spirit is in us as that pledge."},
+    {"q": "Which 2027 theme of the order of salvation does Ephesians 1:13-14 come closest to?", "hint": "May–August 2027 is ⑤ Justification; September–December is ⑥ Adoption.", "opts": ["A word that shines on both ⑤ Justification (May, grace) and ⑥ Adoption (October, inheritance)", "A word explaining only ① Calling", "A word explaining only ③ Conversion", "A word explaining only ⑦ Sanctification"], "a": 0, "why": "Being declared righteous freely (justification) and receiving the inheritance as a child (adoption) shine together here. We plant this seed in January and share the fruit in October."},
+    {"q": "What purpose of salvation does “to the praise of his glory” name?", "hint": "Think of the final purpose of salvation.", "opts": ["That God's glory may be revealed through our praise", "That we may live more comfortably", "That we may get ahead of others", "It was given for no purpose"], "a": 0, "why": "The purpose of salvation is <b>God's glory</b>. That is why our days become praise."},
+    {"q": "Which best explains how salvation begins and is confirmed in Ephesians 1:13-14?", "hint": "See who begins it and who confirms it.", "opts": ["It begins in God's plan and promise and is confirmed by the Spirit's seal", "It begins with our decision and is completed by effort", "It begins with the pastor's proclamation and the church completes it", "It begins by chance and continues by mood"], "a": 0, "why": "Salvation begins in <b>God's plan and promise</b> and is confirmed by <b>the Spirit's seal</b>. It is not our achievement."}
+   ]
+  },
+  "mission": {
+   "verseRef": "Ephesians 1:13",
+   "verseLine": "were sealed with the promised Holy Spirit",
+   "life": "This week, write the gospel that saved me in one sentence and read it aloud to your family.",
+   "steps": [
+    {"t": "I read one verse of the passage aloud in front of my family", "s": "Ephesians 1:13 — were sealed with the promised Holy Spirit"},
+    {"t": "My family reads the same verse too, and we share one word that stays with us", "s": "Choose one of “sealing,” “guarantee,” or “gospel.”"},
+    {"t": "We promise and practice this week's life mission together", "s": "Write the gospel that saved me in one sentence and share it with your family"},
+    {"t": "I write one line about today's Word and thanks", "s": "It is even better to write down a word your family shared"}
+   ],
+   "soloSteps": [
+    {"t": "I quietly read one verse of today's passage aloud", "s": "Ephesians 1:13 — were sealed with the promised Holy Spirit"},
+    {"t": "I read the verse slowly again and choose one word to meditate on", "s": "Choose one of “sealing,” “guarantee,” or “gospel.”"},
+    {"t": "I keep this week's life mission in my heart and practice it", "s": "Write the gospel that saved me in one sentence and read it aloud once"},
+    {"t": "I write one line of thanks or prayer that stayed with me today", "s": "Write down one line of thanks or prayer from today"}
+   ]
+  }
+ }
+}

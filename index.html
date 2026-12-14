@@ -786,7 +786,7 @@ html[lang="en"] .sermon-note,html[lang="en"] .sermon-intro,html[lang="en"] .serm
     <p id="splash-countdown">10초 뒤 새벽 말씀 배달로 이동합니다</p>
     <button type="button" class="ver-btn" id="splash-ver" aria-label="업데이트 내역 보기">
       <!-- 버전을 올릴 때는 이 글자와 아래 APP_VERSION 두 곳만 고치면 됩니다. -->
-      <span>ver 1.5.0 · 성현벧엘교회</span>
+      <span>ver 1.5.1 · 성현벧엘교회</span>
       <span class="sep" aria-hidden="true"></span>
       <span class="hint">업데이트 내역</span>
       <span class="chev" aria-hidden="true">▾</span>
@@ -1877,10 +1877,27 @@ function openSheet(opts){
 document.getElementById('scrim').addEventListener('click', closeSheet);
 
 /* ---------- 업데이트 내역 (changelog) ---------- */
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.5.1';
 const CHANGELOG = [
   {
-    ver:'v1.5.0', date:'2026.12.14', latest:true,
+    ver:'v1.5.1', date:'2026.12.14', latest:true,
+    ko:{ title:'가족 성경 탐험 전체 영문(KO/EN) 전환 및 참여 지원', items:[
+      '가족 성경 탐험 첫 화면과 화면 위쪽에 KO | EN 전환 버튼을 더했어요 — 고른 언어는 새벽 말씀 앱과 함께 쓰입니다',
+      '영어 화면에서는 시작 화면 · 탭 · 설정 · 주중 미션 안내까지 모두 영어로 바뀝니다',
+      '말씀 퀴즈 · 말씀 순서 퍼즐 · 짝꿍 미션과 주중 말씀 미션을 영어 본문(ESV)과 영어 문제로 참여할 수 있어요',
+      'MY 달란트와 달란트 랭킹(1~3위 금관 · 은관 · 동관, 이름 마스킹)도 영어로 볼 수 있어요',
+      '짝꿍 미션 보너스를 「힌트 도우미 협동 보너스 +10」으로 정리했어요 — 역할과 상관없이 함께 완성하면 함께 쌓입니다',
+    ]},
+    en:{ title:'Family Bible Exploration Full English (KO/EN) Support', items:[
+      'KO | EN buttons now sit on the start screen and in the header of Family Bible Exploration \u2014 the language is shared with the Dawn Word app',
+      'In English the start screen, tabs, settings and weekday mission guides all appear in English',
+      'Bible Quiz, Verse Order Puzzle, Buddy Mission and the weekday mission can now be played in English, with ESV verse text',
+      'MY Talent and the Talent Ranking (gold, silver and bronze crowns for the top three, names masked) are available in English too',
+      'The Buddy Mission bonus is now the \u201cHint Helper Teamwork Bonus +10\u201d \u2014 whoever plays which role, finishing together earns it',
+    ]},
+  },
+  {
+    ver:'v1.5.0', date:'2026.12.14',
     ko:{ title:'가족 성경 탐험 대폭 개편 (트랙 · 랭킹 · 혼자 참여)', items:[
       '\u2018가족 성경 탐험\u2019에 새싹 · 줄기 · 열매 세 트랙을 세우고, 화면을 주일 성경탐험 · 주중 성경탐험 · MY 달란트 세 가지로 정리했어요',
       '혼자 오시는 분을 위한 \u2018🙋 혼자 참여해요\u2019 모드 — 주중 성경탐험 1~4단계가 혼자 읽고 묵상·실천하는 말로 바뀝니다',
