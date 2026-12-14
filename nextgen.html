@@ -484,6 +484,21 @@ section.view.on{display:block;animation:fade .34s ease}
 .wchip.on{border-color:var(--olive-line);background:var(--olive-soft)}
 .wchip.on b{color:var(--olive-deep)}
 .wchip.on span{color:var(--olive-deep);opacity:.82}
+.wchip.is-locked{background:#F7F4EB;border-style:dashed;border-color:#DFD8C6}
+.wchip.is-locked b{color:var(--ink-faint)}
+.wchip.is-locked.on{background:#F2EFE3;border-style:solid;border-color:#CFC6AC}
+.wchip.is-locked.on b{color:var(--ink-soft)}
+
+/* ---------- 아직 오지 않은 주일 (잠금 안내) ---------- */
+.lock-hero{text-align:center}
+.lock-hero .lock-big{font-size:2.35rem;line-height:1;margin:2px 0 8px}
+.lock-hero h1{font-size:1.42rem;letter-spacing:-.02em;line-height:1.4}
+.lock-lead{margin:10px auto 0;max-width:27em;font-size:.9rem;line-height:1.85;color:rgba(244,241,230,.8);font-weight:600}
+.lock-act{margin-top:18px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.lock-card{text-align:center;padding:34px 22px 30px}
+.lock-card .lock-big{font-size:2.35rem;line-height:1;margin-bottom:10px}
+.lock-card h2{font-family:var(--font-title);font-size:1.26rem;font-weight:400;letter-spacing:-.01em;line-height:1.45}
+.lock-card .lock-act{margin-top:16px}
 .small{font-size:.82rem}
 .muted{color:var(--ink-soft)}
 .course .go{display:none;color:var(--ink-faint);font-weight:700;font-size:1.16rem;flex:none}
@@ -1235,18 +1250,31 @@ strong,b{font-weight:700}
   }
 
   function nearestLessonId() {
-    var ls = S.state.lessons || [];
+    // 기본 활성 주간은 서버가 정합니다 (오늘 기준 가장 최근 지난 주일).
+    var ls = (S.state && S.state.lessons) || [];
     if (!ls.length) return '';
-    var t = new Date(); t.setHours(0, 0, 0, 0);
-    var best = null;
-    ls.forEach(function (w) {
-      var d = new Date((w.iso || '') + 'T00:00:00');
-      var diff = d - t;
-      if (!isNaN(diff) && diff >= -86400000) {
-        if (!best || diff < best.diff) best = { id: w.id, diff: diff };
-      }
-    });
-    return best ? best.id : ls[ls.length - 1].id;
+    var def = S.state.default_lesson || '';
+    for (var i = 0; i < ls.length; i++) if (ls[i].id === def && !ls[i].locked) return def;
+    for (var j = 0; j < ls.length; j++) if (!ls[j].locked) return ls[j].id;
+    return ls[0].id;
+  }
+
+  function baseLesson() {
+    var ls = (S.state && S.state.lessons) || [];
+    var def = (S.state && S.state.default_lesson) || '';
+    for (var i = 0; i < ls.length; i++) if (ls[i].id === def) return ls[i];
+    return ls[0] || null;
+  }
+
+  function pickWeek(id) {
+    var ls = (S.state && S.state.lessons) || [];
+    for (var i = 0; i < ls.length; i++) if (ls[i].id === id && !ls[i].locked) return id;
+    return nearestLessonId();
+  }
+
+  // 2026-12-20 → 12/20 · 2027-01-03 → 1/3
+  function md(iso) {
+    return String(iso || '').slice(5).replace('-', '/').replace(/^0/, '').replace('/0', '/');
   }
 
   /* ---------------------------------------------------------------- 시작 화면 */
@@ -1343,7 +1371,7 @@ strong,b{font-weight:700}
         S.token = r.json.token; st(LS.token, S.token);
         S.state = r.json.data;
         S.child = S.state.child.id; st(LS.child, String(S.child));
-        S.week = g(LS.week + S.child, '') || nearestLessonId();
+        S.week = pickWeek(g(LS.week + S.child, ''));
         st(LS.week + S.child, S.week);
         showApp(); boot();
         if (startMode === 'add') toast(S.state.child.name + ' 어린이를 더했어요.');
@@ -1357,9 +1385,7 @@ strong,b{font-weight:700}
   function applyState(data) {
     S.state = data;
     S.child = data.child.id; st(LS.child, String(S.child));
-    var ls = data.lessons || [];
-    var has = ls.some(function (w) { return w.id === S.week; });
-    if (!has) S.week = g(LS.week + S.child, '') || nearestLessonId();
+    S.week = pickWeek(S.week || g(LS.week + S.child, ''));
     st(LS.week + S.child, S.week);
   }
 
@@ -1377,7 +1403,7 @@ strong,b{font-weight:700}
     api('/select', { method: 'POST', body: { child_id: id } }).then(function (r) {
       if (!r.ok) { toast(r.json.message || '아이를 바꾸지 못했어요.'); return; }
       applyState(r.json.data);
-      S.G = null; S.week = g(LS.week + S.child, '') || nearestLessonId();
+      S.G = null; S.week = pickWeek(g(LS.week + S.child, ''));
       st(LS.week + S.child, S.week);
       renderChrome(); go(S.tab === 'admin' ? 'home' : S.tab);
       toast(S.state.child.name + ' 어린이 화면이에요.');
@@ -1474,6 +1500,64 @@ strong,b{font-weight:700}
       '<div class="v">' + esc(v) + '<small>' + esc(unit) + '</small></div></div>';
   }
 
+  /* 아이 화면 위쪽 주간 탭 — 기본 활성 주간 + 다가오는 주일, 서버가 3개까지만 내려 줍니다. */
+  function weekChipsHTML(cur) {
+    return (S.state.lessons || []).map(function (x) {
+      return '<button class="wchip' + (x.id === cur.id ? ' on' : '') + (x.locked ? ' is-locked' : '') +
+        '" data-w="' + x.id + '">' +
+        '<b>' + (x.locked ? '🔒 ' : '') + esc(md(x.iso)) + '</b>' +
+        '<span>' + esc(x.locked ? '주일 아침 오픈' : x.title) + '</span></button>';
+    }).join('');
+  }
+
+  function bindWeekChips(host) {
+    $$('.wchip', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        sfx.tap(); S.week = b.dataset.w; st(LS.week + S.child, S.week); renderHome();
+      });
+    });
+    var back = $('[data-lock-back]', host);
+    if (back) back.addEventListener('click', function () {
+      sfx.tap(); S.week = nearestLessonId(); st(LS.week + S.child, S.week); renderHome();
+    });
+  }
+
+  /* 아직 주일이 오지 않은 주간 — 본문·퀴즈 대신 기다림의 안내만 보여 줍니다. */
+  function lockHeroHTML(w) {
+    var base = baseLesson();
+    return '<div class="hero lock-hero">' +
+      '<div class="hero-top">' +
+      '<span class="chip-stage">' + esc(w.stage.chip) + '</span>' +
+      '<span class="chip-stage chip-gold">' + esc(w.sunday) + '</span>' +
+      '<span class="hero-date">' + esc(w.dateLabel) + '</span>' +
+      '</div>' +
+      '<div class="lock-big">🔒</div>' +
+      '<h1>' + esc(w.openNote || (md(w.iso) + ' 주일 아침에 오픈 됩니다.')) + '</h1>' +
+      '<p class="lock-lead">아직 그 주일이 오지 않았어요.<br>' + esc(md(w.iso)) + ' 주일 아침에 함께 모여 이 말씀을 펼쳐요.<br>' +
+      (base ? '그때까지 ' + esc(md(base.iso)) + ' 말씀을 가족과 함께 다시 읽어 보아요.' : '그때까지 이번 주 말씀을 다시 읽어 보아요.') + '</p>' +
+      '<div class="lock-act"><button class="btn btn-main" data-lock-back="1">' +
+      (base ? esc(md(base.iso)) + ' 말씀으로 돌아가기' : '이번 주 말씀으로 돌아가기') + '</button></div>' +
+      '</div>';
+  }
+
+  function lockCardHTML(w, backLabel) {
+    var base = baseLesson();
+    return '<div class="game-shell"><div class="card card-pad lock-card">' +
+      '<div class="lock-big">🔒</div>' +
+      '<h2>' + esc(w.openNote || (md(w.iso) + ' 주일 아침에 오픈 됩니다.')) + '</h2>' +
+      '<p class="small muted" style="margin-top:10px">아직 그 주일이 오지 않았어요. ' + esc(md(w.iso)) + ' 주일 아침에 함께 열려요.<br>' +
+      (base ? esc(md(base.iso)) + ' 말씀을 다시 살펴보며 기다려 주세요.' : '이번 주 말씀을 다시 살펴보며 기다려 주세요.') + '</p>' +
+      '<div class="lock-act"><button class="btn btn-gold" data-lock-back="1">' + esc(backLabel) + '</button></div>' +
+      '</div></div>';
+  }
+
+  function bindLockBack(host) {
+    var back = $('[data-lock-back]', host);
+    if (back) back.addEventListener('click', function () {
+      sfx.tap(); S.week = nearestLessonId(); st(LS.week + S.child, S.week); go('home');
+    });
+  }
+
   function renderHome() {
     var w = CUR();
     var host = $('#v-home');
@@ -1482,11 +1566,13 @@ strong,b{font-weight:700}
         '<p class="small-muted" style="margin-top:8px">담임목사님이 주간 본문을 올리면 여기에 나타나요.</p></div>';
       return;
     }
+    var weekChips = weekChipsHTML(w);
+    if (w.locked) {
+      host.innerHTML = '<div class="week-row">' + weekChips + '</div>' + lockHeroHTML(w);
+      bindWeekChips(host);
+      return;
+    }
     var tr = TRACK[track()], dc = doneCount(w), mc = misCount(w);
-    var weekChips = (S.state.lessons || []).map(function (x) {
-      return '<button class="wchip' + (x.id === w.id ? ' on' : '') + '" data-w="' + x.id + '">' +
-        '<b>' + esc((x.iso || '').slice(5).replace('-', '/')) + '</b><span>' + esc(x.title) + '</span></button>';
-    }).join('');
 
     host.innerHTML =
       '<div class="week-row">' + weekChips + '</div>' +
@@ -1592,6 +1678,7 @@ strong,b{font-weight:700}
     if (S.G) { renderGame(); return; }
     var w = CUR();
     if (!w) { host.innerHTML = '<p class="small muted" style="padding:24px 0">주일 자료를 준비하고 있어요.</p>'; return; }
+    if (w.locked) { host.innerHTML = lockCardHTML(w, '이번 주 말씀 보기'); bindLockBack(host); return; }
     var d = doneOf(w), tr = TRACK[track()];
 
     host.innerHTML = '<div class="game-shell">' +
@@ -1635,6 +1722,8 @@ strong,b{font-weight:700}
 
   function startCourse(id) {
     var w = CUR();
+    if (!w) { toast('주일 자료가 아직 없어요.'); return; }
+    if (w.locked) { toast(w.openNote || (md(w.iso) + ' 주일 아침에 오픈 됩니다.')); return; }
     S.G = {
       id: id, qi: 0, pos: 0, answered: false, correct: 0, combo: 0, best: 0, earned: 0,
       placed: 0, miss: 0, items: [], order: [], turns: [], turn: 0, sc: [0, 0], names: ['', '']
@@ -1973,6 +2062,7 @@ strong,b{font-weight:700}
   function renderWeek() {
     var w = CUR(), host = $('#v-week');
     if (!w) { host.innerHTML = '<p class="small muted" style="padding:24px 0">주간 자료를 준비하고 있어요.</p>'; return; }
+    if (w.locked) { host.innerHTML = lockCardHTML(w, '이번 주 말씀 보기'); bindLockBack(host); return; }
     var m = mis(w), n = misCount(w);
     var steps = (w.mission && w.mission.steps) || [];
 
@@ -2138,7 +2228,7 @@ strong,b{font-weight:700}
   }
 
   function renderTalent() {
-    var w = CUR(), host = $('#v-talent');
+    var w = baseLesson(), host = $('#v-talent');
     var stn = stampCount();
     var filled = stn === 0 ? 0 : (stn % 12 === 0 ? 12 : stn % 12);
     var log = (S.state.talents.log || []).slice(0, 40);
@@ -2612,7 +2702,7 @@ strong,b{font-weight:700}
   /* ---------------------------------------------------------------- 시작 */
 
   function boot() {
-    S.week = g(LS.week + S.child, '') || nearestLessonId();
+    S.week = pickWeek(g(LS.week + S.child, ''));
     renderChrome();
     go('home');
   }

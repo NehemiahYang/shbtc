@@ -171,11 +171,19 @@ def make_blueprint(helpers):
 
     # ------------------------------------------------------------ 공통 도우미
 
+    _seed_once = {"done": False}
+    _seed_once_lock = threading.Lock()
+
     def _ensure(con):
         con.executescript(SCHEMA)
-        n = con.execute("SELECT COUNT(*) c FROM nextgen_lessons").fetchone()["c"]
-        if n == 0:
-            _seed_lessons(con)
+        # seed 파일은 「처음 한 번」이 아니라 「서버가 뜰 때마다」 한 번 읽어,
+        # 아직 DB에 없는 주간만 INSERT OR IGNORE 로 더합니다.
+        # (이미 있는 주간과 관리자 화면에서 고친 자료는 건드리지 않습니다.)
+        if not _seed_once["done"]:
+            with _seed_once_lock:
+                if not _seed_once["done"]:
+                    _seed_lessons(con)
+                    _seed_once["done"] = True
 
     def _seed_lessons(con):
         try:
@@ -279,18 +287,63 @@ def make_blueprint(helpers):
         )
         return amount
 
+    # ------------------------------------------------------------ 주간 노출 규칙
+    #  · 기본 활성 주간 : 오늘(Asia/Seoul) 기준 가장 최근에 지난(또는 오늘인) 주일
+    #  · 아이 화면 탭 : 기본 활성 주간 1개 + 다가오는 주일 최대 2개 = 3개
+    #  · 아직 주일이 오지 않은 주간은 잠금 — 본문/퀴즈 대신 「N/M 주일 아침에 오픈 됩니다.」
+    #  · 담임목사 관리자 화면에서는 전체 주간을 그대로 보여 줍니다.
+
+    def _today_kst():
+        import datetime as _dt
+
+        return _dt.datetime.now(_dt.timezone(_dt.timedelta(hours=9))).strftime("%Y-%m-%d")
+
+    def _md(iso_date):
+        """2026-12-20 → 12/20 (안내 문구용)"""
+        try:
+            return "%d/%d" % (int(iso_date[5:7]), int(iso_date[8:10]))
+        except Exception:
+            return iso_date or ""
+
+    def _is_locked(iso_date):
+        d = (iso_date or "").strip()
+        return bool(d) and d > _today_kst()
+
+    def _lock_note(iso_date):
+        return "%s 주일 아침에 오픈 됩니다." % _md(iso_date)
+
+    def _lesson_rows(con):
+        return con.execute(
+            "SELECT * FROM nextgen_lessons WHERE active=1 ORDER BY iso_date, sort_no"
+        ).fetchall()
+
+    def _week_window(con):
+        """(보이는 주간 rows, 기본 활성 주간 row) — 보이는 주간은 최대 3개."""
+        rows = _lesson_rows(con)
+        today = _today_kst()
+        past = [r for r in rows if (r["iso_date"] or "") <= today]
+        future = [r for r in rows if (r["iso_date"] or "") > today]
+        if past:
+            base = past[-1]
+            return [base] + future[:2], base
+        # 아직 지난 주일 자료가 하나도 없으면 가장 가까운 주일을 기본으로 두고 잠급니다.
+        return future[:3], (future[0] if future else None)
+
     def _lesson_row(con, lesson_id):
         if lesson_id:
             row = con.execute("SELECT * FROM nextgen_lessons WHERE id=?", (lesson_id,)).fetchone()
             if row:
                 return row
-        return con.execute(
-            "SELECT * FROM nextgen_lessons WHERE active=1 ORDER BY iso_date, sort_no LIMIT 1"
-        ).fetchone()
+        visible, base = _week_window(con)
+        if base:
+            return base
+        return visible[0] if visible else None
 
-    def _lesson_public(row):
+    def _lesson_public(row, today=None):
         if not row:
             return None
+        today = today or _today_kst()
+        locked = bool(row["iso_date"]) and row["iso_date"] > today
         try:
             verses = json.loads(row["verses_json"] or "[]")
         except Exception:
@@ -322,6 +375,8 @@ def make_blueprint(helpers):
             "quiz": quiz,
             "mission": mission,
             "active": bool(row["active"]),
+            "locked": locked,
+            "openNote": _lock_note(row["iso_date"]) if locked else "",
         }
 
     def _stamp_lessons(con, child_id):
@@ -415,17 +470,16 @@ def make_blueprint(helpers):
     # ------------------------------------------------------------ 아이 화면 상태
 
     def _state(con, fam, child, tok, extra=None):
-        lessons = [
-            _lesson_public(r)
-            for r in con.execute(
-                "SELECT * FROM nextgen_lessons WHERE active=1 ORDER BY iso_date, sort_no"
-            ).fetchall()
-        ]
+        visible, base = _week_window(con)
+        today = _today_kst()
+        lessons = [_lesson_public(r, today) for r in visible]
         stamps = _stamp_lessons(con, child["id"])
         data = {
             "family": _family_public(con, fam),
             "child": {"id": child["id"], "name": child["name"], "track": child["track"]},
             "lessons": lessons,
+            "today": today,
+            "default_lesson": base["id"] if base else "",
             "progress": _progress(con, child["id"]),
             "talents": {
                 "balance": _balance(con, child["id"]),
@@ -600,10 +654,23 @@ def make_blueprint(helpers):
                 400,
             )
         lesson = _lesson_row(con, body.get("lesson") or body.get("lesson_id"))
-        if not lesson:
+        if not lesson or not lesson["active"]:
             return None, None, None, None, (
                 jsonify(ok=False, code="no_lesson", message="주일 자료가 아직 없습니다."),
                 400,
+            )
+        # 아직 주일이 오지 않은 주간은 서버에서도 퀴즈·퍼즐·미션 제출을 막습니다.
+        if _is_locked(lesson["iso_date"]):
+            return None, None, None, None, (
+                jsonify(
+                    ok=False,
+                    code="week_locked",
+                    locked=True,
+                    lesson_id=lesson["id"],
+                    opens_on=lesson["iso_date"],
+                    message=_lock_note(lesson["iso_date"]),
+                ),
+                403,
             )
         _touch(con, s, fam, child)
         return fam, child, lesson, s, None
