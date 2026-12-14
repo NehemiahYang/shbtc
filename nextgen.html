@@ -1767,7 +1767,7 @@ strong,b{font-weight:700}
 
       '<div class="card path-card"><div style="display:flex;align-items:center;gap:12px">' +
       '<div class="path-ico week">🏡</div><div><div class="tag week">주중 1가지 · 월~토 중 하루</div><h3>주중 성경탐험</h3><p class="path-sub">(말씀 한 절 따라 읽기 &amp; 생활 미션)</p></div></div>' +
-      '<p>' + (S.solo ? '10분이면 충분해요. 혼자서도 말씀 앞에 서고, 주일 아침까지 마쳐요.' : '가정에서 10분이면 충분해요. 가족과 함께 말씀 앞에 서고, 주일 아침까지 마쳐요.') + '</p>' +
+      '<p>' + (S.solo ? '10분이면 충분해요. 혼자서도 말씀 앞에 서고, 토요일 저녁까지 마쳐요.' : '가정에서 10분이면 충분해요. 가족과 함께 말씀 앞에 서고, 토요일 저녁까지 마쳐요.') + '</p>' +
       '<div class="bar gold"><i style="width:' + Math.round(mc / 4 * 100) + '%"></i></div>' +
       '<div class="foot"><span class="mini-note">4단계 중 ' + mc + '단계 완료 · +15 달란트</span>' +
       '<button class="btn ' + (mcDone ? 'btn-done gold' : 'btn-gold') + ' btn-sm" data-go="week">' +
@@ -2425,6 +2425,48 @@ strong,b{font-weight:700}
     { c: 'lilac', ic: IC.pencil, label: '감사 소감' }
   ];
 
+  // 혼자 참여해요(solo)일 때, 주중 미션 1~4단계 문구를 혼자 묵상·실천 문구로 바꿔 보여 줍니다.
+  // 주간 자료(DB 원문)는 그대로 두고 화면에 그릴 때만 바꿔요.
+  function soloStepText(step, i) {
+    var t = String((step && step.t) || '');
+    var s = String((step && step.s) || '');
+
+    if (i === 0) {
+      // 내가 먼저 오늘 본문 한 절을 가족 앞에서 소리 내어 읽어요 → 오늘 본문 한 절을 조용히 소리 내어 읽어요
+      t = t.replace(/^내가 먼저\s*/, '').replace(/가족\s*앞에서\s*/, '조용히 ');
+      t = t.replace(/가족\s*(과|도|이)?\s*함께\s*/, '');
+    } else if (i === 1) {
+      // 가족도 함께 같은 구절을 읽고, 한 단어를 서로 나누어요 → 다시 천천히 읽고 한 단어를 골라 묵상해요
+      if (/같은 구절을 읽고/.test(t)) {
+        t = '구절을 다시 천천히 읽고, 마음에 남는 한 단어를 골라 묵상해요';
+      } else {
+        t = t.replace(/^가족\s*(과|도)?\s*함께\s*/, '').replace(/\s*소리 내어 함께 외워요/, ' 소리 내어 외워 보세요');
+      }
+      s = s.replace(/골라도 좋아요\s*$/, '골라 마음에 새겨 보세요')
+           .replace(/가족과 이야기해 보아도 좋아요/, '마음에 되새겨 보아도 좋아요');
+    } else if (i === 2) {
+      // 생활 미션을 가족과 함께 약속하고 실천해요 → 마음에 새기고 삶에서 실천해요
+      t = t.replace(/가족\s*과\s*함께\s*약속하고\s*실천해요/, '마음에 새기고 삶에서 실천해요')
+           .replace(/가족\s*(과|도)?\s*함께\s*/, '');
+      s = s.replace(/가족 한 사람에게/, '가까운 사람이나 가족에게')
+           .replace(/가족 앞에서 서로 고백해요/, '혼자 소리 내어 고백해도 좋아요')
+           .replace(/가족에게 먼저 함께 지켜 가요/, '가까운 사람에게 먼저 지켜 가요')
+           .replace(/가족과 함께 나누기/, '마음에 새기며 묵상하기')
+           .replace(/가족이 함께 기도할 소원/, '내가 기도할 소원');
+    } else {
+      // 가족이 나눈 한마디도 함께 적어 주면 더 좋아요 → 오늘 마음에 남은 감사나 기도를 한 줄로 남겨 보세요
+      s = s.replace(/가족이 나눈 한마디도 함께 적어 주면 더 좋아요/, '오늘 마음에 남은 감사나 기도를 한 줄로 남겨 보세요');
+    }
+
+    // 위 문구에 없는 새 표현이 들어와도 '가족'이 남아 있으면 혼자 참여에 맞게 다듬습니다.
+    // (이미 '가까운 사람이나 가족에게'로 다듬은 곳은 그대로 둡니다.)
+    t = t.replace(/가까운 사람이나 가족에게/g, '\u0000').replace(/가족/g, '가까운 사람')
+         .replace(/\u0000/g, '가까운 사람이나 가족에게').replace(/\s{2,}/g, ' ').trim();
+    s = s.replace(/가까운 사람이나 가족에게/g, '\u0000').replace(/가족/g, '가까운 사람')
+         .replace(/\u0000/g, '가까운 사람이나 가족에게').replace(/\s{2,}/g, ' ').trim();
+    return { t: t, s: s };
+  }
+
   function renderWeek() {
     var w = CUR(), host = $('#v-week');
     if (!w) { host.innerHTML = '<p class="small muted" style="padding:24px 0">주간 자료를 준비하고 있어요.</p>'; return; }
@@ -2438,7 +2480,7 @@ strong,b{font-weight:700}
       '<div class="mission-scene">' + SCENE + '</div>' +
       '<div class="eyebrow" style="margin-bottom:10px">' +
       '<span class="chip-stage">주중 1가지 특별 성경공부</span>' +
-      '<span class="day">월~토 중 하루 · 주일 아침까지</span></div>' +
+      '<span class="day">월~토 중 하루 · 토요일 저녁까지</span></div>' +
       '<h2>말씀 한 절 따라 읽기<br>&amp; 생활 미션</h2>' +
       '<p>' + esc(w.passage) + ' — “' + esc(w.mission && w.mission.verseLine || '') + '”<br>' +
       (solo ? '10분이면 충분해요. 혼자서도 말씀 앞에 서요.' : '가정에서 10분, 가족과 함께 말씀 앞에 서요.') +
@@ -2453,9 +2495,10 @@ strong,b{font-weight:700}
       steps.map(function (s, i) {
         var on = i < 3 ? !!m.steps[i] : (m.paid || !!(m.note || '').trim());
         var art = STEP_ART[i] || STEP_ART[0];
+        var txt = solo ? soloStepText(s, i) : { t: s.t, s: s.s };
         return '<button class="step' + (on ? ' on' : '') + '" data-step="' + i + '">' +
           badge(art.c, art.ic, 38) +
-          '<span class="st"><b>' + (i + 1) + '단계 · ' + esc(s.t) + '</b><span>' + esc(s.s) + '</span></span>' +
+          '<span class="st"><b>' + (i + 1) + '단계 · ' + esc(txt.t) + '</b><span>' + esc(txt.s) + '</span></span>' +
           '<span class="box" style="margin-left:auto">' + (on ? '✓' : '') + '</span></button>';
       }).join('') +
       '</div></div>' +
@@ -2496,8 +2539,8 @@ strong,b{font-weight:700}
       '<h2 style="font-family:var(--font-title);font-size:1.1rem;font-weight:400">' + (solo ? '말씀 앞에 선 나에게' : '함께하는 가족분들께') + '</h2>' +
       '<span class="right" style="margin-left:auto">' + esc(w.dateLabel) + '</span></div>' +
       '<div class="fam-icons" style="margin-top:12px">' +
-      '<span class="fi"><span class="ic" style="background:' + PASTEL.mint[0] + ';color:' + PASTEL.mint[1] + '">' + IC.book + '</span>같이 읽기</span>' +
-      '<span class="fi"><span class="ic" style="background:' + PASTEL.sky[0] + ';color:' + PASTEL.sky[1] + '">' + IC.chat + '</span>한 단어 나눔</span>' +
+      '<span class="fi"><span class="ic" style="background:' + PASTEL.mint[0] + ';color:' + PASTEL.mint[1] + '">' + IC.book + '</span>' + (solo ? '혼자 읽기' : '같이 읽기') + '</span>' +
+      '<span class="fi"><span class="ic" style="background:' + PASTEL.sky[0] + ';color:' + PASTEL.sky[1] + '">' + IC.chat + '</span>' + (solo ? '한 단어 묵상' : '한 단어 나눔') + '</span>' +
       '<span class="fi"><span class="ic" style="background:' + PASTEL.apricot[0] + ';color:' + PASTEL.apricot[1] + '">' + IC.heart + '</span>생활 약속</span>' +
       '<span class="fi"><span class="ic" style="background:' + PASTEL.lilac[0] + ';color:' + PASTEL.lilac[1] + '">' + IC.pencil + '</span>한 줄 기록</span>' +
       '</div>' +
