@@ -1636,7 +1636,7 @@ strong,b{font-weight:700}
     "주간 자료": "Week material",
     "주간 자료를 준비하고 있어요.": "Preparing this week's material.",
     "주간 자료를 찾지 못했어요.": "Could not find the week material.",
-    "주세요. 도전자가 스스로 고를 때까지 기다려 주는 것이 이 미션의 목적이에요.": ". Waiting until the challenger chooses is the point of this mission.",
+    "주세요. 도전자가 스스로 고를 때까지 기다려 주는 것이 이 미션의 목적이에요.": " — and wait until the challenger chooses on their own. That is the point of this mission.",
     "주세요. 동생이 스스로 고를 때까지 기다려 주는 것이 이 미션의 목적이에요.": ". The point of this mission is to wait until the younger one chooses on their own.",
     "주일": "Sunday",
     "주일 3코스를 모두 마치면 스탬프 1개.": "Finish all three Sunday courses for one stamp.",
@@ -1680,7 +1680,7 @@ strong,b{font-weight:700}
     "지울 아이를 골라 주세요.": "Please choose a child to delete.",
     "진 사람은": "The hint helper",
     "진리 · 영접 · 신뢰 · 확신": "Truth · receiving · trust · assurance",
-    "진행": "Guide",
+    "진행": "",
     "진행 상황을 초기화했어요.": "Progress reset.",
     "짝꿍 미션": "Buddy Mission",
     "짝꿍 미션 (형제자매 + 동생 + 친구 + 부모 등)": "Buddy Mission (siblings, friends, parents, and more)",
@@ -1720,7 +1720,7 @@ strong,b{font-weight:700}
     "퀴즈 콤보 보너스 (3연속부터)": "Quiz combo bonus (from 3 in a row)",
     "퀴즈 한 번에 다 맞혀 2배": "Perfect quiz 2x",
     "퀴즈·퍼즐·주중 미션 복사": "Copy quiz · puzzle · weekday mission",
-    "탐험": "Quest",
+    "탐험": "",
     "탐험 시작하기 →": "Start Quest →",
     "트랙": "Track",
     "트랙 바꾸기": "Change track",
@@ -1730,6 +1730,7 @@ strong,b{font-weight:700}
     "트랙을 바꾸지 못했어요.": "Could not change the track.",
     "팀 달란트": "Team talents",
     "팀 완성 +10": "Team complete +10",
+    "팀 완성 +10 · 협동 +10": "Team complete +10 · Teamwork +10",
     "퍼즐 한 번에 완성 2배": "Puzzle in one try 2x",
     "한 단어 나눔": "One-word sharing",
     "한 단어 묵상": "One-word meditation",
@@ -1868,7 +1869,7 @@ strong,b{font-weight:700}
     for (i = 0; i < parts.length; i++) {
       p = parts[i];
       if (!p) continue;
-      out += (p.charAt(0) === '<') ? trTag(p) : trSeg(p);
+      out += (p.charAt(0) === '<') ? trTag(p) : trSeg(trTag(p));
     }
     return out;
   }
@@ -2705,8 +2706,8 @@ strong,b{font-weight:700}
       COURSES.map(function (c, i) {
         var on = !!d[c.id];
         var meta = c.meta.slice();
-        if (c.id === 'quiz') meta[0] = qCount() + H('문제');
-        if (c.id === 'puzzle') meta[0] = pzCount() + H('문제');
+        if (c.id === 'quiz') meta[0] = LANG === 'en' ? qCount() + ' questions' : qCount() + H('문제');
+        if (c.id === 'puzzle') meta[0] = LANG === 'en' ? pzCount() + ' puzzles' : pzCount() + H('문제');
         return '<button class="course' + (on ? ' is-done' : '') + '" data-course="' + c.id + '">' +
           '<div class="course-top"><span class="cnum">' + (i + 1) + H('</span><span class="done-mark">✓ 완료</span></div>') +
           '<div class="body"><h4>' + c.em + ' ' + esc(c.name) + '</h4>' +
@@ -3145,7 +3146,7 @@ strong,b{font-weight:700}
       '<div class="qcard">' +
       '<div class="q-kicker"><span class="chip-stage">' + (who === 0 ? H('✋ 이긴 사람 차례') : H('💡 힌트 도우미 차례')) + '</span>' +
       '<span>' + (S.G.turn + 1) + ' / ' + S.G.items.length + '</span>' +
-      H('<span style="margin-left:auto;color:var(--gold-deep)">팀 완성 +10</span></div>') +
+      H('<span style="margin-left:auto;color:var(--gold-deep)">팀 완성 +10 · 협동 +10</span></div>') +
       '<div class="q-stem">' + q.q + '</div>' +
       (q.hint ? '<div class="q-hint">💬 ' + q.hint + '</div>' : '') +
       '<div class="opts" id="opts">' + q.opts.map(function (o, i) {
