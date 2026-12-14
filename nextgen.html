@@ -319,13 +319,17 @@ section.view.on{display:block;animation:fade .34s ease}
 }
 .pz-slot.filled{border-style:solid;border-color:var(--olive);background:var(--olive-soft)}
 .pz-word{
-  padding:9px 13px;border-radius:10px;border:1px solid var(--line);background:#fff;
-  font-weight:700;font-size:.94rem;box-shadow:var(--shadow-sm);transition:all .16s ease;
+  padding:9px 13px;border-radius:10px;border:1px solid rgba(0,0,0,.10);background:var(--pz,#fff);
+  color:#17211B;font-weight:700;font-size:.94rem;box-shadow:var(--shadow-sm);transition:all .16s ease;
 }
-.pz-word.picked{background:var(--olive);border-color:var(--olive);color:#fff;transform:scale(.96)}
+.pz-slot .pz-word{border:2px solid rgba(0,0,0,.16);box-shadow:none;transform:none}
 .pz-pool{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
-.pz-pool .pz-word:hover{border-color:var(--olive-line);transform:translateY(-1px)}
-.pz-word.used{opacity:.28;pointer-events:none}
+.pz-pool .pz-word:hover{border-color:rgba(0,0,0,.3);transform:translateY(-1px)}
+.pz-word.used{opacity:.3;pointer-events:none;filter:saturate(.2)}
+.perfect-tip{
+  margin:12px 0 0;padding:10px 13px;border-radius:12px;background:#FFF6DC;border:1px solid #EFDCA6;
+  color:#7A5A12;font-size:.84rem;font-weight:700;line-height:1.55;
+}
 .pz-empty{font-size:.84rem;color:var(--ink-faint);font-weight:700;padding:6px 2px}
 
 /* 짝꿍 */
@@ -858,7 +862,7 @@ strong,b{font-weight:700}
       </div>
       <div class="family-bar" id="familyBar"></div>
       <div class="top-right">
-        <button class="pill-talent" id="pillTalent" title="내 달란트">
+        <button class="pill-talent" id="pillTalent" title="MY 달란트">
           <span>🪙</span><span class="num" id="pillTalentNum">0</span><span class="unit">달란트</span>
         </button>
         <button class="lock-btn" id="btnAdmin" aria-label="관리자">🔒 <span>관리자</span></button>
@@ -874,7 +878,7 @@ strong,b{font-weight:700}
       <button class="tab" role="tab" data-tab="home" aria-selected="true"><span class="em">🏕️</span><span class="tab-txt">오늘의<br>탐험</span></button>
       <button class="tab" role="tab" data-tab="sunday" aria-selected="false"><span class="em">🎲</span><span class="tab-txt">주일<br>게임</span></button>
       <button class="tab" role="tab" data-tab="week" aria-selected="false"><span class="em">📖</span><span class="tab-txt">주중<br>미션</span></button>
-      <button class="tab" role="tab" data-tab="talent" aria-selected="false"><span class="em">🪙</span><span class="tab-txt">내<br>달란트</span></button>
+      <button class="tab" role="tab" data-tab="talent" aria-selected="false"><span class="em">🪙</span><span class="tab-txt">MY<br>달란트</span></button>
       <button class="tab" role="tab" data-tab="guide" aria-selected="false"><span class="em">🧭</span><span class="tab-txt">진행<br>가이드</span></button>
       <button class="tab hidden" role="tab" data-tab="admin" id="tabAdmin" aria-selected="false"><span class="em">🔑</span><span class="tab-txt">관리자</span></button>
     </div>
@@ -1000,6 +1004,8 @@ strong,b{font-weight:700}
       <div class="field"><label for="lCopy">퀴즈·퍼즐·주중 미션 복사</label>
         <select id="lCopy"></select>
         <span class="help">복사한 뒤에는 이어서 「관리자」 목록에서 확인할 수 있어요. 퀴즈 문항은 이전 주간 그대로 시작합니다.</span>
+        <span class="help">문항 수 — 새싹 트랙은 퀴즈 3문제·퍼즐 1문제, 줄기·열매 트랙은 퀴즈 5문제·퍼즐 2문제로 맞춰 주세요.</span>
+        <span class="help">2번째 퍼즐 구절은 ① 오늘 본문의 핵심 구절 → ② 본문이 1절이면 같은 주제·같은 책의 연관 성구 → ③ 잠언 → ④ 시편 순서로 골라 주세요.</span>
       </div>
       <div class="form-msg" id="lessonMsg"></div>
       <div class="acts">
@@ -1477,10 +1483,25 @@ strong,b{font-weight:700}
     3: { id: 3, name: '열매 트랙', level: '열매 트랙', age: '중고청 및 성인 / 12세 이상 부터 성인 연령 추천', full: '열매 트랙 · 중고청 및 성인 (12세 이상~성인)', short: '중고청 및 성인', em: '🌾', opts: 4, color: '#AC682B', desc: '네 개의 보기에서 고르고, 본문의 논리를 따라가요.' }
   };
 
+  // 트랙별 문항 수 (자료에 들어 있는 문제 수를 그대로 따릅니다)
+  function qItems(w) {
+    var q = (w && w.quiz && (w.quiz[String(track())] || w.quiz[String(2)])) || [];
+    return Array.isArray(q) ? q : [];
+  }
+  function qCount() { return qItems(CUR()).length || 4; }
+  function pzLines(w) {
+    var raw = (w && w.puzzle && (w.puzzle[String(track())] || w.puzzle[String(2)])) || [];
+    var arr = Array.isArray(raw) ? raw : [raw];
+    return arr.filter(function (x) { return typeof x === 'string' && x.trim(); });
+  }
+  function pzCount() { return pzLines(CUR()).length || 1; }
+
+  var PZ_COLORS = ['#FDE2E4', '#E3F1D5', '#D9E5FF', '#FFF0C2', '#EBDFF9', '#D6F1EA', '#FFE4D2', '#EFEAFB'];
+
   var COURSES = [
     { id: 'quiz', em: '🎯', name: '말씀 퀴즈', desc: '오늘 본문에서 배운 진리와 기초 성경 상식을 풀어요.', meta: ['4문제', '콤보 보너스'], reward: '정답마다 +2' },
     { id: 'puzzle', em: '🧩', name: '말씀 순서 퍼즐', desc: '흩어진 어절 카드를 본문 순서대로 놓아요.', meta: ['어절 카드', '소리 듣기'], reward: '완성 +10' },
-    { id: 'buddy', em: '🤝', name: '짝꿍 미션', desc: '형·누나와 동생이 짝을 이뤄 번갈아 답하고, 팀으로 완성해요.', meta: ['2명 협동', '팀 달란트'], reward: '완성 +10' }
+    { id: 'buddy', em: '🤝', name: '짝꿍 미션', desc: '다른 친구나 가족과 함께 팀으로 완성해요.', meta: ['2명 협동', '팀 달란트'], reward: '완성 +10' }
   ];
 
   /* 구원의 서정 9단계 — 정식 명칭(한글·한자·영문)을 full에 그대로 두고, 좁은 배지에는 앞의 한글 명칭만 씁니다. */
@@ -1630,7 +1651,7 @@ strong,b{font-weight:700}
       '</div></div></div>' +
 
       '<div class="strip">' +
-      stat('🪙', '내 달란트', num(balance()), '개') +
+      stat('🪙', 'MY 달란트', num(balance()), '개') +
       stat('✅', '이번 주일 탐험', dc + '', '/3') +
       stat('🗓️', '완주 스탬프', stampCount() + '', '/12') +
       stat('📖', '주중 말씀 미션', mc + '', '/4') +
@@ -1725,11 +1746,14 @@ strong,b{font-weight:700}
       '<div class="courses" style="margin-top:14px">' +
       COURSES.map(function (c, i) {
         var on = !!d[c.id];
+        var meta = c.meta.slice();
+        if (c.id === 'quiz') meta[0] = qCount() + '문제';
+        if (c.id === 'puzzle') meta[0] = pzCount() + '문제';
         return '<button class="course' + (on ? ' is-done' : '') + '" data-course="' + c.id + '">' +
           '<div class="course-top"><span class="cnum">' + (i + 1) + '</span><span class="done-mark">✓ 완료</span></div>' +
           '<div class="body"><h4>' + c.em + ' ' + esc(c.name) + '</h4>' +
           '<div class="desc">' + esc(c.desc) + '</div>' +
-          '<div class="meta">' + c.meta.map(function (m) { return esc(m); }).join('<span class="dot"></span>') +
+          '<div class="meta">' + meta.map(function (m) { return esc(m); }).join('<span class="dot"></span>') +
           '<span class="dot"></span><span style="color:var(--gold-deep)">' + esc(c.reward) + '</span></div></div>' +
           '<span class="go">›</span></button>';
       }).join('') + '</div>' +
@@ -1754,8 +1778,9 @@ strong,b{font-weight:700}
     if (!w) { toast('주일 자료가 아직 없어요.'); return; }
     if (w.locked) { toast(w.openNote || (md(w.iso) + ' 주일 아침에 오픈 됩니다.')); return; }
     S.G = {
-      id: id, qi: 0, pos: 0, answered: false, correct: 0, combo: 0, best: 0, earned: 0,
-      placed: 0, miss: 0, items: [], order: [], turns: [], turn: 0, sc: [0, 0], names: ['', '']
+      id: id, qi: 0, pos: 0, answered: false, correct: 0, combo: 0, best: 0, earned: 0, wrong: 0,
+      placed: 0, miss: 0, items: [], order: [], turns: [], turn: 0, sc: [0, 0], names: ['', ''],
+      puzzles: [], pi: 0, colors: []
     };
     if (!doneOf(w).attend) {
       api('/attend', { method: 'POST', body: { lesson: w.id } }).then(function (r) {
@@ -1766,14 +1791,14 @@ strong,b{font-weight:700}
       });
     }
     if (id === 'quiz') {
-      var q = (w.quiz && (w.quiz[String(track())] || w.quiz[String(2)])) || [];
+      var q = qItems(w);
       S.G.items = q.slice();
       S.G.order = shuffle(q.map(function (_, i) { return i; }));
     }
     if (id === 'puzzle') {
-      var line = (w.puzzle && (w.puzzle[String(track())] || w.puzzle[String(2)])) || '';
-      S.G.target = line.split(/\s+/).filter(Boolean);
-      S.G.pool = shuffle(S.G.target.map(function (t, i) { return { t: t, i: i }; }));
+      S.G.puzzles = pzLines(w);
+      S.G.pi = 0;
+      loadPuzzleRound();
     }
     if (id === 'buddy') {
       var easy = ((w.quiz && w.quiz['1']) || []).slice();
@@ -1822,6 +1847,7 @@ strong,b{font-weight:700}
 
     host.innerHTML = '<div class="game-shell">' +
       gameHead('말씀 퀴즈', w.passage + ' · ' + tr.full) +
+      '<div class="perfect-tip">💡 틀리지 않고 모든 문제를 한 번에 맞히면 달란트 2배!</div>' +
       '<div class="qcard">' +
       '<div class="q-kicker"><span class="chip-stage">' + tr.em + ' ' + esc(tr.name) + '</span>' +
       '<span>문제 ' + (S.G.qi + 1) + ' / ' + S.G.items.length + '</span>' +
@@ -1875,6 +1901,7 @@ strong,b{font-weight:700}
         speak(String(q.why || '').replace(/<[^>]+>/g, ''));
       } else {
         S.G.combo = 0;
+        S.G.wrong++;
         sfx.wrong();
         fb.className = 'q-fb no on';
         fb.innerHTML = '💬 <b>괜찮아요, 함께 알아가요.</b> 정답은 <b>' + esc(q.opts[a]) + '</b>예요.<br>' + (q.why || '');
@@ -1894,27 +1921,61 @@ strong,b{font-weight:700}
     });
   }
 
+  function pzColorBag(n) {
+    // 단어마다 파스텔 색을 하나씩 — 옆 카드와 같은 색이 붙지 않게 섞어서 꺼냅니다.
+    var bag = [], out = [];
+    for (var i = 0; i < n; i++) {
+      if (!bag.length) bag = shuffle(PZ_COLORS.slice());
+      out.push(bag.pop());
+    }
+    return out;
+  }
+
+  function loadPuzzleRound() {
+    var line = (S.G.puzzles && S.G.puzzles[S.G.pi]) || '';
+    S.G.target = line.split(/\s+/).filter(Boolean);
+    S.G.placed = 0;
+    S.G.pool = shuffle(S.G.target.map(function (t, i) { return { t: t, i: i }; }));
+    S.G.colors = pzColorBag(S.G.target.length);
+  }
+
   function renderPuzzle(host) {
     var w = CUR(), tr = TRACK[track()];
     if (!S.G.target || !S.G.target.length) { host.innerHTML = '<p class="small muted" style="padding:24px 0">이 트랙의 퍼즐이 아직 없어요.</p>'; return; }
-    if (S.G.placed >= S.G.target.length) { finishCourse('puzzle'); return renderResult(host, 'puzzle'); }
+    if (S.G.placed >= S.G.target.length) {
+      if (S.G.pi + 1 < (S.G.puzzles || []).length) {
+        S.G.pi++;
+        loadPuzzleRound();
+        sfx.tap();
+        toast('말씀 ' + S.G.pi + '개 완성! 다음 말씀으로 이어가요.');
+        return renderGame();
+      }
+      finishCourse('puzzle');
+      return renderResult(host, 'puzzle');
+    }
     var placedWords = S.G.target.slice(0, S.G.placed);
+    var rounds = (S.G.puzzles || []).length;
 
     host.innerHTML = '<div class="game-shell">' +
       gameHead('말씀 순서 퍼즐', w.passage + ' · 어절 ' + S.G.target.length + '개') +
+      '<div class="perfect-tip">💡 틀리지 않고 모든 문제를 한 번에 맞히면 달란트 2배!</div>' +
       '<div class="qcard">' +
       '<div class="q-kicker"><span class="chip-stage">' + tr.em + ' ' + esc(tr.name) + '</span>' +
+      (rounds > 1 ? '<span>말씀 ' + (S.G.pi + 1) + ' / ' + rounds + '</span>' : '') +
       '<span>' + S.G.placed + ' / ' + S.G.target.length + ' 놓았어요</span>' +
       '<span style="margin-left:auto;color:var(--gold-deep)">완성 +10</span></div>' +
       '<div class="q-stem" style="font-size:1.06rem">흩어진 어절 카드를 말씀 순서대로 놓아 보세요.</div>' +
       '<div class="q-hint">카드를 누르면 소리로도 들려줘요' + (S.G.miss ? ' · 다시 살펴봐요 (' + S.G.miss + '번)' : '') + '</div>' +
       '<div class="pz-slot' + (S.G.placed ? ' filled' : '') + '" id="slot">' +
-      (S.G.placed ? placedWords.map(function (t) { return '<span class="pz-word">' + esc(t) + '</span>'; }).join('')
+      (S.G.placed ? placedWords.map(function (t, i) {
+        return '<span class="pz-word" style="--pz:' + (S.G.colors[i] || '#fff') + '">' + esc(t) + '</span>';
+      }).join('')
         : '<span class="pz-empty">여기에 말씀이 차례대로 쌓여요</span>') +
       '</div><div class="pz-pool" id="pool">' +
       S.G.pool.map(function (c, i) {
         var used = c.i < S.G.placed;
-        return '<button class="pz-word' + (used ? ' used' : '') + '" data-pool="' + i + '">' + esc(c.t) + '</button>';
+        return '<button class="pz-word' + (used ? ' used' : '') + '" data-pool="' + i + '" style="--pz:' +
+          (S.G.colors[c.i] || '#fff') + '">' + esc(c.t) + '</button>';
       }).join('') +
       '</div><div class="q-foot">' +
       '<button class="btn btn-sm btn-ghost" id="btnUndo" ' + (S.G.placed ? '' : 'disabled') + '>↩ 한 장 되돌리기</button>' +
@@ -2015,10 +2076,17 @@ strong,b{font-weight:700}
     S.G.saved = true;
     var body = { lesson: w.id, course: course };
     if (course === 'buddy') body.young_score = S.G.sc[0];
+    // 퀴즈·퍼즐을 한 번도 틀리지 않고 끝냈는지 (서버가 dedupe 로 한 번만 지급)
+    if (course === 'quiz') body.perfect = (S.G.wrong === 0 && S.G.correct === S.G.items.length);
+    if (course === 'puzzle') body.perfect = (S.G.miss === 0 && S.G.pi + 1 >= (S.G.puzzles || []).length);
     api('/course/done', { method: 'POST', body: body }).then(function (r) {
       if (!r.ok) return;
       prog(w).courses[course] = new Date().toISOString();
       if (r.json.course_award) credit(r.json.course_award, course === 'puzzle' ? '말씀 순서 퍼즐 완성' : (course === 'buddy' ? '짝꿍 미션 완성' : '말씀 퀴즈 완주'), course === 'puzzle' ? '🧩' : (course === 'buddy' ? '🤝' : '🎯'));
+      if (r.json.perfect_award) setTimeout(function () {
+        credit(r.json.perfect_award, course === 'puzzle' ? '퍼즐 한 번에 완성 2배' : '퀴즈 한 번에 다 맞혀 2배', '✨');
+        sfx.stamp(); toast('한 번도 틀리지 않았어요! 달란트 2배 보너스 🎉');
+      }, 400);
       if (r.json.stamp_award) {
         setTimeout(function () {
           credit(r.json.stamp_award, '완주 스탬프 · 개근 보너스', '🗓️');
@@ -2040,14 +2108,20 @@ strong,b{font-weight:700}
       em = rate === 1 ? '🏆' : rate >= .6 ? '🎉' : '🌱';
       title = rate === 1 ? '전부 맞혔어요!' : '오늘의 퀴즈 완주!';
       lead = total + '문제 중 <b>' + S.G.correct + '문제</b>를 맞혔어요. 가장 길게 이어진 콤보는 <b>×' + S.G.best + '</b>예요.<br>' + esc(w.title) + ' — ' + esc(w.passage);
-      rewards = '<span class="reward">🪙 +' + S.G.earned + ' 달란트</span>' + (rate === 1 ? '<span class="reward olive">🏆 만점 배지</span>' : '');
+      var qPerfect = (S.G.wrong === 0 && S.G.correct === total);
+      rewards = '<span class="reward">🪙 +' + (qPerfect ? S.G.earned * 2 : S.G.earned) + ' 달란트</span>' +
+        (qPerfect ? '<span class="reward olive">✨ 한 번에 다 맞혀 2배</span>' : '') +
+        (rate === 1 ? '<span class="reward olive">🏆 만점 배지</span>' : '');
       acts = '<button class="btn btn-main" data-again="quiz">다시 풀기</button><button class="btn btn-ghost" data-list="1">코스 목록으로</button>';
       sfx.win(); confetti(rate === 1 ? 120 : 70);
     }
     if (kind === 'puzzle') {
+      var rounds = (S.G.puzzles || []).length;
       em = '🧩'; title = '말씀을 완성했어요!';
-      lead = '어절 ' + S.G.target.length + '개를 순서대로 놓았어요.' + (S.G.miss ? ' 다시 살펴본 ' + S.G.miss + '번이 말씀을 더 기억하게 해 줬어요.' : ' 한 번에 해냈어요!');
-      rewards = '<span class="reward">🪙 +10 달란트</span>';
+      lead = (rounds > 1 ? '말씀 ' + rounds + '개를 모두 순서대로 놓았어요. ' : '어절을 순서대로 놓았어요. ') +
+        (S.G.miss ? '다시 살펴본 ' + S.G.miss + '번이 말씀을 더 기억하게 해 줬어요.' : '한 번에 해냈어요!');
+      rewards = '<span class="reward">🪙 +' + (S.G.miss ? 10 : 20) + ' 달란트</span>' +
+        (S.G.miss ? '' : '<span class="reward olive">✨ 한 번에 완성 2배</span>');
       acts = '<button class="btn btn-main" data-read="1">🔊 완성된 말씀 듣기</button><button class="btn btn-ghost" data-list="1">코스 목록으로</button>';
       sfx.win(); confetti(80);
     }
@@ -2074,7 +2148,7 @@ strong,b{font-weight:700}
     if (list) list.addEventListener('click', function () { sfx.tap(); S.G = null; go('sunday'); });
     var rd = $('[data-read]', host);
     if (rd) rd.addEventListener('click', function () {
-      speak((w.puzzle && (w.puzzle[String(track())] || w.puzzle[String(2)])) || '');
+      speak(pzLines(w).join(' '));
       toast('말씀을 읽어 드려요.');
     });
   }
@@ -2164,7 +2238,7 @@ strong,b{font-weight:700}
       '<div><span class="ck">·</span><span>이 미션은 <b>아이의 숙제가 아니라 가족이 함께 말씀 앞에 서는 시간</b>이에요. 요일을 정해 두면(예: 수요일 저녁) 온 가족의 거룩한 습관이 돼요.</span></div>' +
       '<div><span class="ck">·</span><span>가족이 먼저 <b>신앙의 양육자이자 동반자</b>로 함께 앉아 주세요. 아이의 읽기를 다듬어 주기보다, 같은 말씀을 함께 읽고 가족의 생각을 먼저 들려주시면 아이도 책임감을 느끼며 참여하게 돼요.</span></div>' +
       '<div><span class="ck">·</span><span>생활 미션은 <b>이번 주 우리 가족의 공동 약속</b>이에요. 가족이 먼저 작은 실천을 보여 주시고, 아이가 스스로 지켜 낸 것을 서로 격려해 주세요.</span></div>' +
-      '<div><span class="ck">·</span><span>달란트는 <b>「내 달란트」 통장</b>에 쌓여요. 교회에서 상품으로 교환할 때 담임목사님이 그만큼 차감해 주세요.</span></div>' +
+      '<div><span class="ck">·</span><span>달란트는 <b>「MY 달란트」 통장</b>에 쌓여요. 교회에서 상품으로 교환할 때 담임목사님이 그만큼 차감해 주세요.</span></div>' +
       '</div></div>' +
       '</div>';
 
@@ -2242,7 +2316,7 @@ strong,b{font-weight:700}
     }
   }
 
-  /* ---------------------------------------------------------------- 내 달란트 */
+  /* ---------------------------------------------------------------- MY 달란트 */
 
   function timeAgo(isoStr) {
     var t = Date.parse(isoStr);
@@ -2264,7 +2338,7 @@ strong,b{font-weight:700}
 
     host.innerHTML = '<div class="game-shell">' +
       '<div class="tal-top">' +
-      '<div class="tal-big"><div class="k">🪙 내 달란트</div>' +
+      '<div class="tal-big"><div class="k">🪙 MY 달란트</div>' +
       '<div class="v">' + num(balance()) + '<small>달란트</small></div>' +
       '<div class="wk">이번 주 +' + num(S.state.talents.week_total) + '</div>' +
       '<p style="margin-top:16px;font-size:.78rem;line-height:1.7;color:rgba(246,241,228,.74)">주일 3코스와 주중 미션으로 쌓여요.<br>교회에서 상품으로 교환할 때 담임목사님이 차감해 주세요.</p></div>' +
@@ -2294,7 +2368,8 @@ strong,b{font-weight:700}
       '<div class="card-h"><h2>달란트 적립 기준</h2><span class="sub">주일학교</span></div>' +
       '<div class="rules">' +
       (S.state.rules || []).map(function (r) {
-        return '<div class="rule-row"><span style="width:1.4em;flex:none">' + r.ic + '</span><span class="rn">' + esc(r.k) + '</span><b>+' + r.v + '</b></div>';
+        return '<div class="rule-row"><span style="width:1.4em;flex:none">' + r.ic + '</span><span class="rn">' + esc(r.k) + '</span><b>' +
+          (typeof r.v === 'number' ? '+' + r.v : esc(String(r.v))) + '</b></div>';
       }).join('') +
       '</div><p class="small muted" style="margin-top:14px;line-height:1.75;margin-bottom:0">모은 달란트는 교회에서 상품으로 교환하세요. 문의: 성현벧엘교회 카카오채널</p></div>' +
 
@@ -2344,7 +2419,7 @@ strong,b{font-weight:700}
       '2. 가위바위보를 통해서 순서를 정해요.<br>' +
       '3. 이긴 사람은 답을 입력하고, 진 사람은 옆에서 힌트를 줘요.<br>' +
       '4. 모두 함께 힘을 합쳐 미션을 클리어하면, 달란트가 같이 쌓여요.</p></div></div>' +
-      '<div class="flow-row"><div class="flow-time">마침</div><div class="flow-body"><b>달란트 확인 &amp; 주중 미션 안내</b><p>「내 달란트」 화면을 함께 보고, 이번 주 <b>주중 말씀 미션</b> 카드를 가정에 안내해요. 미션은 토요일 밤까지 마치면 돼요. 주일 아침에 새로운 미션 카드가 오픈 됩니다.</p></div></div>' +
+      '<div class="flow-row"><div class="flow-time">마침</div><div class="flow-body"><b>달란트 확인 &amp; 주중 미션 안내</b><p>「MY 달란트」 화면을 함께 보고, 이번 주 <b>주중 말씀 미션</b> 카드를 가정에 안내해요. 미션은 토요일 밤까지 마치면 돼요. 주일 아침에 새로운 미션 카드가 오픈 됩니다.</p></div></div>' +
       '</div></div>' +
 
       '<div class="card card-pad" style="margin-top:16px">' +
@@ -2356,7 +2431,7 @@ strong,b{font-weight:700}
           '<span class="rn"><b style="color:var(--ink)">' + esc(t.level) + '</b> (' + esc(t.age) + ')<br>' +
           '<span class="small muted">' + esc(t.desc) + '</span></span><b>' + t.opts + '지선다</b></div>';
       }).join('') +
-      '</div><p class="small muted" style="margin-top:12px;line-height:1.75;margin-bottom:0">세 트랙이 <b>같은 본문·같은 주제</b>를 다뤄요. 그래서 마지막에 한 자리로 모였을 때 같은 이야기를 나눌 수 있어요.</p></div>' +
+      '</div><p class="small muted" style="margin-top:12px;line-height:1.75;margin-bottom:0">세 트랙이 <b>같은 본문·같은 주제</b>를 다뤄요. 그래서 마지막에 한 자리로 모였을 때 같은 이야기를 나눌 수 있어요.<br>말씀 퀴즈는 새싹 3문제·줄기 5문제·열매 5문제, 말씀 순서 퍼즐은 새싹 1문제·줄기 2문제·열매 2문제예요. 2번째 퍼즐은 본문 핵심 구절 → 연관 성구 → 잠언 → 시편 순서로 골라요.</p></div>' +
 
       '<div class="card card-pad" style="margin-top:16px">' +
       '<div class="card-h"><h2>3개년 구원의 서정 9단계</h2><span class="right">2026~2028</span></div>' +
@@ -2486,6 +2561,7 @@ strong,b{font-weight:700}
           '<td class="n">' + k.courses_done + '</td>' +
           '<td class="n">' + k.stamps + '</td>' +
           '<td style="text-align:right;white-space:nowrap"><button class="btn btn-sm" data-redeem="' + k.id + '" data-name="' + esc(k.name) + '" data-bal="' + k.balance + '" style="padding:6px 10px;font-size:.78rem">달란트 차감</button>' +
+          '<button class="btn btn-sm" data-reset="' + k.id + '" data-name="' + esc(k.name) + '" style="padding:6px 8px;font-size:.74rem;margin-left:4px">초기화</button>' +
           '<button class="btn btn-sm" data-del="' + k.id + '" data-name="' + esc(k.name) + '" style="padding:6px 8px;font-size:.74rem;margin-left:4px;color:#A34B60">삭제</button></td></tr>';
       }).join('');
       return head + kids;
@@ -2549,6 +2625,18 @@ strong,b{font-weight:700}
         adminApi('/admin/child/delete', { method: 'POST', body: { child_id: parseInt(b.dataset.del, 10) } }).then(function (r) {
           if (!r.ok) { toast(r.json.message || '지우지 못했어요.'); return; }
           toast(r.json.message || '기록을 지웠어요.');
+          renderAdmin();
+          refreshState(function () { if (S.tab === 'talent') renderTalent(); });
+        });
+      });
+    });
+    $$('[data-reset]', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var nm = b.dataset.name || '이 아이';
+        if (!window.confirm(nm + ' 어린이의 달란트와 진행 상황을 0으로 되돌립니다. 아이·가정은 그대로 남고, 되돌릴 수 없어요. 계속할까요?')) return;
+        adminApi('/admin/child/reset', { method: 'POST', body: { child_id: parseInt(b.dataset.reset, 10) } }).then(function (r) {
+          if (!r.ok) { toast(r.json.message || '초기화하지 못했어요.'); return; }
+          toast(r.json.message || '진행 상황을 초기화했어요.');
           renderAdmin();
           refreshState(function () { if (S.tab === 'talent') renderTalent(); });
         });

@@ -33,8 +33,10 @@ COURSE_IDS = ("quiz", "puzzle", "buddy")
 TALENT_RULES = [
     {"k": "주일 오후 출석·참여", "v": 10, "ic": "🏕️"},
     {"k": "말씀 퀴즈 정답 1문제", "v": 2, "ic": "🎯"},
+    {"k": "말씀 퀴즈 한 번에 다 맞히면", "v": "2배", "ic": "✨"},
     {"k": "퀴즈 콤보 보너스 (3연속부터)", "v": 1, "ic": "🔥"},
     {"k": "말씀 순서 퍼즐 완성", "v": 10, "ic": "🧩"},
+    {"k": "말씀 순서 퍼즐 한 번에 완성하면", "v": "2배 (+10)", "ic": "✨"},
     {"k": "짝꿍 미션 완성", "v": 10, "ic": "🤝"},
     {"k": "동생이 스스로 맞혔을 때 (형·누나에게)", "v": 10, "ic": "💛"},
     {"k": "주중 말씀 미션 4단계 완료", "v": 15, "ic": "📖"},
@@ -140,6 +142,10 @@ CREATE TABLE IF NOT EXISTS nextgen_talents(
   actor TEXT DEFAULT '',
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS nextgen_migrations(
+  key TEXT PRIMARY KEY,
+  at TEXT NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_nextgen_talents_child ON nextgen_talents(child_id);
 CREATE INDEX IF NOT EXISTS idx_nextgen_children_family ON nextgen_children(family_id);
 """
@@ -175,6 +181,13 @@ def make_blueprint(helpers):
     _seed_once = {"done": False}
     _seed_once_lock = threading.Lock()
 
+    def _load_seed_weeks():
+        try:
+            with open(seed_path, encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            return []
+
     def _ensure(con):
         con.executescript(SCHEMA)
         # 달란트 표에 dedupe UNIQUE 가 없는 옛 DB(이 표를 처음 만든 그대로 올라간 경우)도
@@ -200,14 +213,99 @@ def make_blueprint(helpers):
             with _seed_once_lock:
                 if not _seed_once["done"]:
                     _seed_lessons(con)
+                    try:
+                        _migrate_track_counts(con)
+                    except Exception as exc:  # noqa: BLE001 — 마이그레이션이 실패해도 화면은 뜹니다.
+                        try:
+                            con.rollback()
+                        except Exception:
+                            pass
+                        current_app.logger.warning("nextgen track counts migration skipped: %s", exc)
                     _seed_once["done"] = True
 
+    def _migrate_track_counts(con):
+        """이미 들어 있는 주간 자료도 트랙별 문항 수(새싹 3 / 줄기·열매 5)와
+        퍼즐 2문제 포맷으로 한 번 정리합니다.
+
+        관리자 화면에서 직접 고친 문항을 덮어쓰지 않도록, 지금 값이 시드에서 온
+        그대로일 때만(앞부분 일치·시드 문항 안에 포함) 바꿉니다. 한 번만 돕니다.
+        """
+        key = "track_counts_v1"
+        if con.execute("SELECT 1 FROM nextgen_migrations WHERE key=?", (key,)).fetchone():
+            return 0
+        changed = 0
+        for w in _load_seed_weeks():
+            iso_date = w.get("iso") or ""
+            row = con.execute(
+                "SELECT * FROM nextgen_lessons WHERE iso_date=?", (iso_date,)
+            ).fetchone()
+            if not row:
+                continue
+            try:
+                quiz = json.loads(row["quiz_json"] or "{}")
+            except Exception:
+                quiz = {}
+            try:
+                puzzle = json.loads(row["puzzle_json"] or "{}")
+            except Exception:
+                puzzle = {}
+            seed_quiz = w.get("quiz") or {}
+            seed_puzzle = w.get("puzzle") or {}
+            new_quiz, new_puzzle = dict(quiz), dict(puzzle)
+            touched = False
+            for tr, target in seed_quiz.items():
+                if not isinstance(target, list) or not target:
+                    continue
+                cur = quiz.get(tr)
+                cur = cur if isinstance(cur, list) else []
+                if cur == target:
+                    continue
+                cur_q = [c.get("q") for c in cur if isinstance(c, dict)]
+                tgt_q = [c.get("q") for c in target if isinstance(c, dict)]
+                if not cur_q:
+                    continue
+                if cur_q[: len(tgt_q)] == tgt_q or set(cur_q) <= set(tgt_q):
+                    new_quiz[tr] = target
+                    touched = True
+            allowed = set()
+            for v in seed_puzzle.values():
+                if isinstance(v, list):
+                    allowed.update([x for x in v if isinstance(x, str) and x])
+                elif isinstance(v, str) and v:
+                    allowed.add(v)
+            for tr, target in seed_puzzle.items():
+                if not isinstance(target, list) or not target:
+                    continue
+                cur = puzzle.get(tr)
+                if cur == target:
+                    continue
+                cur_list = cur if isinstance(cur, list) else ([cur] if isinstance(cur, str) and cur else [])
+                cur_text = " ".join([x for x in cur_list if isinstance(x, str)])
+                if not cur_text:
+                    continue
+                # 지금 값이 시드 문장 그대로(또는 시드 문장을 품은 형태)일 때만 새 포맷으로 바꿉니다.
+                if (cur_text in allowed) or any(a in cur_text or cur_text in a for a in allowed):
+                    new_puzzle[tr] = target
+                    touched = True
+            if touched:
+                con.execute(
+                    "UPDATE nextgen_lessons SET quiz_json=?, puzzle_json=?, updated_at=? WHERE id=?",
+                    (
+                        json.dumps(new_quiz, ensure_ascii=False),
+                        json.dumps(new_puzzle, ensure_ascii=False),
+                        iso(),
+                        row["id"],
+                    ),
+                )
+                changed += 1
+        con.execute(
+            "INSERT OR IGNORE INTO nextgen_migrations(key, at) VALUES(?,?)", (key, iso())
+        )
+        con.commit()
+        return changed
+
     def _seed_lessons(con):
-        try:
-            with open(seed_path, encoding="utf-8") as f:
-                weeks = json.load(f)
-        except Exception:
-            weeks = []
+        weeks = _load_seed_weeks()
         for i, w in enumerate(weeks):
             stage = w.get("stage") or {}
             con.execute(
@@ -867,6 +965,8 @@ def make_blueprint(helpers):
                 pass
 
         award = 0
+        perfect_award = 0
+        perfect = bool(d.get("perfect"))
         if course == "puzzle":
             award += _award(
                 con,
@@ -876,6 +976,48 @@ def make_blueprint(helpers):
                 10,
                 dedupe="puzzle:%s:%s" % (child["id"], lesson["id"]),
             )
+            # 한 번도 틀리지 않고 퍼즐을 다 맞히면 기본 10 + 보너스 10 = 2배
+            if perfect:
+                perfect_award += _award(
+                    con,
+                    child["id"],
+                    "puzzle_perfect",
+                    "말씀 순서 퍼즐 한 번에 완성 (2배)",
+                    10,
+                    dedupe="puzzle_perfect:%s:%s" % (child["id"], lesson["id"]),
+                )
+        if course == "quiz" and perfect:
+            # 이 트랙의 모든 문제가 정답으로 기록되어 있을 때만 보너스를 줍니다.
+            try:
+                q_quiz = json.loads(lesson["quiz_json"] or "{}")
+                q_n = len(q_quiz.get(str(int(child["track"]))) or [])
+            except Exception:
+                q_n = 0
+            q_ok = con.execute(
+                "SELECT COUNT(*) c FROM nextgen_quiz_answers"
+                " WHERE child_id=? AND lesson_id=? AND track=? AND correct=1",
+                (child["id"], lesson["id"], int(child["track"])),
+            ).fetchone()["c"]
+            if q_n and q_ok >= q_n:
+                # 이 주일 퀴즈로 모은 달란트(정답·콤보)를 그대로 한 번 더 → 정확히 2배
+                earned_q = con.execute(
+                    "SELECT COALESCE(SUM(amount),0) s FROM nextgen_talents"
+                    " WHERE child_id=? AND (dedupe LIKE ? OR dedupe LIKE ?)",
+                    (
+                        child["id"],
+                        "quiz:%s:%s:%%" % (child["id"], lesson["id"]),
+                        "combo:%s:%s:%%" % (child["id"], lesson["id"]),
+                    ),
+                ).fetchone()["s"]
+                bonus = int(earned_q) or q_n * 2
+                perfect_award += _award(
+                    con,
+                    child["id"],
+                    "quiz_perfect",
+                    "말씀 퀴즈 한 번에 다 맞힘 (2배)",
+                    bonus,
+                    dedupe="quiz_perfect:%s:%s" % (child["id"], lesson["id"]),
+                )
         if course == "buddy":
             award += _award(
                 con,
@@ -926,8 +1068,9 @@ def make_blueprint(helpers):
         con.commit()
         return jsonify(
             ok=True,
-            award=award + stamp_award,
+            award=award + perfect_award + stamp_award,
             course_award=award,
+            perfect_award=perfect_award,
             stamp_award=stamp_award,
             done=complete,
             stamps=len(stamps),
@@ -1395,6 +1538,31 @@ def make_blueprint(helpers):
                 " 남은 아이가 없어 가정도 함께 정리했습니다." if not left else "",
             ),
         )
+
+    @bp.post("/api/nextgen/admin/child/reset")
+    def ng_admin_child_reset():
+        """아이 한 명의 진행 상황과 달란트만 0으로 되돌립니다 (담임목사만).
+
+        nextgen_talents·nextgen_quiz_answers·nextgen_course_done·nextgen_missions 만 지우고,
+        아이·가정·세션은 그대로 두어 목사님 기기에서 새로고침하면 바로 0 달란트로 다시 테스트할 수 있어요.
+        """
+        con = get_db()
+        _ensure(con)
+        u, err = _need_admin(con)
+        if err:
+            return err
+        d = body_json()
+        try:
+            child_id = int(d.get("child_id"))
+        except Exception:
+            return jsonify(ok=False, code="bad_input", message="초기화할 아이를 골라 주세요."), 400
+        child = con.execute("SELECT * FROM nextgen_children WHERE id=?", (child_id,)).fetchone()
+        if not child:
+            return jsonify(ok=False, code="no_child", message="아이를 찾지 못했어요."), 404
+        for table in ("nextgen_talents", "nextgen_quiz_answers", "nextgen_course_done", "nextgen_missions"):
+            con.execute("DELETE FROM %s WHERE child_id=?" % table, (child_id,))
+        con.commit()
+        return jsonify(ok=True, message="%s 어린이의 진행 상황과 달란트를 초기화했어요." % child["name"])
 
     @bp.post("/api/nextgen/admin/lesson")
     def ng_admin_lesson():
