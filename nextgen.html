@@ -330,6 +330,38 @@ section.view.on{display:block;animation:fade .34s ease}
   margin:12px 0 0;padding:10px 13px;border-radius:12px;background:#FFF6DC;border:1px solid #EFDCA6;
   color:#7A5A12;font-size:.84rem;font-weight:700;line-height:1.55;
 }
+/* 문제마다 줄어드는 하트 타이머 — 무섭지 않게 핑크 파스텔로 */
+.timer{
+  display:flex;align-items:center;gap:9px;margin:12px 0 0;padding:8px 14px;border-radius:999px;
+  background:#FFF2F5;border:1px solid #FBD9E2;box-shadow:0 2px 8px rgba(214,120,145,.07);
+  transition:background .3s ease,border-color .3s ease;
+}
+.timer .hrt{font-size:1.05rem;line-height:1;display:inline-block;transform-origin:center;
+  animation:heartbeat 1.7s ease-in-out infinite}
+.timer .bar{flex:1;height:10px;border-radius:999px;background:#FBE2E8;overflow:hidden}
+.timer .bar i{display:block;height:100%;width:100%;border-radius:999px;
+  background:linear-gradient(90deg,#FFC2D2,#FF9BB4);transition:width .9s linear}
+.timer .txt{font-variant-numeric:tabular-nums;font-weight:800;font-size:.82rem;color:#B4627A;min-width:3.6em;text-align:right;white-space:nowrap}
+.timer.low{background:#FFF0EC;border-color:#FBCDBE}
+.timer.low .bar i{background:linear-gradient(90deg,#FFCDB4,#FFA07A)}
+.timer.low .hrt{animation:heartbeat .62s ease-in-out infinite}
+.timer.done{background:#F3F3F3;border-color:#E4E4E4}
+.timer.done .hrt{animation:none;filter:grayscale(1);opacity:.6}
+.timer.done .bar i{background:#CFCFCF}
+.timeup{text-align:center;background:#FFF8FA;border:1px solid #FBD9E2;max-width:360px}
+.timeup .tu-emoji{font-size:2.3rem;line-height:1.2;margin-bottom:6px;display:inline-block;
+  animation:heartbeat 1.5s ease-in-out infinite}
+.timeup h3{font-size:1.16rem;margin-bottom:6px;color:#8E4358}
+.timeup .sub{font-size:.9rem;color:#A05F72;font-weight:700;line-height:1.6}
+.timeup .tu-note{font-size:.76rem;color:var(--ink-faint);margin-top:8px;line-height:1.55}
+.timeup .btn-main{margin-top:16px;background:#FFB7C9;border-color:#FFB7C9;color:#5C2130;box-shadow:0 8px 20px rgba(255,150,175,.28)}
+.timeup .btn-main:hover{background:#FFC7D6}
+@keyframes heartbeat{
+  0%,100%{transform:scale(1)}
+  25%{transform:scale(1.22)}
+  45%{transform:scale(.94)}
+  70%{transform:scale(1.1)}
+}
 .pz-empty{font-size:.84rem;color:var(--ink-faint);font-weight:700;padding:6px 2px}
 
 /* 짝꿍 */
@@ -929,6 +961,17 @@ strong,b{font-weight:700}
   </div>
 </div>
 
+<!-- ============================ 시간 종료 격려 팝업 ============================ -->
+<div class="modal-bg" id="timeUpBox">
+  <div class="modal timeup" role="dialog" aria-modal="true" aria-label="시간이 다 되었어요">
+    <div class="tu-emoji">💗✨</div>
+    <h3>시간이 다 되었어요!</h3>
+    <p class="sub">아쉬워요!!! 다음에 꼭 2배 획득해봐요!</p>
+    <p class="tu-note">이번 주일은 2배 보너스를 받지 못했어요. 괜찮아요, 다시 도전하면 돼요!</p>
+    <button class="btn btn-main" id="btnTimeUpOk" style="width:100%">확인</button>
+  </div>
+</div>
+
 <!-- ============================ 관리자 로그인 ============================ -->
 <div class="modal-bg" id="adminLogin">
   <div class="modal" role="dialog" aria-modal="true" aria-label="관리자 로그인">
@@ -1524,6 +1567,7 @@ strong,b{font-weight:700}
   /* ---------------------------------------------------------------- 탭 이동 */
 
   function go(tab) {
+    stopTimer();
     if (tab === 'admin' && !S.admin) { openAdminLogin(); return; }
     if (!S.state && tab !== 'admin') { showStart('start'); return; }
     S.tab = tab;
@@ -1778,6 +1822,7 @@ strong,b{font-weight:700}
   }
 
   function startCourse(id) {
+    resetTimer();
     var w = CUR();
     if (!w) { toast('주일 자료가 아직 없어요.'); return; }
     if (w.locked) { toast(w.openNote || (md(w.iso) + ' 주일 아침에 오픈 됩니다.')); return; }
@@ -1851,6 +1896,7 @@ strong,b{font-weight:700}
 
     host.innerHTML = '<div class="game-shell">' +
       gameHead('말씀 퀴즈', w.passage + ' · ' + tr.full) +
+      timerHTML() +
       '<div class="perfect-tip">💡 틀리지 않고 모든 문제를 한 번에 맞히면 달란트 2배!</div>' +
       '<div class="qcard">' +
       '<div class="q-kicker"><span class="chip-stage">' + tr.em + ' ' + esc(tr.name) + '</span>' +
@@ -1867,16 +1913,47 @@ strong,b{font-weight:700}
       '<button class="btn btn-main btn-sm" id="btnNext" style="display:none">다음 문제 →</button></div>' +
       '</div></div>';
 
-    $('#btnBack').addEventListener('click', function () { sfx.tap(); S.G = null; renderSunday(); });
+    $('#btnBack').addEventListener('click', function () { sfx.tap(); stopTimer(); S.G = null; renderSunday(); });
     $$('[data-opt]', host).forEach(function (b) {
       b.addEventListener('click', function () {
         answerQuiz(parseInt(b.dataset.opt, 10), q, S.G.order[S.G.qi]);
       });
     });
+    startTimer(quizTimedOut, false);
+  }
+
+  // 시간이 다 되면 그 문제는 시간 초과 — 오답으로 보고 2배 보너스 대상에서 빠집니다.
+  function quizTimedOut() {
+    if (!S.G || S.G.id !== 'quiz' || S.G.answered) return;
+    S.G.answered = true;
+    S.G.wrong++;
+    sfx.wrong();
+    showTimeUp(showQuizTimeUp);
+  }
+
+  function showQuizTimeUp() {
+    if (!S.G || S.G.id !== 'quiz') return;
+    var q = S.G.items[S.G.order[S.G.qi]];
+    var opts = $$('#opts .opt');
+    opts.forEach(function (b, idx) {
+      if (idx === q.a) b.classList.add('right');
+      else b.classList.add('quiet');
+    });
+    var fb = $('#fb'), next = $('#btnNext');
+    if (fb) {
+      fb.className = 'q-fb no on';
+      fb.innerHTML = '⏰ <b>시간이 지났어요!</b> 괜찮아요, 정답은 <b>' + esc(q.opts[q.a]) + '</b>예요.<br>' + (q.why || '');
+    }
+    if (next) {
+      next.style.display = 'inline-flex';
+      next.textContent = (S.G.qi + 1 >= S.G.items.length) ? '결과 보기 →' : '다음 문제 →';
+      next.onclick = function () { sfx.tap(); S.G.qi++; S.G.answered = false; renderGame(); };
+    }
   }
 
   function answerQuiz(i, q, qIndex) {
     if (S.G.answered) return;
+    stopTimer();
     S.G.answered = true;
     var w = CUR();
     var opts = $$('#opts .opt');
@@ -1925,6 +2002,76 @@ strong,b{font-weight:700}
     });
   }
 
+  /* ---------------------------------------------------------------- 타이머 (하트 게이지) */
+  // 새싹 트랙은 한 문제 2분, 줄기·열매 트랙은 1분.
+  var TIMER = { id: null, left: 0, total: 0, onEnd: null };
+
+  function timerLimit() { return track() === 1 ? 120 : 60; }
+
+  function fmtClock(sec) {
+    if (sec < 0) sec = 0;
+    var m = Math.floor(sec / 60), ss = sec % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (ss < 10 ? '0' : '') + ss;
+  }
+
+  function timerHTML() {
+    return '<div class="timer" id="timerBox"><span class="hrt">💗</span>' +
+      '<span class="bar"><i style="width:100%"></i></span>' +
+      '<span class="txt">⏱ ' + fmtClock(timerLimit()) + '</span></div>';
+  }
+
+  function drawTimer() {
+    var box = $('#timerBox');
+    if (!box) return;
+    var pct = TIMER.total ? Math.max(0, Math.min(100, TIMER.left / TIMER.total * 100)) : 0;
+    var bar = $('.bar i', box), txt = $('.txt', box);
+    if (bar) bar.style.width = pct.toFixed(1) + '%';
+    if (txt) txt.textContent = '⏱ ' + fmtClock(TIMER.left);
+    box.classList.toggle('low', TIMER.left > 0 && TIMER.left <= 10);
+    box.classList.toggle('done', TIMER.left <= 0);
+  }
+
+  function stopTimer() {
+    if (TIMER.id) { clearInterval(TIMER.id); TIMER.id = null; }
+  }
+
+  // keepLeft: 같은 문제를 다시 그릴 때(퍼즐 한 장 놓을 때마다) 남은 시간을 이어 갑니다.
+  function startTimer(onEnd, keepLeft) {
+    stopTimer();
+    if (!keepLeft || !TIMER.total || TIMER.left <= 0) {
+      TIMER.total = timerLimit();
+      TIMER.left = TIMER.total;
+    }
+    TIMER.onEnd = onEnd;
+    drawTimer();
+    TIMER.id = setInterval(function () {
+      TIMER.left--;
+      drawTimer();
+      if (TIMER.left <= 0) {
+        stopTimer();
+        drawTimer();
+        if (typeof TIMER.onEnd === 'function') TIMER.onEnd();
+      }
+    }, 1000);
+  }
+
+  function resetTimer() { stopTimer(); TIMER.left = 0; TIMER.total = 0; TIMER.onEnd = null; }
+
+  // 시간이 다 되면 아이가 실망하지 않도록 따뜻한 격려 팝업을 먼저 보여 줍니다.
+  function showTimeUp(next) {
+    var box = $('#timeUpBox');
+    if (!box) { if (next) next(); return; }
+    box.classList.add('on');
+    var ok = $('#btnTimeUpOk');
+    if (ok) {
+      ok.onclick = function () {
+        sfx.tap();
+        box.classList.remove('on');
+        if (typeof next === 'function') next();
+      };
+    }
+  }
+
   function pzColorBag(n) {
     // 단어마다 파스텔 색을 하나씩 — 옆 카드와 같은 색이 붙지 않게 섞어서 꺼냅니다.
     var bag = [], out = [];
@@ -1943,12 +2090,68 @@ strong,b{font-weight:700}
     S.G.colors = pzColorBag(S.G.target.length);
   }
 
+  // 시간이 다 되면 이번 시도는 오답 — 바른 순서를 보여 주고, 다시 풀거나 이어 갈 수 있게 합니다.
+  function puzzleTimedOut() {
+    if (!S.G || S.G.id !== 'puzzle' || S.G.answered) return;
+    S.G.answered = true;
+    S.G.miss++;
+    S.G.placed = S.G.target.length;
+    S.G.revealed = true;
+    sfx.wrong();
+    showTimeUp(function () { renderGame(); });
+  }
+
+  function renderPuzzleRevealed(host, w, tr) {
+    var rounds = (S.G.puzzles || []).length;
+    var last = S.G.pi + 1 >= rounds;
+    host.innerHTML = '<div class="game-shell">' +
+      gameHead('말씀 순서 퍼즐', w.passage + ' · 어절 ' + S.G.target.length + '개') +
+      '<div class="timer done" id="timerBox2"><span class="hrt">🤍</span>' +
+      '<span class="bar"><i style="width:0%"></i></span><span class="txt">⏱ 00:00</span></div>' +
+      '<div class="qcard">' +
+      '<div class="q-kicker"><span class="chip-stage">' + tr.em + ' ' + esc(tr.name) + '</span>' +
+      (rounds > 1 ? '<span>말씀 ' + (S.G.pi + 1) + ' / ' + rounds + '</span>' : '') +
+      '<span style="margin-left:auto;color:var(--gold-deep)">다음엔 할 수 있어요</span></div>' +
+      '<div class="q-stem" style="font-size:1.02rem">⏰ 시간이 지났어요! 말씀의 바른 순서는 이래요.</div>' +
+      '<div class="pz-slot filled">' +
+      S.G.target.map(function (t, i) {
+        return '<span class="pz-word" style="--pz:' + (S.G.colors[i] || '#fff') + '">' + esc(t) + '</span>';
+      }).join('') +
+      '</div>' +
+      '<div class="q-foot" style="gap:8px;flex-wrap:wrap">' +
+      '<button class="btn btn-sm btn-ghost" id="btnRetryPuzzle">↺ 이 말씀 다시 풀기</button>' +
+      '<button class="btn btn-main btn-sm" id="btnNextPuzzle">' + (last ? '결과 보기 →' : '다음 말씀 →') + '</button>' +
+      '</div></div></div>';
+
+    $('#btnBack').addEventListener('click', function () { sfx.tap(); stopTimer(); S.G = null; renderSunday(); });
+    $('#btnRetryPuzzle').addEventListener('click', function () {
+      sfx.tap();
+      resetTimer();
+      S.G.revealed = false;
+      S.G.answered = false;
+      loadPuzzleRound();
+      renderGame();
+    });
+    $('#btnNextPuzzle').addEventListener('click', function () {
+      sfx.tap();
+      resetTimer();
+      S.G.revealed = false;
+      S.G.answered = false;
+      if (last) { finishCourse('puzzle'); renderResult(host, 'puzzle'); return; }
+      S.G.pi++;
+      loadPuzzleRound();
+      renderGame();
+    });
+  }
+
   function renderPuzzle(host) {
     var w = CUR(), tr = TRACK[track()];
     if (!S.G.target || !S.G.target.length) { host.innerHTML = '<p class="small muted" style="padding:24px 0">이 트랙의 퍼즐이 아직 없어요.</p>'; return; }
+    if (S.G.revealed) return renderPuzzleRevealed(host, w, tr);
     if (S.G.placed >= S.G.target.length) {
       if (S.G.pi + 1 < (S.G.puzzles || []).length) {
         S.G.pi++;
+        resetTimer();
         loadPuzzleRound();
         sfx.tap();
         toast('말씀 ' + S.G.pi + '개 완성! 다음 말씀으로 이어가요.');
@@ -1962,6 +2165,7 @@ strong,b{font-weight:700}
 
     host.innerHTML = '<div class="game-shell">' +
       gameHead('말씀 순서 퍼즐', w.passage + ' · 어절 ' + S.G.target.length + '개') +
+      timerHTML() +
       '<div class="perfect-tip">💡 틀리지 않고 모든 문제를 한 번에 맞히면 달란트 2배!</div>' +
       '<div class="qcard">' +
       '<div class="q-kicker"><span class="chip-stage">' + tr.em + ' ' + esc(tr.name) + '</span>' +
@@ -1986,7 +2190,8 @@ strong,b{font-weight:700}
       '<button class="btn btn-sm btn-ghost" id="btnHint">🔊 본문 듣기</button></div>' +
       '</div></div>';
 
-    $('#btnBack').addEventListener('click', function () { sfx.tap(); S.G = null; renderSunday(); });
+    $('#btnBack').addEventListener('click', function () { sfx.tap(); stopTimer(); S.G = null; renderSunday(); });
+    startTimer(puzzleTimedOut, true);
     $('#btnHint').addEventListener('click', function () {
       speak(S.G.target.slice(0, S.G.placed + 1).join(' '));
       toast('다음에 올 말씀을 들려드려요.');
@@ -1996,6 +2201,7 @@ strong,b{font-weight:700}
     });
     $$('[data-pool]', host).forEach(function (b) {
       b.addEventListener('click', function () {
+        if (S.G.answered || S.G.revealed) return;
         var c = S.G.pool[parseInt(b.dataset.pool, 10)];
         if (c.i < S.G.placed) return;
         var want = S.G.target[S.G.placed];
@@ -2078,6 +2284,7 @@ strong,b{font-weight:700}
     var w = CUR();
     if (!w || !S.G || S.G.saved) return;
     S.G.saved = true;
+    stopTimer();
     var body = { lesson: w.id, course: course };
     if (course === 'buddy') body.young_score = S.G.sc[0];
     // 퀴즈·퍼즐을 한 번도 틀리지 않고 끝냈는지 (서버가 dedupe 로 한 번만 지급)
@@ -2103,6 +2310,7 @@ strong,b{font-weight:700}
   }
 
   function renderResult(host, kind) {
+    stopTimer();
     var w = CUR(), tr = TRACK[track()];
     var em = '🎉', title = '', lead = '', rewards = '', acts = '';
 
