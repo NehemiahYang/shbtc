@@ -250,7 +250,8 @@ select{width:100%;border:1.5px solid var(--line);border-radius:.95rem;background
 .section-title h2{font-size:1.02rem;font-weight:800;letter-spacing:-.01em}
 .section-title .link{background:none;border:0;color:var(--ink-soft);font-size:.82rem;font-weight:600;padding:.2rem .1rem}
 .count-badge{display:inline-block;background:var(--line-soft);color:var(--ink-soft);font-size:.72rem;font-weight:800;padding:.1rem .45rem;border-radius:.4rem;margin-left:.35rem;vertical-align:middle}
-.sermon-note{font-size:1rem;line-height:1.55;color:var(--ink-soft);letter-spacing:-.01em;margin:-.15rem 0 .9rem;word-break:keep-all;overflow-wrap:anywhere}
+.sermon-note{font-size:.9rem;line-height:1.55;color:var(--ink-soft);letter-spacing:-.01em;margin:-.15rem 0 .35rem;word-break:keep-all;overflow-wrap:anywhere;text-align:center}
+.sermon-copyright{font-size:.78rem;font-weight:600;line-height:1.6;color:var(--ink-soft);letter-spacing:-.01em;margin:0 0 .9rem;word-break:keep-all;text-align:center}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:1.25rem;padding:1.15rem 1.15rem;box-shadow:var(--shadow-sm)}
 .page-head{padding-top:1.3rem}
 .page-head h1{font-family:var(--font-display);font-weight:700;font-size:1.72rem;letter-spacing:-.02em}
@@ -1169,6 +1170,7 @@ const I18N = {
   '말씀 수정': 'Edit message',
   '말씀 등록': 'Add message',
   "(본 교회 새벽 예배는 '생명의 삶'의 순서에 따라 진행 됩니다.)": "(Our dawn service follows the order of the 'Living Life' devotional.)",
+  '본 사이트는 성도들의 신앙 성숙을 위한 비영리 묵상 공간이며,<br>성경 본문의 모든 저작권은 대한성서공회에 있습니다.': 'This site is a non-profit devotional space for the spiritual growth of church members,<br>and all copyrights to the scripture passages belong to the Korean Bible Society.',
   '오늘의 새벽 말씀이 아직 등록되지 않았습니다.': 'Today\u2019s Daily Word has not been posted yet.',
   '곧 담임목사님의 말씀이 올라옵니다.': 'The Senior Pastor\u2019s message will be up soon.',
   '교인들의 묵상': 'Members\u2019 reflections',
@@ -3336,6 +3338,9 @@ function renderSermon(){
   }
   wrap.append(titleRow);
   wrap.append(h('p', { class:'sermon-note', text:"(본 교회 새벽 예배는 '생명의 삶'의 순서에 따라 진행 됩니다.)" }));
+  const cp = h('p', { class:'sermon-copyright' });
+  cp.innerHTML = T('본 사이트는 성도들의 신앙 성숙을 위한 비영리 묵상 공간이며,<br>성경 본문의 모든 저작권은 대한성서공회에 있습니다.');
+  wrap.append(cp);
 
   if (!s){
     wrap.append(h('div', { class:'card' },
