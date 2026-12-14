@@ -744,6 +744,14 @@ strong,b{font-weight:700}
   .step-badge-ico{width:30px;height:30px}
 }
 
+.linkish{background:none;border:0;padding:0;font:inherit;font-weight:800;color:var(--olive-deep);
+  text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.admin-only .tabs .tab:not([data-tab="admin"]){display:none}
+.admin-only .family-bar{display:none}
+.admin-only .pill-talent{display:none}
+.admin-back{display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:var(--ink-soft);
+  font-size:.82rem;font-weight:700;padding:0;margin-bottom:10px}
+
 </style>
 </head>
 <body>
@@ -794,7 +802,9 @@ strong,b{font-weight:700}
         <span id="startHint">처음 오셨나요? 그대로 적으면 새 가정이 만들어져요.</span>
       </div>
       <p class="foot">
-        <a href="/">← 성현벧엘교회 앱으로</a> · 담임목사님은 오른쪽 위 <b>관리자</b>에서 참여 현황을 볼 수 있어요.
+        <a href="/">← 성현벧엘교회 앱으로</a> · 담임목사님은
+        <button type="button" class="linkish" id="startAdmin">관리자로 들어가기</button>
+        에서 참여 현황을 볼 수 있어요.
       </p>
     </div>
   </div>
@@ -1347,6 +1357,20 @@ strong,b{font-weight:700}
   function showApp() {
     $('#start').classList.add('hidden');
     $('#app').hidden = false;
+    $('#app').classList.remove('admin-only');
+    $('#tabAdmin').classList.remove('hidden');
+    renderChrome();
+  }
+
+  /* 가정으로 들어오지 않은 담임목사님 — 관리자 화면만 엽니다. */
+  function enterAdminOnly() {
+    if (!S.admin) { openAdminLogin(); return; }
+    $('#start').classList.add('hidden');
+    $('#app').hidden = false;
+    $('#app').classList.add('admin-only');
+    $('#tabAdmin').classList.remove('hidden');
+    renderChrome();
+    go('admin');
   }
 
   function startMsg(text, kind) {
@@ -1376,6 +1400,7 @@ strong,b{font-weight:700}
         b.setAttribute('aria-pressed', 'true');
       });
     });
+    $('#startAdmin').addEventListener('click', function () { sfx.tap(); enterAdminOnly(); });
     $('#startForm').addEventListener('submit', function (e) {
       e.preventDefault();
       if (S.busy) return;
@@ -1445,7 +1470,12 @@ strong,b{font-weight:700}
   /* ---------------------------------------------------------------- 상단 크롬 */
 
   function renderChrome() {
-    if (!S.state) return;
+    if (!S.state) {
+      var b0 = $('#btnAdmin');
+      if (b0 && S.admin) { b0.classList.add('on'); b0.innerHTML = '🔓 <span>관리</span>'; }
+      syncSwitches();
+      return;
+    }
     renderPill();
     var fam = S.state.family;
     var html = fam.children.map(function (k) {
@@ -1495,6 +1525,7 @@ strong,b{font-weight:700}
 
   function go(tab) {
     if (tab === 'admin' && !S.admin) { openAdminLogin(); return; }
+    if (!S.state && tab !== 'admin') { showStart('start'); return; }
     S.tab = tab;
     $$('.tab').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
     $$('section.view').forEach(function (v) { v.classList.toggle('on', v.id === 'v-' + tab); });
@@ -2331,7 +2362,7 @@ strong,b{font-weight:700}
         toast(r.json.name + ' 담임목사님, 관리자로 들어왔어요.');
         $('#tabAdmin').classList.remove('hidden');
         renderChrome();
-        go('admin');
+        if (S.state) go('admin'); else enterAdminOnly();
       });
     });
   }
@@ -2375,13 +2406,15 @@ strong,b{font-weight:700}
       $('#admLoginBtn').addEventListener('click', openAdminLogin);
       return;
     }
-    host.innerHTML = '<div class="admin-card"><div class="row"><h2 style="font-size:1.2rem">주일학교 참여 현황</h2>' +
+    host.innerHTML = (S.state ? '' : '<button class="admin-back" id="admToStart">← 가정 시작 화면으로</button>') +
+      '<div class="admin-card"><div class="row"><h2 style="font-size:1.2rem">주일학교 참여 현황</h2>' +
       '<span class="sp"></span><span class="pill-code">🔑 ' + esc(S.adminName) + ' 담임목사</span></div>' +
       '<p class="small-muted" style="margin-top:6px">불러오는 중…</p></div>';
     adminApi('/admin/overview').then(function (r) {
       if (!r.ok) {
         if (r.status === 401) {
           S.admin = ''; del(LS.admin); $('#tabAdmin').classList.add('hidden'); renderChrome();
+          if (!S.state) { $('#app').hidden = true; showStart('start'); }
           host.innerHTML = '<div class="admin-card"><p class="small-muted">관리자 세션이 끝났어요. 다시 로그인해 주세요.</p>' +
             '<button class="btn btn-main" id="admLoginBtn" style="margin-top:12px">관리자 로그인</button></div>';
           $('#admLoginBtn').addEventListener('click', openAdminLogin);
@@ -2437,6 +2470,7 @@ strong,b{font-weight:700}
     }).join('');
 
     host.innerHTML =
+      (S.state ? '' : '<button class="admin-back" id="admToStart">← 가정 시작 화면으로</button>') +
       '<div class="admin-card"><div class="row"><h2 style="font-size:1.22rem">주일학교 참여 현황</h2>' +
       '<span class="sp"></span><span class="pill-code">🔑 ' + esc(S.adminName) + ' 담임목사</span>' +
       '<button class="btn btn-sm" id="admOut" style="padding:6px 10px;font-size:.76rem">나가기</button></div>' +
@@ -2498,11 +2532,14 @@ strong,b{font-weight:700}
         });
       });
     });
+    var back = $('#admToStart');
+    if (back) back.addEventListener('click', function () { $('#app').hidden = true; showStart('start'); });
     var nl = $('#admNewLesson');
     if (nl) nl.addEventListener('click', openLesson);
     var out = $('#admOut');
     if (out) out.addEventListener('click', function () {
-      S.admin = ''; del(LS.admin); $('#tabAdmin').classList.add('hidden'); renderChrome(); go('home');
+      S.admin = ''; del(LS.admin); $('#tabAdmin').classList.add('hidden'); renderChrome();
+      if (S.state) go('home'); else { $('#app').hidden = true; showStart('start'); }
       toast('관리자에서 나왔어요.');
     });
   }
