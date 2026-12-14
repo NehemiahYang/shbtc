@@ -143,6 +143,10 @@ section.view.on{display:block;animation:fade .34s ease}
 .btn-gold{background:var(--gold);border-color:var(--gold);color:#fff;box-shadow:0 6px 18px rgba(192,122,34,.22)}
 .btn-gold:hover{background:var(--gold-deep)}
 .btn-ghost{background:transparent;border-color:var(--line);color:var(--ink-soft)}
+.btn-done{background:var(--olive-soft);border-color:var(--olive-line);color:var(--olive-deep);box-shadow:none}
+.btn-done:hover{background:#E6F1E9;box-shadow:none}
+.btn-done.gold{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold-deep)}
+.btn-done.gold:hover{background:#FBEFD8}
 .btn-sm{padding:9px 14px;font-size:.86rem;border-radius:11px}
 .btn[disabled]{opacity:.45;pointer-events:none}
 
@@ -194,6 +198,8 @@ section.view.on{display:block;animation:fade .34s ease}
 .hero-cta .btn{width:100%}
 .hero .btn-main{background:#F6EFDC;border-color:#F6EFDC;color:#2B4A38;box-shadow:0 8px 22px rgba(0,0,0,.2)}
 .hero .btn-main:hover{background:#FFF9EC}
+.hero .btn-done{background:rgba(246,239,220,.14);border-color:rgba(233,206,150,.62);color:#F6E2B8;box-shadow:none}
+.hero .btn-done:hover{background:rgba(246,239,220,.22)}
 .hero-note{font-size:.72rem;color:rgba(244,241,230,.62);text-align:center;line-height:1.55}
 
 /* ---------- 현황 스트립 ---------- */
@@ -1574,6 +1580,7 @@ strong,b{font-weight:700}
       return;
     }
     var tr = TRACK[track()], dc = doneCount(w), mc = misCount(w);
+    var dcDone = dc >= 3, mcDone = mc >= 4;
 
     host.innerHTML =
       '<div class="week-row">' + weekChips + '</div>' +
@@ -1599,7 +1606,8 @@ strong,b{font-weight:700}
           '<span class="em">' + t.em + '</span>' + esc(t.name) + '</button>';
       }).join('') +
       '</div><div class="track-desc">' + esc(tr.desc) + '</div></div>' +
-      '<div class="hero-cta"><button class="btn btn-main" id="btnStart">🎲 ' + (dc > 0 ? '이어서 탐험하기' : '지금 탐험 시작') + '</button>' +
+      '<div class="hero-cta"><button class="btn ' + (dcDone ? 'btn-done' : 'btn-main') + '" id="btnStart">' +
+      (dcDone ? '✓ 오늘 탐험 완료 · 다시하기' : '🎲 ' + (dc > 0 ? '이어서 탐험하기' : '지금 탐험 시작')) + '</button>' +
       '<div class="hero-note">같은 말씀, 다른 난이도 · 한 자리에 모여 함께</div></div>' +
       '</div></div></div>' +
 
@@ -1616,14 +1624,16 @@ strong,b{font-weight:700}
       '<p>' + esc(w.theme) + '</p>' +
       '<div class="bar"><i style="width:' + Math.round(dc / 3 * 100) + '%"></i></div>' +
       '<div class="foot"><span class="mini-note">3개 코스 중 ' + dc + '개 완료</span>' +
-      '<button class="btn btn-main btn-sm" data-go="sunday">' + (dc > 0 ? '이어서' : '시작하기') + '</button></div></div>' +
+      '<button class="btn ' + (dcDone ? 'btn-done' : 'btn-main') + ' btn-sm" data-go="sunday">' +
+      (dcDone ? '✓ 완료 · 다시하기' : (dc > 0 ? '이어서' : '시작하기')) + '</button></div></div>' +
 
       '<div class="card path-card"><div style="display:flex;align-items:center;gap:12px">' +
       '<div class="path-ico week">📖</div><div><div class="tag week">주중 1가지 · 월~토 중 하루</div><h3>말씀 한 절 따라 읽기 &amp; 생활 미션</h3></div></div>' +
       '<p>가정에서 10분이면 충분해요. 가족과 함께 말씀 앞에 서고, 주일 아침까지 마쳐요.</p>' +
       '<div class="bar gold"><i style="width:' + Math.round(mc / 4 * 100) + '%"></i></div>' +
       '<div class="foot"><span class="mini-note">4단계 중 ' + mc + '단계 완료 · +15 달란트</span>' +
-      '<button class="btn btn-gold btn-sm" data-go="week">' + (mc > 0 ? '이어서' : '미션 보기') + '</button></div></div>' +
+      '<button class="btn ' + (mcDone ? 'btn-done gold' : 'btn-gold') + ' btn-sm" data-go="week">' +
+      (mcDone ? '✓ 완료 · 다시하기' : (mc > 0 ? '이어서' : '미션 보기')) + '</button></div></div>' +
       '</div>' +
 
       '<div class="card card-pad" style="margin-top:22px">' +
