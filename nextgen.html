@@ -1767,7 +1767,7 @@ strong,b{font-weight:700}
 
       '<div class="card path-card"><div style="display:flex;align-items:center;gap:12px">' +
       '<div class="path-ico week">🏡</div><div><div class="tag week">주중 1가지 · 월~토 중 하루</div><h3>주중 성경탐험</h3><p class="path-sub">(말씀 한 절 따라 읽기 &amp; 생활 미션)</p></div></div>' +
-      '<p>가정에서 10분이면 충분해요. 가족과 함께 말씀 앞에 서고, 주일 아침까지 마쳐요.</p>' +
+      '<p>' + (S.solo ? '10분이면 충분해요. 혼자서도 말씀 앞에 서고, 주일 아침까지 마쳐요.' : '가정에서 10분이면 충분해요. 가족과 함께 말씀 앞에 서고, 주일 아침까지 마쳐요.') + '</p>' +
       '<div class="bar gold"><i style="width:' + Math.round(mc / 4 * 100) + '%"></i></div>' +
       '<div class="foot"><span class="mini-note">4단계 중 ' + mc + '단계 완료 · +15 달란트</span>' +
       '<button class="btn ' + (mcDone ? 'btn-done gold' : 'btn-gold') + ' btn-sm" data-go="week">' +
