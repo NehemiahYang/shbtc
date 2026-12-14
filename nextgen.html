@@ -610,6 +610,11 @@ h1,h2,h3,h4,.brand-title,.hero h1,.start-body h1,.start-brand .t,.lock-hero h1,.
 .pill-talent .num,.badge .b-n,.badge .b-name,.chip-stage,.b-n,.vnum,.pz-word,.opt .k,.cnum,.stamp,
 .week-row .wchip b,.adm-num b{font-weight:400;font-synthesis:none;letter-spacing:0}
 .hero h1{letter-spacing:.01em}
+/* 진행가이드·카드 제목처럼 Jua로 쓰는 작은 제목도 글자끼리 붙지 않도록 자간을 0보다 조금 넓게 둔다. */
+.card-h h2{letter-spacing:.02em}
+.card-h .sub,.card-h .right{letter-spacing:.01em}
+.rule-row .rn{letter-spacing:.01em}
+.rule-row .rn b{white-space:normal}
 .brand-title{font-size:1.06rem}
 strong,b{font-weight:700}
 
@@ -819,9 +824,9 @@ strong,b{font-weight:700}
         <div class="field">
           <label>내 나이에 맞는 트랙</label>
           <div class="chip-pick" id="trackPick">
-            <button type="button" data-tr="1" aria-pressed="false">🌱 새싹 · 유치~초2</button>
-            <button type="button" data-tr="2" aria-pressed="true">🌿 자람 · 초3~6</button>
-            <button type="button" data-tr="3" aria-pressed="false">🌾 열매 · 중·고등</button>
+            <button type="button" data-tr="1" aria-pressed="false">🌱 새싹 · 0~9세</button>
+            <button type="button" data-tr="2" aria-pressed="true">🌿 줄기 · 10~12세</button>
+            <button type="button" data-tr="3" aria-pressed="false">🌾 열매 · 12세 이상</button>
           </div>
         </div>
         <div class="form-msg" id="startMsg"></div>
@@ -896,7 +901,7 @@ strong,b{font-weight:700}
       <div class="sl"><b>내 트랙</b><span>나이에 맞는 난이도를 골라요</span></div>
       <div style="display:flex;gap:6px;flex:none">
         <button class="btn btn-sm" data-sheet-tr="1" style="padding:7px 10px;font-size:.8rem">🌱 새싹</button>
-        <button class="btn btn-sm" data-sheet-tr="2" style="padding:7px 10px;font-size:.8rem">🌿 자람</button>
+        <button class="btn btn-sm" data-sheet-tr="2" style="padding:7px 10px;font-size:.8rem">🌿 줄기</button>
         <button class="btn btn-sm" data-sheet-tr="3" style="padding:7px 10px;font-size:.8rem">🌾 열매</button>
       </div>
     </div>
@@ -979,11 +984,11 @@ strong,b{font-weight:700}
         <div class="field"><label for="lIso">주일 날짜</label><input id="lIso" type="date" required></div>
         <div class="field"><label for="lStage">구원의 서정 단계</label>
           <select id="lStage">
-            <option value="1">1 · 소명 부르심</option><option value="2">2 · 중생 거듭남</option>
-            <option value="3">3 · 회심 돌이킴</option><option value="4" selected>4 · 신앙 믿음</option>
-            <option value="5">5 · 칭의 의로움</option><option value="6">6 · 수양 양자됨</option>
-            <option value="7">7 · 성화 거룩해짐</option><option value="8">8 · 견인 이끄심</option>
-            <option value="9">9 · 영화 영광</option>
+            <option value="1">1 · 소명(부르심, 召命, Calling)</option><option value="2">2 · 중생(거듭남, 重生, Regeneration)</option>
+            <option value="3">3 · 회심(돌이킴, 回心, Conversion)</option><option value="4" selected>4 · 신앙(믿음, 信仰, Faith)</option>
+            <option value="5">5 · 칭의(의롭다하심, 稱義, Justification)</option><option value="6">6 · 수양(양자됨, 養子, Adoption)</option>
+            <option value="7">7 · 성화(거룩하게하심, 聖化, Sanctification)</option><option value="8">8 · 성도의 견인(聖徒의 堅忍, Perseverance of Saints)</option>
+            <option value="9">9 · 영화(榮華化, Glorification)</option>
           </select></div>
       </div>
       <div class="field"><label for="lTitle">제목</label><input id="lTitle" type="text" maxlength="80" placeholder="예: 산 소망으로 거듭난 삶"></div>
@@ -1467,9 +1472,9 @@ strong,b{font-weight:700}
   }
 
   var TRACK = {
-    1: { id: 1, name: '새싹', full: '새싹 · 유치부~초등 1·2학년', short: '유치·저학년', em: '🌱', opts: 2, color: '#4E9A6A', desc: '그림 힌트와 두 개의 보기로, 소리 내어 읽으며 시작해요.' },
-    2: { id: 2, name: '자람', full: '자람 · 초등 3~6학년', short: '초등 고학년', em: '🌿', opts: 3, color: '#2E7D8C', desc: '세 개의 보기에서 고르고, 왜 그런지 한 줄로 설명해요.' },
-    3: { id: 3, name: '열매', full: '열매 · 중·고등부', short: '중·고등', em: '🌾', opts: 4, color: '#AC682B', desc: '네 개의 보기에서 고르고, 본문의 논리를 따라가요.' }
+    1: { id: 1, name: '새싹', level: '새싹 레벨', age: '유치· 초등 저학년 / 0~9세 추천', full: '새싹 · 유치· 초등 저학년 (0~9세)', short: '유치· 초등 저학년', em: '🌱', opts: 2, color: '#4E9A6A', desc: '그림 힌트와 두 개의 보기로, 소리 내어 읽으며 시작해요.' },
+    2: { id: 2, name: '줄기', level: '줄기 레벨', age: '초등 고학년 / 10~12세 추천', full: '줄기 · 초등 고학년 (10~12세)', short: '초등 고학년', em: '🌿', opts: 3, color: '#2E7D8C', desc: '세 개의 보기에서 고르고, 왜 그런지 한 줄로 설명해요.' },
+    3: { id: 3, name: '열매', level: '열매 레벨', age: '중고청 및 성인 / 12세 이상 부터 성인 연령 추천', full: '열매 · 중고청 및 성인 (12세 이상~성인)', short: '중고청 및 성인', em: '🌾', opts: 4, color: '#AC682B', desc: '네 개의 보기에서 고르고, 본문의 논리를 따라가요.' }
   };
 
   var COURSES = [
@@ -1478,12 +1483,17 @@ strong,b{font-weight:700}
     { id: 'buddy', em: '🤝', name: '짝꿍 미션', desc: '형·누나와 동생이 짝을 이뤄 번갈아 답하고, 팀으로 완성해요.', meta: ['2명 협동', '팀 달란트'], reward: '완성 +10' }
   ];
 
+  /* 구원의 서정 9단계 — 정식 명칭(한글·한자·영문)을 full에 그대로 두고, 좁은 배지에는 앞의 한글 명칭만 씁니다. */
   var STAGES = [
-    { n: 1, key: '소명', name: '부르심', em: '🕯️', past: true }, { n: 2, key: '중생', name: '거듭남', em: '🌱', past: true },
-    { n: 3, key: '회심', name: '돌이킴', em: '🔄', past: true }, { n: 4, key: '신앙', name: '믿음', em: '✝️', past: false },
-    { n: 5, key: '칭의', name: '의로움', em: '⚖️', past: false }, { n: 6, key: '수양', name: '양자됨', em: '🫂', past: false },
-    { n: 7, key: '성화', name: '거룩해짐', em: '🌿', past: false }, { n: 8, key: '견인', name: '이끄심', em: '🤝', past: false },
-    { n: 9, key: '영화', name: '영광', em: '👑', past: false }
+    { n: 1, key: '소명', name: '부르심', em: '🕯️', past: true, full: '소명(부르심, 召命, Calling)' },
+    { n: 2, key: '중생', name: '거듭남', em: '🌱', past: true, full: '중생(거듭남, 重生, Regeneration)' },
+    { n: 3, key: '회심', name: '돌이킴', em: '🔄', past: true, full: '회심(돌이킴, 回心, Conversion)' },
+    { n: 4, key: '신앙', name: '믿음', em: '✝️', past: false, full: '신앙(믿음, 信仰, Faith)' },
+    { n: 5, key: '칭의', name: '의롭다하심', em: '⚖️', past: false, full: '칭의(의롭다하심, 稱義, Justification)' },
+    { n: 6, key: '수양', name: '양자됨', em: '🫂', past: false, full: '수양(양자됨, 養子, Adoption)' },
+    { n: 7, key: '성화', name: '거룩하게하심', em: '🌿', past: false, full: '성화(거룩하게하심, 聖化, Sanctification)' },
+    { n: 8, key: '성도의 견인', name: '견인', em: '🤝', past: false, full: '성도의 견인(聖徒의 堅忍, Perseverance of Saints)' },
+    { n: 9, key: '영화', name: '영화', em: '👑', past: false, full: '영화(榮華化, Glorification)' }
   ];
 
   /* ---------------------------------------------------------------- 탭 이동 */
@@ -1650,7 +1660,7 @@ strong,b{font-weight:700}
       '<div class="badges">' +
       STAGES.map(function (s) {
         var on = s.past || s.n <= w.stage.n;
-        return '<div class="badge' + (on ? ' on' : '') + '"><div class="b-n">' + s.n + '단계</div>' +
+        return '<div class="badge' + (on ? ' on' : '') + '" title="' + esc(s.full) + '"><div class="b-n">' + s.n + '단계</div>' +
           '<div class="b-em">' + s.em + '</div><div class="b-name">' + esc(s.key) + '</div></div>';
       }).join('') +
       '</div><p class="small muted" style="margin-top:12px;margin-bottom:0">2026년에 ①②③을 함께 걸었고, 지금은 <b>' + esc(w.stage.chip) + '</b>이에요. 주일이 지날수록 배지가 하나씩 채워져요.</p></div>' +
@@ -2302,23 +2312,24 @@ strong,b{font-weight:700}
 
   /* ---------------------------------------------------------------- 진행 가이드 */
 
+  /* 3개년 구원의 서정 9단계 — 목사님이 주신 정식 명칭 그대로. */
   var PLAN = [
-    { n: 1, key: '소명 · 부르심', p: '2026년 1~4월', m: '초청 · 회복 · 거룩 · 생명' },
-    { n: 2, key: '중생 · 거듭남', p: '2026년 5~8월', m: '새 창조 · 성령 · 변화 · 자유' },
-    { n: 3, key: '회심 · 돌이킴', p: '2026년 9~12월', m: '회개 · 돌이킴 · 항복 · 고백' },
-    { n: 4, key: '신앙 · 믿음', p: '2027년 1~4월', m: '진리 · 영접 · 신뢰 · 확신' },
-    { n: 5, key: '칭의 · 의로움', p: '2027년 5~8월', m: '은혜 · 전가 · 선언 · 화평' },
-    { n: 6, key: '수양 · 양자됨', p: '2027년 9~12월', m: '자녀 · 상속 · 친밀함 · 상속자' },
-    { n: 7, key: '성화 · 거룩해짐', p: '2028년 1~4월', m: '구별 · 영적 전투 · 성장 · 열매' },
-    { n: 8, key: '견인 · 이끄심', p: '2028년 5~8월', m: '붙드심 · 연단 · 인내 · 승리' },
-    { n: 9, key: '영화 · 영광', p: '2028년 9~12월', m: '부활 · 온전함 · 영광 · 완성' }
+    { n: 1, key: '소명(부르심, 召命, Calling)', p: '2026년 1~4월', m: '초청 · 회복 · 거룩 · 생명' },
+    { n: 2, key: '중생(거듭남, 重生, Regeneration)', p: '2026년 5~8월', m: '새 창조 · 성령 · 변화 · 자유' },
+    { n: 3, key: '회심(돌이킴, 回心, Conversion)', p: '2026년 9~12월', m: '회개 · 돌이킴 · 항복 · 고백' },
+    { n: 4, key: '신앙(믿음, 信仰, Faith)', p: '2027년 1~4월', m: '진리 · 영접 · 신뢰 · 확신' },
+    { n: 5, key: '칭의(의롭다하심, 稱義, Justification)', p: '2027년 5~8월', m: '은혜 · 전가 · 선언 · 화평' },
+    { n: 6, key: '수양(양자됨, 養子, Adoption)', p: '2027년 9~12월', m: '자녀 · 상속 · 친밀함 · 상속자' },
+    { n: 7, key: '성화(거룩하게하심, 聖化, Sanctification)', p: '2028년 1~4월', m: '구별 · 영적 전투 · 성장 · 열매' },
+    { n: 8, key: '성도의 견인(聖徒의 堅忍, Perseverance of Saints)', p: '2028년 5~8월', m: '붙드심 · 연단 · 인내 · 승리' },
+    { n: 9, key: '영화(榮華化, Glorification)', p: '2028년 9~12월', m: '부활 · 온전함 · 영광 · 완성' }
   ];
 
   function renderGuide() {
     var w = CUR(), host = $('#v-guide');
     host.innerHTML = '<div class="game-shell">' +
       '<div class="eyebrow" style="margin-bottom:8px"><span class="chip-stage">🧭 진행 가이드</span><span>담임목사님 · 교사용</span></div>' +
-      '<h1 style="font-size:1.44rem;letter-spacing:0;line-height:1.35">주일 오후 20분, 이렇게 진행해요</h1>' +
+      '<h1 style="font-size:1.44rem;letter-spacing:.01em;line-height:1.35">주일 오후 20분, 이렇게 진행해요</h1>' +
       '<p class="small muted" style="margin-top:6px">주일 오후 모임(오후 1시 10분) 뒤, 한 자리에 모여 20분이면 끝나요. 분반 교사 없이도 진행할 수 있게 짰어요.</p>' +
 
       '<div class="card card-pad" style="margin-top:16px">' +
@@ -2335,7 +2346,7 @@ strong,b{font-weight:700}
       '<div class="checklist">' +
       '<div><span class="ck">□</span><span>화면 하나(빔·TV·태블릿) — 본문 띄우기용</span></div>' +
       '<div><span class="ck">□</span><span>아이들 손에 기기 3~5대 (핸드폰·태블릿, 2~3명이 한 대씩 봐도 됨)</span></div>' +
-      '<div><span class="ck">□</span><span>짝꿍 정하기 — 열매 + 새싹으로 1:1, 자람은 자람끼리</span></div>' +
+      '<div><span class="ck">□</span><span>짝꿍 정하기 — 열매 + 새싹으로 1:1, 줄기는 줄기끼리</span></div>' +
       '<div><span class="ck">□</span><span>가족 확인 코드 안내 쪽지 (가정마다 4자리)</span></div>' +
       '</div></div>' +
 
@@ -2345,7 +2356,7 @@ strong,b{font-weight:700}
       [1, 2, 3].map(function (i) {
         var t = TRACK[i];
         return '<div class="rule-row"><span style="width:1.5em;flex:none">' + t.em + '</span>' +
-          '<span class="rn"><b style="color:var(--ink)">' + esc(t.name) + '</b> · ' + esc(t.short) + '<br>' +
+          '<span class="rn"><b style="color:var(--ink)">' + esc(t.level) + '</b> (' + esc(t.age) + ')<br>' +
           '<span class="small muted">' + esc(t.desc) + '</span></span><b>' + t.opts + '지선다</b></div>';
       }).join('') +
       '</div><p class="small muted" style="margin-top:12px;line-height:1.75;margin-bottom:0">세 트랙이 <b>같은 본문·같은 주제</b>를 다뤄요. 그래서 마지막에 한 자리로 모였을 때 같은 이야기를 나눌 수 있어요.</p></div>' +
