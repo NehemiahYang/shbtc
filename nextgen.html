@@ -326,6 +326,7 @@ section.view.on{display:block;animation:fade .34s ease}
 .pz-pool{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
 .pz-pool .pz-word:hover{border-color:rgba(0,0,0,.3);transform:translateY(-1px)}
 .pz-word.used{opacity:.3;pointer-events:none;filter:saturate(.2)}
+.path-sub{font-size:.76rem;color:var(--ink-faint);font-weight:700;margin-top:3px;line-height:1.45}
 .perfect-tip{
   margin:12px 0 0;padding:10px 13px;border-radius:12px;background:#FFF6DC;border:1px solid #EFDCA6;
   color:#7A5A12;font-size:.84rem;font-weight:700;line-height:1.55;
@@ -911,7 +912,7 @@ strong,b{font-weight:700}
 
   <nav class="tabs" role="tablist" aria-label="화면 이동">
     <div class="tabs-in">
-      <button class="tab" role="tab" data-tab="home" aria-selected="true"><span class="em">🏕️</span><span class="tab-txt">오늘의<br>탐험</span></button>
+      <button class="tab" role="tab" data-tab="home" aria-selected="true"><span class="em">🏕️</span><span class="tab-txt">오늘의 <br>탐험</span></button>
       <button class="tab" role="tab" data-tab="sunday" aria-selected="false"><span class="em">🎲</span><span class="tab-txt">주일 <br>성경탐험</span></button>
       <button class="tab" role="tab" data-tab="week" aria-selected="false"><span class="em">📖</span><span class="tab-txt">주중 <br>성경탐험</span></button>
       <button class="tab" role="tab" data-tab="talent" aria-selected="false"><span class="em">🪙</span><span class="tab-txt">MY <br>달란트</span></button>
@@ -1707,7 +1708,7 @@ strong,b{font-weight:700}
 
       '<div class="two">' +
       '<div class="card path-card"><div style="display:flex;align-items:center;gap:12px">' +
-      '<div class="path-ico sun">🎲</div><div><div class="tag sun">주일 오후 · 오후 1시 10분 모임</div><h3>오늘의 말씀 탐험</h3></div></div>' +
+      '<div class="path-ico sun">🎲</div><div><div class="tag sun">주일 오후 · 오후 1시 10분 모임</div><h3>주일 성경탐험</h3></div></div>' +
       '<p>' + esc(w.theme) + '</p>' +
       '<div class="bar"><i style="width:' + Math.round(dc / 3 * 100) + '%"></i></div>' +
       '<div class="foot"><span class="mini-note">3개 코스 중 ' + dc + '개 완료</span>' +
@@ -1715,7 +1716,7 @@ strong,b{font-weight:700}
       (dcDone ? '✓ 완료 · 다시하기' : (dc > 0 ? '이어서' : '시작하기')) + '</button></div></div>' +
 
       '<div class="card path-card"><div style="display:flex;align-items:center;gap:12px">' +
-      '<div class="path-ico week">📖</div><div><div class="tag week">주중 1가지 · 월~토 중 하루</div><h3>말씀 한 절 따라 읽기 &amp; 생활 미션</h3></div></div>' +
+      '<div class="path-ico week">📖</div><div><div class="tag week">주중 1가지 · 월~토 중 하루</div><h3>주중 성경탐험</h3><p class="path-sub">(말씀 한 절 따라 읽기 &amp; 생활 미션)</p></div></div>' +
       '<p>가정에서 10분이면 충분해요. 가족과 함께 말씀 앞에 서고, 주일 아침까지 마쳐요.</p>' +
       '<div class="bar gold"><i style="width:' + Math.round(mc / 4 * 100) + '%"></i></div>' +
       '<div class="foot"><span class="mini-note">4단계 중 ' + mc + '단계 완료 · +15 달란트</span>' +
