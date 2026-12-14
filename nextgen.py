@@ -426,6 +426,25 @@ def make_blueprint(helpers):
             return d
         return d[:3] + "-" + d[3:len(d) - 4] + "-" + d[-4:]
 
+    def _mask_name(raw):
+        """랭킹에 내려 줄 이름 — 서버에서 미리 가려, API 응답에 실제 이름이 남지 않게 합니다.
+
+        1글자: 그대로 (철 → 철)
+        2글자: 첫 글자 + * (양원 → 양*)
+        3글자: 첫 글자 + * + 마지막 글자 (양혜연 → 양*연)
+        4글자 이상: 가운데 2글자를 ** (선우은숙 → 선**숙, 남궁민수현 → 남**수현)
+        """
+        name = (raw or "").strip()
+        n = len(name)
+        if n <= 1:
+            return name
+        if n == 2:
+            return name[0] + "*"
+        if n == 3:
+            return name[0] + "*" + name[2]
+        mid = n // 2 - 1
+        return name[:mid] + "**" + name[mid + 2:]
+
     def _token():
         return (request.headers.get("X-Nextgen") or request.args.get("ng") or "").strip()
 
@@ -644,6 +663,53 @@ def make_blueprint(helpers):
             )
         return out
 
+    def _ranking(con, child_id=None, limit=10):
+        """🏆 달란트 랭킹 — 지금 보유한 달란트(적립 − 차감)가 많은 순서로 상위 10명.
+
+        · 누적 획득량이 아니라 nextgen_talents 의 합계(교환 차감 포함)로 셉니다.
+          담임목사님이 관리자 화면에서 달란트를 차감하면 그 즉시 순위가 바뀝니다.
+        · 동점이면 최근 활동(마지막 달란트 기록)이 늦은 쪽, 그것도 같으면 등록순(id)입니다.
+        · 이름은 _mask_name 으로 가려서 내려 주고, 아이 id 는 내보내지 않습니다(내 순위는 me 표시로만).
+        · 아직 달란트가 0인 아이는 목록에 넣지 않습니다(모은 친구만 순위에 오릅니다).
+        """
+        rows = con.execute(
+            "SELECT c.id, c.name, c.created_at,"
+            " COALESCE(SUM(t.amount),0) AS bal,"
+            " COALESCE(MAX(t.created_at),'') AS last_at"
+            " FROM nextgen_children c LEFT JOIN nextgen_talents t ON t.child_id=c.id"
+            " GROUP BY c.id"
+            " ORDER BY bal DESC, last_at DESC, c.id ASC"
+        ).fetchall()
+        me_id = int(child_id) if child_id else None
+        top = []
+        my_rank = None
+        my_balance = 0
+        ranked = [r for r in rows if int(r["bal"]) > 0]
+        for i, r in enumerate(ranked):
+            rank = i + 1
+            is_me = me_id is not None and int(r["id"]) == me_id
+            if is_me:
+                my_rank = rank
+                my_balance = int(r["bal"])
+            if rank <= limit:
+                top.append(
+                    {
+                        "rank": rank,
+                        "name": _mask_name(r["name"]),
+                        "balance": int(r["bal"]),
+                        "me": is_me,
+                    }
+                )
+        if me_id is not None and my_rank is None:
+            my_balance = int(_balance(con, me_id))
+        return {
+            "top": top,
+            "my_rank": my_rank,
+            "my_balance": int(my_balance),
+            "count": len(ranked),
+            "limit": limit,
+        }
+
     def _week_total(con, child_id):
         import datetime as _dt
 
@@ -693,6 +759,7 @@ def make_blueprint(helpers):
                 "log": _talent_log(con, child["id"]),
             },
             "stamps": {"count": len(stamps), "lessons": stamps},
+            "ranking": _ranking(con, child["id"]),
             "rules": TALENT_RULES,
             "tracks": TRACKS,
         }
@@ -1803,6 +1870,22 @@ def make_blueprint(helpers):
         con = get_db()
         _ensure(con)
         return jsonify(ok=True, data=_ng_visit_stats(con))
+
+    @bp.get("/api/nextgen/ranking")
+    def ng_ranking():
+        """🏆 달란트 랭킹만 따로 — MY 달란트 탭을 열 때마다 새로 불러 순위를 바로 맞춥니다.
+
+        가정으로 들어온 아이만 볼 수 있고, 이름은 이미 가려진 채로 나갑니다.
+        """
+        con = get_db()
+        _ensure(con)
+        s, fam, err = _need_family(con)
+        if err:
+            return err
+        child = _child_of_family(con, fam["id"], request.args.get("child"))
+        if not child:
+            return jsonify(ok=False, code="no_child", message="아이를 먼저 등록해 주세요."), 400
+        return jsonify(ok=True, data=_ranking(con, child["id"]))
 
     @bp.get("/nextgen/fonts/<filename>")
     def ng_font(filename):
