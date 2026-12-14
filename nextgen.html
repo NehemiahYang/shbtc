@@ -663,7 +663,7 @@ strong,b{font-weight:700}
 .chip-pick{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .chip-pick button{
   flex:1 1 30%;min-width:110px;border:1px solid var(--line);background:var(--paper2);border-radius:12px;
-  padding:10px 8px;font-size:.84rem;font-weight:700;color:var(--ink-soft);
+  padding:10px 6px;font-size:.8rem;font-weight:700;color:var(--ink-soft);
 }
 .chip-pick button[aria-pressed="true"]{background:var(--olive-soft);border-color:var(--olive-line);color:var(--olive-deep)}
 
@@ -897,9 +897,9 @@ strong,b{font-weight:700}
   <div class="sheet" role="dialog" aria-modal="true" aria-label="설정">
     <div class="grip"></div>
     <h3>설정</h3>
-    <div class="set-row">
-      <div class="sl"><b>내 트랙</b><span>나이에 맞는 난이도를 골라요</span></div>
-      <div style="display:flex;gap:6px;flex:none">
+    <div class="set-row" style="flex-wrap:wrap">
+      <div class="sl" style="flex:1 1 150px;min-width:150px"><b>내 트랙</b><span>나이에 맞는 난이도를 골라요</span></div>
+      <div style="display:flex;gap:6px;flex:none;margin-left:auto">
         <button class="btn btn-sm" data-sheet-tr="1" style="padding:7px 7px;font-size:.76rem">🌱 새싹 트랙</button>
         <button class="btn btn-sm" data-sheet-tr="2" style="padding:7px 7px;font-size:.76rem">🌿 줄기 트랙</button>
         <button class="btn btn-sm" data-sheet-tr="3" style="padding:7px 7px;font-size:.76rem">🌾 열매 트랙</button>
@@ -1716,7 +1716,7 @@ strong,b{font-weight:700}
       '<h1 style="font-size:1.5rem;letter-spacing:0;line-height:1.35">오늘의 말씀 탐험 <span style="font-size:.9rem;color:var(--ink-faint);font-weight:700">' + doneCount(w) + ' / 3 코스</span></h1>' +
       '<p class="small muted" style="margin-top:6px">' + esc(w.title) + ' — 세 코스를 모두 마치면 오늘의 완주 스탬프를 받아요.</p>' +
 
-      '<div class="card card-pad" style="margin-top:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">' +
+      '<div class="card card-pad" style="margin-top:16px;display:flex;align-items:center;gap:14px">' +
       '<div class="path-ico sun" style="font-size:1.2rem">' + tr.em + '</div>' +
       '<div style="min-width:0"><b style="font-size:.95rem">' + esc(tr.full) + '</b>' +
       '<div class="small muted">' + esc(tr.desc) + '</div></div>' +
