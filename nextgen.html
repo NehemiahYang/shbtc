@@ -912,9 +912,9 @@ strong,b{font-weight:700}
   <nav class="tabs" role="tablist" aria-label="화면 이동">
     <div class="tabs-in">
       <button class="tab" role="tab" data-tab="home" aria-selected="true"><span class="em">🏕️</span><span class="tab-txt">오늘의<br>탐험</span></button>
-      <button class="tab" role="tab" data-tab="sunday" aria-selected="false"><span class="em">🎲</span><span class="tab-txt">주일<br>게임</span></button>
+      <button class="tab" role="tab" data-tab="sunday" aria-selected="false"><span class="em">🎲</span><span class="tab-txt">주일 <br>성경탐험</span></button>
       <button class="tab" role="tab" data-tab="week" aria-selected="false"><span class="em">📖</span><span class="tab-txt">주중<br>미션</span></button>
-      <button class="tab" role="tab" data-tab="talent" aria-selected="false"><span class="em">🪙</span><span class="tab-txt">MY<br>달란트</span></button>
+      <button class="tab" role="tab" data-tab="talent" aria-selected="false"><span class="em">🪙</span><span class="tab-txt">MY <br>달란트</span></button>
       <button class="tab" role="tab" data-tab="guide" aria-selected="false"><span class="em">🧭</span><span class="tab-txt">진행<br>가이드</span></button>
       <button class="tab hidden" role="tab" data-tab="admin" id="tabAdmin" aria-selected="false"><span class="em">🔑</span><span class="tab-txt">관리자</span></button>
     </div>
@@ -1769,7 +1769,7 @@ strong,b{font-weight:700}
     });
   }
 
-  /* ---------------------------------------------------------------- 주일 오후 게임 */
+  /* ---------------------------------------------------------------- 주일 성경탐험 */
 
   function renderSunday() {
     var host = $('#v-sunday');
@@ -2573,7 +2573,7 @@ strong,b{font-weight:700}
           '<span class="lbl"><b>' + esc(r.label) + (neg ? ' <span style="color:#A34B60">(-' + num(Math.abs(r.amount)) + ' 달란트)</span>' : '') + '</b>' +
           '<span>' + timeAgo(r.at) + '</span></span>' +
           '<span class="amt" style="' + (neg ? 'color:#A34B60' : '') + '">' + (neg ? '-' : '+') + num(Math.abs(r.amount)) + '</span></div>';
-      }).join('') : '<p class="small muted" style="padding:12px 0;margin:0">아직 적립 내역이 없어요. 주일 오후 게임이나 주중 미션을 시작해 보세요.</p>') +
+      }).join('') : '<p class="small muted" style="padding:12px 0;margin:0">아직 적립 내역이 없어요. 주일 성경탐험이나 주중 미션을 시작해 보세요.</p>') +
       '</div></div>' +
 
       '<div class="card card-pad" style="margin-top:16px">' +
