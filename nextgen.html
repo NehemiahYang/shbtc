@@ -98,12 +98,14 @@ a{color:var(--olive-deep)}
 .tabs-in::-webkit-scrollbar{display:none}
 .tab{
   flex:none;display:inline-flex;align-items:center;gap:7px;
-  padding:9px 15px;border-radius:11px;font-size:.9rem;font-weight:700;
+  padding:8px 15px;border-radius:11px;font-size:.9rem;font-weight:700;
   color:var(--ink-soft);white-space:nowrap;border:1px solid transparent;
 }
 .tab:hover{background:var(--paper2);color:var(--ink)}
 .tab[aria-selected="true"]{background:var(--paper);color:var(--olive-deep);border-color:var(--olive-line);box-shadow:var(--shadow-sm)}
-.tab .em{font-size:1rem;line-height:1}
+.tab .em{font-size:1.05rem;line-height:1}
+.tab-txt{text-align:center;line-height:1.25}
+.tab-txt br{display:none}
 
 main{padding:26px 0 120px}
 section.view{display:none}
@@ -533,16 +535,18 @@ section.view.on{display:block;animation:fade .34s ease}
   .tabs{
     position:fixed;left:0;right:0;bottom:0;top:auto;z-index:50;
     border-top:1px solid var(--line);border-bottom:0;
-    background:rgba(252,250,246,.96);
+    background:rgba(252,250,246,.98);
     padding-bottom:env(safe-area-inset-bottom);
-    box-shadow:0 -6px 22px rgba(48,42,30,.06);
+    box-shadow:0 -6px 22px rgba(48,42,30,.08);
   }
-  .tabs-in{padding:7px 8px;gap:2px;overflow:visible}
+  .tabs-in{padding:6px 6px;gap:2px;overflow:visible;display:flex}
   .tab{
-    flex:1;flex-direction:column;gap:2px;padding:6px 2px;font-size:.66rem;
-    border-radius:10px;justify-content:center;min-width:0;
+    flex:1;flex-direction:column;gap:3px;padding:6px 2px;font-size:.7rem;
+    border-radius:10px;justify-content:center;min-width:0;white-space:normal;
   }
-  .tab .em{font-size:1.14rem}
+  .tab .em{font-size:1.18rem;line-height:1}
+  .tab-txt{font-size:.68rem;line-height:1.2;word-break:keep-all}
+  .tab-txt br{display:inline}
   .tab[aria-selected="true"]{box-shadow:none;background:var(--olive-soft);border-color:transparent}
   .hero h1{font-size:1.52rem}
   .verse{padding:15px 16px}
@@ -669,9 +673,6 @@ strong,b{font-weight:700}
   .top-right .pill-talent span.unit{display:none}
   .lock-btn span{display:none}
   .lock-btn{padding:8px 10px}
-  .tabs{position:static;border-top:0;border-bottom:1px solid var(--line-soft);background:rgba(250,247,242,.94);box-shadow:none;padding-bottom:0}
-  .tabs-in{padding:7px 14px;gap:6px;overflow-x:auto;justify-content:flex-start}
-  .tab{flex:none;flex-direction:row;gap:5px;font-size:.82rem;padding:7px 12px;border-radius:10px;white-space:nowrap}
 }
 @media (max-width:430px){ .family-bar{max-width:100%} }
 
@@ -851,12 +852,12 @@ strong,b{font-weight:700}
 
   <nav class="tabs" role="tablist" aria-label="화면 이동">
     <div class="tabs-in">
-      <button class="tab" role="tab" data-tab="home" aria-selected="true"><span class="em">🏕️</span>오늘의 탐험</button>
-      <button class="tab" role="tab" data-tab="sunday" aria-selected="false"><span class="em">🎲</span>주일 오후 게임</button>
-      <button class="tab" role="tab" data-tab="week" aria-selected="false"><span class="em">📖</span>주중 말씀 미션</button>
-      <button class="tab" role="tab" data-tab="talent" aria-selected="false"><span class="em">🪙</span>내 달란트</button>
-      <button class="tab" role="tab" data-tab="guide" aria-selected="false"><span class="em">🧭</span>진행 가이드</button>
-      <button class="tab hidden" role="tab" data-tab="admin" id="tabAdmin" aria-selected="false"><span class="em">🔑</span>관리자</button>
+      <button class="tab" role="tab" data-tab="home" aria-selected="true"><span class="em">🏕️</span><span class="tab-txt">오늘의<br>탐험</span></button>
+      <button class="tab" role="tab" data-tab="sunday" aria-selected="false"><span class="em">🎲</span><span class="tab-txt">주일<br>게임</span></button>
+      <button class="tab" role="tab" data-tab="week" aria-selected="false"><span class="em">📖</span><span class="tab-txt">주중<br>미션</span></button>
+      <button class="tab" role="tab" data-tab="talent" aria-selected="false"><span class="em">🪙</span><span class="tab-txt">내<br>달란트</span></button>
+      <button class="tab" role="tab" data-tab="guide" aria-selected="false"><span class="em">🧭</span><span class="tab-txt">진행<br>가이드</span></button>
+      <button class="tab hidden" role="tab" data-tab="admin" id="tabAdmin" aria-selected="false"><span class="em">🔑</span><span class="tab-txt">관리자</span></button>
     </div>
   </nav>
 
