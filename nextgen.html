@@ -916,18 +916,17 @@ html[lang="en"] .chip-pick button{line-height:1.35}
 .mission-hero.pastel .step-art svg{width:26px;height:26px;display:block}
 .mission-hero.pastel .step .st{flex:1}
 /* 주중 성경탐험을 이미 마친 주 — 트랙을 바꾸어도 다시 진행되지 않도록 잠금을 보여 줍니다. */
-.week-lock-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;
+.week-lock-banner{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px 12px;margin-bottom:14px;
   background:linear-gradient(135deg,#FFF7E8 0%,#FDF0F3 100%);border:1px solid #F1DCC4;border-radius:18px;
   padding:14px 16px;box-shadow:0 8px 22px rgba(178,138,88,.13)}
-.week-lock-banner .wb-t{min-width:0;flex:1}
 .week-lock-banner .wb-t b{display:block;font-size:.95rem;font-weight:800;color:#8A5A1C;line-height:1.4}
-.week-lock-banner .wb-t span{display:block;font-size:.79rem;color:#8A6F52;line-height:1.6;margin-top:3px}
-.week-lock-banner .wb-pill{background:#fff;border:1px solid #EBD5B8;color:#8A5A1C;border-radius:999px;
-  padding:5px 11px;font-size:.74rem;font-weight:800;white-space:nowrap}
+.week-lock-banner .wb-pill{grid-column:2;justify-self:start;background:#fff;border:1px solid #EBD5B8;color:#8A5A1C;
+  border-radius:999px;padding:4px 10px;font-size:.72rem;font-weight:800;white-space:nowrap}
+.week-lock-banner .wb-desc{grid-column:1 / -1;font-size:.79rem;color:#8A6F52;line-height:1.6}
 .mission-hero.pastel .steps.is-locked .step{cursor:not-allowed;border-style:dashed;border-color:#D3E6DC}
 .mission-hero.pastel .steps.is-locked .step:hover{background:rgba(255,255,255,.8)}
-.mission-hero.pastel .steps.is-locked .step .step-lock{flex:none;font-size:.82rem;line-height:1;opacity:.7;margin-left:2px}
-.note-box textarea:disabled{background:var(--paper2);color:var(--ink-soft);cursor:not-allowed}
+.mission-hero.pastel .steps.is-locked .step .step-lock{flex:none;font-size:1rem;line-height:1;opacity:.85;margin-left:4px}
+.note-box textarea:disabled{background:#F6F3EC;color:var(--ink-soft);cursor:not-allowed;border-style:dashed}
 .mission-scene{margin:2px 0 14px;border-radius:18px;overflow:hidden;line-height:0;aspect-ratio:16/9;
   background:linear-gradient(170deg,#F2FAFF,#F4FBF4 55%,#FFF8EE);border:1px solid #E6F1EF}
 .mission-scene svg,.mission-scene img{width:100%;height:100%;object-fit:cover;object-position:center 38%;display:block}
@@ -3508,9 +3507,9 @@ html[lang="en"] .chip-pick button{line-height:1.35}
         badge('apricot', IC.calendar, 36) +
         '<div class="wb-t">' +
         H('<b>이번 주 주중 성경탐험은 완료했어요</b>') +
-        H('<span>트랙을 바꾸어도 주중 성경탐험은 한 주에 한 번만 진행되고, 달란트도 한 번만 적립돼요.</span>') +
         '</div>' +
         H('<span class="wb-pill">✓ +15 달란트 적립 완료</span>') +
+        H('<span class="wb-desc">트랙을 바꾸어도 주중 성경탐험은 한 주에 한 번만 진행되고, 달란트도 한 번만 적립돼요.</span>') +
         '</div>' : '') +
       '<div class="game-shell">' +
       '<div class="mission-hero pastel">' +
