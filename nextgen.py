@@ -1168,6 +1168,15 @@ def make_blueprint(helpers):
             "SELECT * FROM nextgen_quiz_answers WHERE child_id=? AND lesson_id=? AND track=? AND q_index=?",
             (child["id"], lesson["id"], track, qi),
         ).fetchone()
+        # 주일 말씀 퀴즈를 이미 완료한 아이는, 트랙을 바꾸어 4·5번 문항을 새로 풀더라도
+        # 퀴즈·콤보 달란트를 한 푼도 더 받지 않습니다. (트랙마다 문제 번호가 달라
+        # 「아이+주일+문제 번호」 dedupe 만으로는 새 번호가 비어 보였습니다.)
+        quiz_closed = bool(
+            con.execute(
+                "SELECT 1 FROM nextgen_course_done WHERE child_id=? AND lesson_id=? AND course='quiz'",
+                (child["id"], lesson["id"]),
+            ).fetchone()
+        )
         # 퀴즈·콤보 달란트는 「아이 + 주일 + 문제 번호」로 한 번만 쌓습니다.
         # (예전에는 키에 트랙이 들어가, 트랙을 바꿔 같은 주일을 다시 풀면 또 쌓였습니다.)
         quiz_key = "quiz:%s:%s:%s" % (child["id"], lesson["id"], qi)
@@ -1187,7 +1196,7 @@ def make_blueprint(helpers):
             except sqlite3.IntegrityError:
                 # 같은 순간 두 번 눌러 다른 요청이 먼저 기록했습니다.
                 first_time = False
-            if first_time and correct:
+            if first_time and correct and not quiz_closed:
                 award += _award(
                     con,
                     child["id"],
@@ -1203,15 +1212,16 @@ def make_blueprint(helpers):
                 " AND track=? AND q_index=?",
                 (choice, iso(), child["id"], lesson["id"], track, qi),
             )
-            award += _award(
-                con,
-                child["id"],
-                "quiz",
-                "말씀 퀴즈 정답",
-                2,
-                dedupe=quiz_key,
-                also=quiz_old,
-            )
+            if not quiz_closed:
+                award += _award(
+                    con,
+                    child["id"],
+                    "quiz",
+                    "말씀 퀴즈 정답",
+                    2,
+                    dedupe=quiz_key,
+                    also=quiz_old,
+                )
 
         # 콤보: 이 트랙에서 이어서 맞힌 문제 수로 계산합니다 (서버가 셈).
         rows = con.execute(
@@ -1223,7 +1233,7 @@ def make_blueprint(helpers):
         for r in rows:
             combo = combo + 1 if r["correct"] else 0
         bonus = 0
-        if correct and combo >= 3 and first_time:
+        if correct and combo >= 3 and first_time and not quiz_closed:
             bonus = _award(
                 con,
                 child["id"],
@@ -1241,6 +1251,7 @@ def make_blueprint(helpers):
             why=item.get("why") or "",
             award=award + bonus,
             combo=combo,
+            closed=quiz_closed,
             balance=_balance(con, child["id"]),
         )
 
@@ -1292,8 +1303,9 @@ def make_blueprint(helpers):
                     10,
                     dedupe="puzzle_perfect:%s:%s" % (child["id"], lesson["id"]),
                 )
-        if course == "quiz" and perfect:
+        if course == "quiz" and perfect and not existing:
             # 이 트랙의 모든 문제가 정답으로 기록되어 있을 때만 보너스를 줍니다.
+            # (이미 퀴즈를 마친 주일에 트랙만 바꿔 다시 다 맞힌 경우는 보너스도 주지 않습니다.)
             try:
                 q_quiz = json.loads(lesson["quiz_json"] or "{}")
                 q_n = len(q_quiz.get(str(int(child["track"]))) or [])

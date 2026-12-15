@@ -1702,6 +1702,12 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "이번 주 말씀을 다시 살펴보며 기다려 주세요.": "Look over this week's Word again while you wait.",
     "이번 주 사다리타기 보너스는 이미 받았어요.": "You have already received this week's ladder bonus.",
     "이번 주 주중 성경탐험은 완료했어요": "This week's weekday Bible exploration is complete",
+    "이번 주 말씀 퀴즈는 완료했어요": "This week's Bible quiz is complete",
+    "✓ 퀴즈 달란트 적립 완료": "✓ Quiz Talents earned",
+    "트랙을 바꾸어 다시 풀어도 말씀 퀴즈 달란트는 더 적립되지 않아요. 퍼즐과 짝꿍 미션은 그대로 참여할 수 있어요.": "Changing your track and playing again won't earn more quiz Talents. The puzzle and buddy mission are still open.",
+    "✅ 이번 주 말씀 퀴즈는 이미 마쳤어요 — 다시 풀어도 달란트는 더 적립되지 않아요.": "✅ You have already finished this week's Bible quiz — playing again won't earn more Talents.",
+    "복습 · 적립 없음": "Review · no Talents",
+    "✓ 이번 주 퀴즈는 이미 완료 · 추가 적립 없음": "✓ This week's quiz is already complete · no extra Talents",
     "트랙을 바꾸어도 주중 성경탐험은 한 주에 한 번만 진행되고, 달란트도 한 번만 적립돼요.": "Changing your track won't restart it — the weekday mission is done once a week, and Talents are earned only once.",
     "✓ +15 달란트 적립 완료": "✓ +15 Talents earned",
     "인증이 끝나 소감은 수정할 수 없어요.": "This note can't be edited after verification.",
@@ -2856,6 +2862,15 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       H('<h1 style="font-size:1.5rem;letter-spacing:0;line-height:1.35">주일 성경탐험 <span style="font-size:.9rem;color:var(--ink-faint);font-weight:700">') + doneCount(w) + H(' / 3 코스</span></h1>') +
       '<p class="small muted" style="margin-top:6px">' + esc(w.title) + H(' — 세 코스를 모두 마치면 오늘의 완주 스탬프를 받아요.</p>') +
 
+      (d.quiz ? '<div class="week-lock-banner" role="status">' +
+        badge('apricot', IC.calendar, 36) +
+        '<div class="wb-t">' +
+        H('<b>이번 주 말씀 퀴즈는 완료했어요</b>') +
+        '</div>' +
+        H('<span class="wb-pill">✓ 퀴즈 달란트 적립 완료</span>') +
+        H('<span class="wb-desc">트랙을 바꾸어 다시 풀어도 말씀 퀴즈 달란트는 더 적립되지 않아요. 퍼즐과 짝꿍 미션은 그대로 참여할 수 있어요.</span>') +
+        '</div>' : '') +
+
       '<div class="card card-pad" style="margin-top:16px;display:flex;align-items:center;gap:14px">' +
       '<div class="path-ico sun" style="font-size:1.2rem">' + tr.em + '</div>' +
       '<div style="min-width:0"><b style="font-size:.95rem">' + esc(tr.full) + '</b>' +
@@ -2868,12 +2883,14 @@ html[lang="en"] .chip-pick button{line-height:1.35}
         var meta = c.meta.slice();
         if (c.id === 'quiz') meta[0] = LANG === 'en' ? qCount() + ' questions' : qCount() + H('문제');
         if (c.id === 'puzzle') meta[0] = LANG === 'en' ? pzCount() + ' puzzles' : pzCount() + H('문제');
+        // 이미 마친 말씀 퀴즈는 「정답마다 +2」 대신 복습임을 보여 줍니다 (트랙을 바꿔도 더 쌓이지 않아요).
+        var rw = (c.id === 'quiz' && on) ? H('복습 · 적립 없음') : c.reward;
         return '<button class="course' + (on ? ' is-done' : '') + '" data-course="' + c.id + '">' +
           '<div class="course-top"><span class="cnum">' + (i + 1) + H('</span><span class="done-mark">✓ 완료</span></div>') +
           '<div class="body"><h4>' + c.em + ' ' + esc(c.name) + '</h4>' +
           '<div class="desc">' + esc(c.desc) + '</div>' +
           '<div class="meta">' + meta.map(function (m) { return esc(m); }).join('<span class="dot"></span>') +
-          '<span class="dot"></span><span style="color:var(--gold-deep)">' + esc(c.reward) + '</span></div></div>' +
+          '<span class="dot"></span><span style="color:' + ((c.id === 'quiz' && on) ? 'var(--ink-faint)' : 'var(--gold-deep)') + '">' + esc(rw) + '</span></div></div>' +
           '<span class="go">›</span></button>';
       }).join('') + '</div>' +
 
@@ -2911,6 +2928,8 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       });
     }
     if (id === 'quiz') {
+      // 이미 이번 주 퀴즈를 마친 아이는 복습으로만 이어 갈 수 있어요 (달란트는 더 쌓이지 않습니다).
+      S.G.closed = !!doneOf(w).quiz;
       var q = qItems(w);
       S.G.items = q.slice();
       S.G.order = shuffle(q.map(function (_, i) { return i; }));
@@ -2964,15 +2983,20 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     }
     var q = S.G.items[S.G.order[S.G.qi]];
     var keys = ['1', '2', '3', '4'];
+    var closed = !!S.G.closed;
 
     host.innerHTML = '<div class="game-shell">' +
       gameHead(H('말씀 퀴즈'), w.passage + ' · ' + tr.full) +
       timerHTML() +
-      H('<div class="perfect-tip">💡 틀리지 않고 모든 문제를 한 번에 맞히면 달란트 2배!</div>') +
+      (closed
+        ? H('<div class="perfect-tip">✅ 이번 주 말씀 퀴즈는 이미 마쳤어요 — 다시 풀어도 달란트는 더 적립되지 않아요.</div>')
+        : H('<div class="perfect-tip">💡 틀리지 않고 모든 문제를 한 번에 맞히면 달란트 2배!</div>')) +
       '<div class="qcard">' +
       '<div class="q-kicker"><span class="chip-stage">' + tr.em + ' ' + esc(tr.name) + '</span>' +
       H('<span>문제 ') + (S.G.qi + 1) + ' / ' + S.G.items.length + '</span>' +
-      H('<span style="margin-left:auto;color:var(--gold-deep)">정답 +2</span></div>') +
+      (closed
+        ? H('<span style="margin-left:auto;color:var(--ink-faint)">복습 · 적립 없음</span></div>')
+        : H('<span style="margin-left:auto;color:var(--gold-deep)">정답 +2</span></div>')) +
       '<div class="q-stem">' + q.q + '</div>' +
       (q.hint ? '<div class="q-hint">💬 ' + q.hint + '</div>' : '') +
       '<div class="opts" id="opts">' +
@@ -3050,6 +3074,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
         fb.innerHTML = H('🎉 <b>정답이에요!</b><br>') + (q.why || '') +
           (r.ok && r.json.combo >= 3 ? '<br><b style="color:var(--gold-deep)">🔥 ' + r.json.combo + H('연속! 콤보 보너스</b>') : '');
         if (award) { gain.textContent = '+' + award + H(' 달란트'); gain.style.visibility = 'visible'; }
+        else if (S.G.closed) { gain.textContent = H('복습 · 적립 없음'); gain.style.visibility = 'visible'; }
         speak(String(q.why || '').replace(/<[^>]+>/g, ''));
       } else {
         S.G.combo = 0;
@@ -3397,8 +3422,11 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       title = rate === 1 ? H('전부 맞혔어요!') : H('오늘의 퀴즈 완주!');
       lead = total + H('문제 중 <b>') + S.G.correct + H('문제</b>를 맞혔어요. 가장 길게 이어진 콤보는 <b>×') + S.G.best + H('</b>예요.<br>') + esc(w.title) + ' — ' + esc(w.passage);
       var qPerfect = (S.G.wrong === 0 && S.G.correct === total);
-      rewards = '<span class="reward">🪙 +' + (qPerfect ? S.G.earned * 2 : S.G.earned) + H(' 달란트</span>') +
-        (qPerfect ? H('<span class="reward olive">✨ 한 번에 다 맞혀 2배</span>') : '') +
+      rewards = S.G.closed
+        ? H('<span class="reward olive">✓ 이번 주 퀴즈는 이미 완료 · 추가 적립 없음</span>')
+        : '<span class="reward">🪙 +' + (qPerfect ? S.G.earned * 2 : S.G.earned) + H(' 달란트</span>') +
+          (qPerfect ? H('<span class="reward olive">✨ 한 번에 다 맞혀 2배</span>') : '');
+      rewards = rewards +
         (rate === 1 ? H('<span class="reward olive">🏆 만점 배지</span>') : '');
       acts = H('<button class="btn btn-main" data-again="quiz">다시 풀기</button><button class="btn btn-ghost" data-list="1">코스 목록으로</button>');
       sfx.win(); confetti(rate === 1 ? 120 : 70);
