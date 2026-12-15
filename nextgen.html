@@ -915,6 +915,19 @@ html[lang="en"] .chip-pick button{line-height:1.35}
   box-shadow:0 2px 6px rgba(90,120,110,.12)}
 .mission-hero.pastel .step-art svg{width:26px;height:26px;display:block}
 .mission-hero.pastel .step .st{flex:1}
+/* 주중 성경탐험을 이미 마친 주 — 트랙을 바꾸어도 다시 진행되지 않도록 잠금을 보여 줍니다. */
+.week-lock-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;
+  background:linear-gradient(135deg,#FFF7E8 0%,#FDF0F3 100%);border:1px solid #F1DCC4;border-radius:18px;
+  padding:14px 16px;box-shadow:0 8px 22px rgba(178,138,88,.13)}
+.week-lock-banner .wb-t{min-width:0;flex:1}
+.week-lock-banner .wb-t b{display:block;font-size:.95rem;font-weight:800;color:#8A5A1C;line-height:1.4}
+.week-lock-banner .wb-t span{display:block;font-size:.79rem;color:#8A6F52;line-height:1.6;margin-top:3px}
+.week-lock-banner .wb-pill{background:#fff;border:1px solid #EBD5B8;color:#8A5A1C;border-radius:999px;
+  padding:5px 11px;font-size:.74rem;font-weight:800;white-space:nowrap}
+.mission-hero.pastel .steps.is-locked .step{cursor:not-allowed;border-style:dashed;border-color:#D3E6DC}
+.mission-hero.pastel .steps.is-locked .step:hover{background:rgba(255,255,255,.8)}
+.mission-hero.pastel .steps.is-locked .step .step-lock{flex:none;font-size:.82rem;line-height:1;opacity:.7;margin-left:2px}
+.note-box textarea:disabled{background:var(--paper2);color:var(--ink-soft);cursor:not-allowed}
 .mission-scene{margin:2px 0 14px;border-radius:18px;overflow:hidden;line-height:0;aspect-ratio:16/9;
   background:linear-gradient(170deg,#F2FAFF,#F4FBF4 55%,#FFF8EE);border:1px solid #E6F1EF}
 .mission-scene svg,.mission-scene img{width:100%;height:100%;object-fit:cover;object-position:center 38%;display:block}
@@ -1689,6 +1702,10 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "이번 주 말씀으로 돌아가기": "Back to this week's Word",
     "이번 주 말씀을 다시 살펴보며 기다려 주세요.": "Look over this week's Word again while you wait.",
     "이번 주 사다리타기 보너스는 이미 받았어요.": "You have already received this week's ladder bonus.",
+    "이번 주 주중 성경탐험은 완료했어요": "This week's weekday Bible exploration is complete",
+    "트랙을 바꾸어도 주중 성경탐험은 한 주에 한 번만 진행되고, 달란트도 한 번만 적립돼요.": "Changing your track won't restart it — the weekday mission is done once a week, and Talents are earned only once.",
+    "✓ +15 달란트 적립 완료": "✓ +15 Talents earned",
+    "인증이 끝나 소감은 수정할 수 없어요.": "This note can't be edited after verification.",
     "이번 주 우리 가족의 공동 약속": "our family's shared promise for this week",
     "이번 주일 탐험": "This Sunday's quest",
     "이번 주일 탐험 ": "This Sunday's quest ",
@@ -2816,7 +2833,10 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       toast(TRACK[n].level + H('으로 바꿨어요.'));
       sfx.tap();
       if (S.G) { S.G = null; }
-      if (S.tab === 'home') renderHome(); else if (S.tab === 'sunday') renderSunday();
+      if (S.tab === 'home') renderHome();
+      else if (S.tab === 'sunday') renderSunday();
+      else if (S.tab === 'week') renderWeek();
+      else if (S.tab === 'talent') renderTalent();
       syncSwitches();
     });
   }
@@ -3483,7 +3503,16 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     var steps = (w.mission && w.mission.steps) || [];
     var solo = !!S.solo;
 
-    host.innerHTML = '<div class="game-shell">' +
+    host.innerHTML =
+      (m.paid ? '<div class="week-lock-banner" role="status">' +
+        badge('apricot', IC.calendar, 36) +
+        '<div class="wb-t">' +
+        H('<b>이번 주 주중 성경탐험은 완료했어요</b>') +
+        H('<span>트랙을 바꾸어도 주중 성경탐험은 한 주에 한 번만 진행되고, 달란트도 한 번만 적립돼요.</span>') +
+        '</div>' +
+        H('<span class="wb-pill">✓ +15 달란트 적립 완료</span>') +
+        '</div>' : '') +
+      '<div class="game-shell">' +
       '<div class="mission-hero pastel">' +
       '<div class="mission-scene">' + SCENE + '</div>' +
       '<div class="eyebrow" style="margin-bottom:10px">' +
@@ -3499,24 +3528,28 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       H('<span class="pastel-badge apricot">🪙 +15 달란트</span>') +
       '<span class="pastel-badge lilac">🔑 ' + (solo ? H('내 확인 코드 인증') : H('부모님 인증')) + '</span>' +
       '</div>' +
-      '<div class="steps">' +
+      '<div class="steps' + (m.paid ? ' is-locked' : '') + '">' +
       steps.map(function (s, i) {
         var on = i < 3 ? !!m.steps[i] : (m.paid || !!(m.note || '').trim());
         var art = STEP_ART[i] || STEP_ART[0];
         var txt = (LANG === 'en' && w.enAll && w.enAll.mission && w.enAll.mission.soloSteps && w.enAll.mission.soloSteps[i])
           ? w.enAll.mission.soloSteps[i]
           : (solo ? soloStepText(s, i) : { t: s.t, s: s.s });
-        return '<button class="step' + (on ? ' on' : '') + '" data-step="' + i + '">' +
+        return '<button class="step' + (on ? ' on' : '') + '" data-step="' + i + '"' +
+          (m.paid ? ' disabled aria-disabled="true"' : '') + '>' +
           badge(art.c, art.ic, 38) +
           '<span class="st"><b>' + (LANG === 'en' ? 'Step ' + (i + 1) + ' · ' : (i + 1) + H('단계 · ')) + esc(txt.t) + '</b><span>' + esc(txt.s) + '</span></span>' +
-          '<span class="box" style="margin-left:auto">' + (on ? '✓' : '') + '</span></button>';
+          '<span class="box" style="margin-left:auto">' + (on ? '✓' : '') + '</span>' +
+          (m.paid ? '<span class="step-lock" aria-hidden="true">🔒</span>' : '') + '</button>';
       }).join('') +
       '</div></div>' +
 
       '<div class="note-box">' +
       '<label for="noteArea" style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:.9rem">' +
       badge('lilac', IC.pencil, 32) + H('4단계 · 한 줄 감사·소감</label>') +
-      H('<textarea id="noteArea" style="margin-top:8px" placeholder="오늘 읽은 말씀에서 마음에 남은 것 한 줄을 적어 보세요.">') + esc(m.note) + '</textarea>' +
+      H('<textarea id="noteArea" style="margin-top:8px" placeholder="오늘 읽은 말씀에서 마음에 남은 것 한 줄을 적어 보세요."' +
+        (m.paid ? ' disabled aria-disabled="true"' : '') + '>') + esc(m.note) + '</textarea>' +
+      (m.paid ? H('<div class="mini-note" style="margin-top:6px">인증이 끝나 소감은 수정할 수 없어요.</div>') : '') +
       '<div class="mission-foot">' +
       '<div class="prog"><div class="bar gold"><i id="misBar" style="width:' + Math.round(n / 4 * 100) + '%"></i></div>' +
       '<div class="mini-note" id="misTxt" style="margin-top:6px">' + n + H(' / 4 단계 완료</div></div>') +

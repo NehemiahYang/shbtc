@@ -1450,13 +1450,17 @@ def make_blueprint(helpers):
         if err:
             return err
         note = (d.get("note") or "").strip()[:400]
-        _mission_row(con, child["id"], lesson["id"])
+        r = _mission_row(con, child["id"], lesson["id"])
+        # 인증까지 마친 미션은 소감도 고치지 않습니다.
+        # (트랙을 바꾸어 다시 들어와도 이번 주에 완료한 기록 그대로 둡니다.)
+        if r["verified_at"]:
+            return jsonify(ok=True, paid=True, note_locked=True, mission=_mission_payload(r))
         con.execute(
             "UPDATE nextgen_missions SET note=?, updated_at=? WHERE child_id=? AND lesson_id=?",
             (note, iso(), child["id"], lesson["id"]),
         )
         con.commit()
-        return jsonify(ok=True)
+        return jsonify(ok=True, paid=False)
 
     @bp.post("/api/nextgen/mission/verify")
     def ng_mission_verify():
