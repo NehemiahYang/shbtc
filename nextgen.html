@@ -4195,6 +4195,8 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       if (again) again.addEventListener('click', function () { sfx.tap(); deal(); });
       if (end) end.addEventListener('click', function () { sfx.tap(); close(); });
       if (retry) retry.addEventListener('click', function () { sfx.tap(); saveFlip(moves); });
+      /* 카드 판이 길어 결과 안내가 화면 아래로 밀리지 않도록 부드럽게 올려 줍니다. */
+      try { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
     }
 
     $('#flipMix', bg).addEventListener('click', function () {
