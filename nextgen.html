@@ -2917,7 +2917,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     S.G = {
       id: id, qi: 0, pos: 0, answered: false, correct: 0, combo: 0, best: 0, earned: 0, wrong: 0,
       placed: 0, miss: 0, items: [], order: [], turns: [], turn: 0, sc: [0, 0], names: ['', ''],
-      puzzles: [], pi: 0, colors: []
+      puzzles: [], pi: 0, colors: [], optOrders: {}, lastRightSlot: -1
     };
     if (!doneOf(w).attend) {
       api('/attend', { method: 'POST', body: { lesson: w.id } }).then(function (r) {
@@ -2959,6 +2959,27 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     return a;
   }
 
+  // 보기 순서를 문제마다 한 번만 섞어 두고 저장합니다.
+  // 같은 문제를 푸는 도중(시간 초과·다시 그리기)에는 순서가 흔들리지 않고,
+  // 「다시 풀기」로 코스를 새로 시작하면 S.G 가 새로 만들어져 다시 섞입니다.
+  function optPerm(key, n, a) {
+    if (!S.G) return null;
+    if (!S.G.optOrders) S.G.optOrders = {};
+    var p = S.G.optOrders[key];
+    if (p && p.length === n) return p;
+    var tries = 0;
+    do {
+      p = [];
+      for (var i = 0; i < n; i++) p.push(i);
+      shuffle(p);
+      tries++;
+      // 바로 앞 문제와 정답이 똑같은 번호 자리에 또 나오지 않도록 한 번 더 섞습니다.
+    } while (n > 1 && a != null && tries < 6 && p.indexOf(a) === S.G.lastRightSlot);
+    S.G.optOrders[key] = p;
+    if (a != null) S.G.lastRightSlot = p.indexOf(a);
+    return p;
+  }
+
   function gameHead(title, sub) {
     return '<div class="game-head">' +
       H('<button class="back" id="btnBack" aria-label="코스 목록으로">‹</button>') +
@@ -2981,7 +3002,9 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       if (!S.G.finished) { S.G.finished = true; finishCourse('quiz'); }
       return renderResult(host, 'quiz');
     }
-    var q = S.G.items[S.G.order[S.G.qi]];
+    var qIndex = S.G.order[S.G.qi];
+    var q = S.G.items[qIndex];
+    var perm = optPerm('quiz:' + qIndex, (q.opts || []).length, q.a);
     var keys = ['1', '2', '3', '4'];
     var closed = !!S.G.closed;
 
@@ -3000,8 +3023,9 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       '<div class="q-stem">' + q.q + '</div>' +
       (q.hint ? '<div class="q-hint">💬 ' + q.hint + '</div>' : '') +
       '<div class="opts" id="opts">' +
-      q.opts.map(function (o, i) {
-        return '<button class="opt" data-opt="' + i + '"><span class="k">' + keys[i] + '</span><span>' + esc(o) + '</span></button>';
+      // 섞인 순서(perm)대로 1·2·3·4 번호를 붙이고, data-opt 에는 원래 보기 번호를 담아 둡니다.
+      perm.map(function (oi, d) {
+        return '<button class="opt" data-opt="' + oi + '"><span class="k">' + keys[d] + '</span><span>' + esc(q.opts[oi]) + '</span></button>';
       }).join('') +
       '</div><div class="q-fb" id="fb"></div>' +
       H('<div class="q-foot"><span class="gain" id="gain" style="visibility:hidden">+0 달란트</span>') +
@@ -3009,9 +3033,9 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       '</div></div>';
 
     $('#btnBack').addEventListener('click', function () { sfx.tap(); stopTimer(); S.G = null; renderSunday(); });
-    $$('[data-opt]', host).forEach(function (b) {
+    $$('[data-opt]', host).forEach(function (b, d) {
       b.addEventListener('click', function () {
-        answerQuiz(parseInt(b.dataset.opt, 10), q, S.G.order[S.G.qi]);
+        answerQuiz(d, q, qIndex, perm);
       });
     });
     startTimer(quizTimedOut, false);
@@ -3030,8 +3054,9 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     if (!S.G || S.G.id !== 'quiz') return;
     var q = S.G.items[S.G.order[S.G.qi]];
     var opts = $$('#opts .opt');
-    opts.forEach(function (b, idx) {
-      if (idx === q.a) b.classList.add('right');
+    opts.forEach(function (b) {
+      // 화면의 자리가 아니라 원래 보기 번호(data-opt)로 정답 자리를 찾습니다.
+      if (parseInt(b.dataset.opt, 10) === q.a) b.classList.add('right');
       else b.classList.add('quiet');
     });
     var fb = $('#fb'), next = $('#btnNext');
@@ -3046,7 +3071,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     }
   }
 
-  function answerQuiz(i, q, qIndex) {
+  function answerQuiz(dispIdx, q, qIndex, perm) {
     if (S.G.answered) return;
     stopTimer();
     S.G.answered = true;
@@ -3054,13 +3079,16 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     var opts = $$('#opts .opt');
     var fb = $('#fb'), gain = $('#gain'), next = $('#btnNext');
     next.style.display = 'none';
+    // 서버는 원래 보기 번호로 정답을 판정합니다. 화면에서 누른 자리를 원래 번호로 되돌려 보냅니다.
+    var origIdx = perm ? perm[dispIdx] : dispIdx;
 
-    api('/quiz/answer', { method: 'POST', body: { lesson: w.id, q_index: qIndex, choice: i } }).then(function (r) {
-      var right = r.ok ? !!r.json.correct : (i === q.a);
+    api('/quiz/answer', { method: 'POST', body: { lesson: w.id, q_index: qIndex, choice: origIdx } }).then(function (r) {
+      var right = r.ok ? !!r.json.correct : (origIdx === q.a);
       var a = r.ok ? r.json.answer : q.a;
-      opts.forEach(function (b, idx) {
-        if (idx === a) b.classList.add('right');
-        else if (idx === i) b.classList.add('wrong');
+      opts.forEach(function (b) {
+        var oi = parseInt(b.dataset.opt, 10);
+        if (oi === a) b.classList.add('right');
+        else if (oi === origIdx) b.classList.add('wrong');
         else b.classList.add('quiet');
       });
       var award = r.ok ? (r.json.award || 0) : 0;
@@ -3318,6 +3346,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     if (!S.G.items.length) { host.innerHTML = H('<p class="small muted" style="padding:24px 0">짝꿍 미션 문제가 아직 없어요.</p>'); return; }
     if (S.G.turn >= S.G.items.length) { finishCourse('buddy'); return renderResult(host, 'buddy'); }
     var item = S.G.items[S.G.turn], q = item.q, who = item.who;
+    var perm = optPerm('buddy:' + S.G.turn, (q.opts || []).length, q.a);
     var keys = ['1', '2', '3', '4'];
 
     host.innerHTML = '<div class="game-shell">' +
@@ -3334,8 +3363,8 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       H('<span style="margin-left:auto;color:var(--gold-deep)">팀 완성 +10 · 협동 +10</span></div>') +
       '<div class="q-stem">' + q.q + '</div>' +
       (q.hint ? '<div class="q-hint">💬 ' + q.hint + '</div>' : '') +
-      '<div class="opts" id="opts">' + q.opts.map(function (o, i) {
-        return '<button class="opt" data-opt="' + i + '"><span class="k">' + keys[i] + '</span><span>' + esc(o) + '</span></button>';
+      '<div class="opts" id="opts">' + perm.map(function (oi, d) {
+        return '<button class="opt" data-opt="' + oi + '"><span class="k">' + keys[d] + '</span><span>' + esc(q.opts[oi]) + '</span></button>';
       }).join('') + '</div>' +
       '<div class="q-fb" id="fb"></div>' +
       H('<div class="q-foot"><button class="btn btn-main btn-sm" id="btnNext" style="display:none;margin-left:auto">다음 →</button></div>') +
@@ -3352,11 +3381,12 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       b.addEventListener('click', function () {
         if (S.G.answered) return;
         S.G.answered = true;
-        var i = parseInt(b.dataset.opt, 10);
-        var right = (i === q.a);
-        $$('#opts .opt').forEach(function (x, idx) {
-          if (idx === q.a) x.classList.add('right');
-          else if (idx === i) x.classList.add('wrong');
+        var origIdx = parseInt(b.dataset.opt, 10);
+        var right = (origIdx === q.a);
+        $$('#opts .opt').forEach(function (x) {
+          var oi = parseInt(x.dataset.opt, 10);
+          if (oi === q.a) x.classList.add('right');
+          else if (oi === origIdx) x.classList.add('wrong');
           else x.classList.add('quiet');
         });
         var fb = $('#fb'), next = $('#btnNext');
