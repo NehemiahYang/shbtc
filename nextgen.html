@@ -556,6 +556,27 @@ section.view.on{display:block;animation:fade .34s ease}
 .wchip.is-locked.on{background:#F2EFE3;border-style:solid;border-color:#CFC6AC}
 .wchip.is-locked.on b{color:var(--ink-soft)}
 
+/* ---------- 📅 지난 말씀 선택 (2026년 지난 주간 전체) ---------- */
+.week-pick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.week-pick-lbl{
+  display:inline-flex;align-items:center;gap:5px;flex:none;
+  font-size:.8rem;font-weight:700;color:var(--olive-deep);
+  background:var(--olive-soft);border:1px solid var(--olive-line);border-radius:999px;padding:6px 12px;
+}
+.week-pick-sel{position:relative;flex:1 1 260px;min-width:0}
+.week-pick-sel select{
+  -webkit-appearance:none;appearance:none;display:block;width:100%;
+  font-family:inherit;font-size:.86rem;font-weight:700;line-height:1.5;color:var(--ink);
+  background:var(--paper);border:1px solid var(--line);border-radius:12px;
+  padding:9px 34px 9px 12px;box-shadow:var(--shadow-sm);
+  text-overflow:ellipsis;white-space:nowrap;cursor:pointer;
+}
+.week-pick-sel select:hover{border-color:var(--olive-line)}
+.week-pick-sel select:focus{outline:none;border-color:var(--olive-line);box-shadow:0 0 0 3px var(--olive-soft)}
+.week-pick-sel .caret{position:absolute;right:13px;top:50%;transform:translateY(-50%);
+  pointer-events:none;color:var(--ink-faint);font-size:.66rem}
+.week-pick-note{flex:1 1 100%;font-size:.72rem;color:var(--ink-faint);font-weight:700;line-height:1.5;margin:0}
+
 /* ---------- 아직 오지 않은 주일 (잠금 안내) ---------- */
 .lock-hero{text-align:center}
 .lock-hero .lock-big{font-size:2.35rem;line-height:1;margin:2px 0 8px}
@@ -637,6 +658,10 @@ section.view.on{display:block;animation:fade .34s ease}
   .wchip{padding:7px 9px;border-radius:10px}
   .wchip b{font-size:.8rem}
   .wchip span{max-width:100%;font-size:.68rem;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}
+  .week-pick{gap:6px;margin-bottom:14px}
+  .week-pick-lbl{font-size:.74rem;padding:5px 10px}
+  .week-pick-sel{flex:1 1 100%}
+  .week-pick-sel select{font-size:.8rem;padding:8px 30px 8px 11px}
   .hero-ref .en{flex-basis:100%;margin-top:-2px}
 }
 @media (max-width:380px){
@@ -1871,6 +1896,8 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "중생(거듭남, 重生, Regeneration)": "Regeneration",
     "지금 ": "Ranked by ",
     "지금 탐험 시작": "Start the quest",
+    "지난 말씀 선택": "Past weeks",
+    "지난 주일 말씀을 골라서 다시 볼 수 있어요.": "Choose any past Sunday message to explore again.",
     "지선다": " options",
     "지우지 못했어요.": "Could not delete.",
     "지울 아이를 골라 주세요.": "Please choose a child to delete.",
@@ -1989,6 +2016,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "💡 틀리지 않고 모든 문제를 한 번에 맞히면 달란트 2배!": "💡 Get every question right on the first try for 2x Talents!",
     "💡 힌트 도우미 차례": "💡 Hint helper's turn",
     "💡 힌트 도우미 협동 보너스 +10": "💡 Hint Helper Teamwork Bonus +10",
+    "📅 지난 말씀 선택": "📅 Past weeks",
     "🔊 본문 듣기": "🔊 Listen to the passage",
     "🔊 본문 읽어 주기": "🔊 Read the passage aloud",
     "🔊 완성된 말씀 듣기": "🔊 Hear the finished verse",
@@ -2750,9 +2778,25 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       '<div class="v">' + esc(v) + '<small>' + esc(unit) + '</small></div></div>';
   }
 
-  /* 아이 화면 위쪽 주간 탭 — 기본 활성 주간 + 다가오는 주일, 서버가 3개까지만 내려 줍니다. */
+  /* 아이 화면 위쪽 주간 탭 — 핵심 주간 3개만 보여 줍니다.
+     (고른 지난 주간 · 기본 활성 주간 · 다가오는 잠금 주간)
+     나머지 2026년 지난 주간은 「📅 지난 말씀 선택」에서 고릅니다. */
+  function coreWeeks(cur) {
+    var ls = (S.state && S.state.lessons) || [];
+    var def = (S.state && S.state.default_lesson) || '';
+    var byId = {}, out = [], seen = {};
+    var i;
+    for (i = 0; i < ls.length; i++) byId[ls[i].id] = ls[i];
+    function add(x) { if (x && !seen[x.id]) { seen[x.id] = 1; out.push(x); } }
+    var c = cur ? byId[cur.id] : null;
+    if (c && !c.locked && c.id !== def) add(c);            // 지난 주간을 골라 둔 상태
+    add(byId[def]);                                        // 기본 활성 주간
+    for (i = 0; i < ls.length && out.length < 3; i++) if (ls[i].locked) add(ls[i]);  // 다가오는 주일
+    return out.slice(0, 3);
+  }
+
   function weekChipsHTML(cur) {
-    return (S.state.lessons || []).map(function (x) {
+    return coreWeeks(cur).map(function (x) {
       var lx = locWeek(x);
       return '<button class="wchip' + (x.id === cur.id ? ' on' : '') + (x.locked ? ' is-locked' : '') +
         '" data-w="' + x.id + '">' +
@@ -2761,12 +2805,64 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     }).join('');
   }
 
+  /* 2026-01 → 2026년 1월 · 2026년 1월 (영어 화면) */
+  var MONTH_EN = ['January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'];
+  function monthLabel(ym) {
+    var y = String(ym || '').slice(0, 4), m = parseInt(String(ym || '').slice(5, 7), 10) || 1;
+    return LANG === 'en' ? (MONTH_EN[m - 1] + ' ' + y) : (y + H('년 ') + m + H('월'));
+  }
+
+  /* 「📅 지난 말씀 선택」 — 2026년 지난 주일을 달마다 묶어, 최근 달부터 고를 수 있습니다.
+     고르면 그 주일 자료(오늘의 탐험·주일 3코스·주중 5단계)로 바로 바뀝니다. */
+  function weekPickerHTML(cur) {
+    var ls = ((S.state && S.state.lessons) || []).filter(function (x) { return !x.locked; });
+    if (ls.length < 2) return '';
+    var groups = {}, order = [];
+    ls.forEach(function (x) {
+      var k = String(x.iso || '').slice(0, 7);
+      if (!groups[k]) { groups[k] = []; order.push(k); }
+      groups[k].push(x);
+    });
+    order.sort().reverse();
+    var html = '';
+    order.forEach(function (k) {
+      html += '<optgroup label="' + esc(monthLabel(k)) + '">';
+      groups[k].slice().reverse().forEach(function (x) {
+        var lx = locWeek(x);
+        html += '<option value="' + esc(x.id) + '"' + (cur && x.id === cur.id ? ' selected' : '') + '>' +
+          esc(md(x.iso) + ' · ' + (lx.title || '') + (lx.passage ? ' (' + lx.passage + ')' : '')) + '</option>';
+      });
+      html += '</optgroup>';
+    });
+    // 다가오는 잠금 주간을 골라 둔 상태라면 그 주간을 맨 위에 표시합니다.
+    if (cur && cur.locked) {
+      html = '<option value="' + esc(cur.id) + '" selected>🔒 ' +
+        esc(md(cur.iso) + ' · ' + (locWeek(cur).title || '') + ' · ' + H('주일 아침 오픈')) + '</option>' + html;
+    }
+    return '<div class="week-pick">' +
+      '<label class="week-pick-lbl" for="pastWeekSel">' + H('📅 지난 말씀 선택') + '</label>' +
+      '<div class="week-pick-sel">' +
+      '<select id="pastWeekSel" aria-label="' + esc(H('지난 말씀 선택')) + '">' + html + '</select>' +
+      '<span class="caret">▼</span></div>' +
+      '<p class="week-pick-note">' + H('지난 주일 말씀을 골라서 다시 볼 수 있어요.') + '</p></div>';
+  }
+
+  /* 주간 바꾸기 — 저장하고 홈을 그 주일 자료로 다시 그립니다. */
+  function setWeek(id) {
+    if (!id || id === S.week) return;
+    if (S.G) { stopTimer(); S.G = null; }
+    sfx.tap();
+    S.week = id; st(LS.week + S.child, S.week);
+    renderHome();
+  }
+
   function bindWeekChips(host) {
     $$('.wchip', host).forEach(function (b) {
-      b.addEventListener('click', function () {
-        sfx.tap(); S.week = b.dataset.w; st(LS.week + S.child, S.week); renderHome();
-      });
+      b.addEventListener('click', function () { setWeek(b.dataset.w); });
     });
+    var sel = $('#pastWeekSel', host);
+    if (sel) sel.addEventListener('change', function () { setWeek(sel.value); });
     var back = $('[data-lock-back]', host);
     if (back) back.addEventListener('click', function () {
       sfx.tap(); S.week = nearestLessonId(); st(LS.week + S.child, S.week); renderHome();
@@ -2818,8 +2914,9 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       return;
     }
     var weekChips = weekChipsHTML(w);
+    var weekPick = weekPickerHTML(w);
     if (w.locked) {
-      host.innerHTML = '<div class="week-row">' + weekChips + '</div>' + lockHeroHTML(w);
+      host.innerHTML = '<div class="week-row">' + weekChips + '</div>' + weekPick + lockHeroHTML(w);
       bindWeekChips(host);
       return;
     }
@@ -2828,6 +2925,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
 
     host.innerHTML =
       '<div class="week-row">' + weekChips + '</div>' +
+      weekPick +
       '<div class="hero">' +
       '<div class="hero-top">' +
       '<span class="chip-stage">' + esc(w.stage.chip) + '</span>' +
@@ -2907,11 +3005,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     $$('.track-btn', host).forEach(function (b) {
       b.addEventListener('click', function () { setTrack(parseInt(b.dataset.tr, 10)); });
     });
-    $$('.wchip', host).forEach(function (b) {
-      b.addEventListener('click', function () {
-        sfx.tap(); S.week = b.dataset.w; st(LS.week + S.child, S.week); renderHome();
-      });
-    });
+    bindWeekChips(host);
     $$('[data-go]', host).forEach(function (b) {
       b.addEventListener('click', function () { go(b.dataset.go); });
     });

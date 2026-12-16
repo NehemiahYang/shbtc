@@ -11,6 +11,7 @@
 인자로 받아 씁니다(순환 import 없이).
 """
 
+import gzip
 import json
 import os
 import re
@@ -217,6 +218,32 @@ def make_blueprint(helpers):
     seed_en_path = os.path.join(base_dir, "nextgen_seed_en.json")
     font_dir = os.path.join(base_dir, "fonts", "nextgen")
     NG_FONTS = {"Jua-Regular.woff2", "NanumSquareRound-Regular.woff2", "NanumSquareRound-Bold.woff2"}
+
+    @bp.after_request
+    def _ng_gzip_json(resp):
+        """JSON 응답을 gzip 으로 압축해 보냅니다.
+
+        2026년 지난 주간 자료를 모두 내려 주면서 /api/nextgen/state 응답이 커졌습니다(약 500KB).
+        휴대폰에서 받는 시간을 줄이도록, 브라우저가 gzip 을 받는다고 알려 온 JSON 만 압축합니다
+        (약 1/7 크기). 이미 압축 된 응답은 건드리지 않습니다.
+        """
+        try:
+            if resp.direct_passthrough or resp.headers.get("Content-Encoding"):
+                return resp
+            if "json" not in (resp.mimetype or ""):
+                return resp
+            if "gzip" not in (request.headers.get("Accept-Encoding") or "").lower():
+                return resp
+            data = resp.get_data()
+            if len(data) < 2048:
+                return resp
+            resp.set_data(gzip.compress(data, 6))
+            resp.headers["Content-Encoding"] = "gzip"
+            resp.headers["Content-Length"] = str(len(resp.get_data()))
+            resp.headers.add("Vary", "Accept-Encoding")
+        except Exception:  # noqa: BLE001 — 압축이 실패해도 응답은 그대로 나갑니다.
+            pass
+        return resp
 
     # ------------------------------------------------------------ 공통 도우미
 
@@ -574,7 +601,9 @@ def make_blueprint(helpers):
 
     # ------------------------------------------------------------ 주간 노출 규칙
     #  · 기본 활성 주간 : 오늘(Asia/Seoul) 기준 가장 최근에 지난(또는 오늘인) 주일
-    #  · 아이 화면 탭 : 기본 활성 주간 1개 + 다가오는 주일 최대 2개 = 3개
+    #  · 아이 화면 : 지난 주간(2026-01-11 ~) 전부 + 다가오는 주일 최대 2개
+    #    – 위쪽 주간 칩은 화면이 3개만 골라 보여 주고, 나머지 지난 주간은
+    #      「📅 지난 말씀 선택」에서 고릅니다. (자료는 모두 내려 주고 화면에서 고릅니다.)
     #  · 아직 주일이 오지 않은 주간은 잠금 — 본문/퀴즈 대신 「N/M 주일 아침에 오픈 됩니다.」
     #  · 담임목사 관리자 화면에서는 전체 주간을 그대로 보여 줍니다.
 
@@ -613,6 +642,19 @@ def make_blueprint(helpers):
             return [base] + future[:2], base
         # 아직 지난 주일 자료가 하나도 없으면 가장 가까운 주일을 기본으로 두고 잠급니다.
         return future[:3], (future[0] if future else None)
+
+    def _visible_lessons(con):
+        """아이 화면에 내려 줄 주간 — 지난 주간 전부 + 다가오는 주일(잠금) 최대 2개.
+
+        2026년 1월부터 지난 주일 자료를 모두 내려, 아이·가정이 「📅 지난 말씀 선택」에서
+        어느 주간이든 골라 그 주의 탐험(퀴즈·퍼즐·짝꿍 미션·주중 5단계)으로 돌아갈 수 있게 합니다.
+        기본 활성 주간(가장 최근 지난 주일) 규칙은 _week_window 와 같습니다.
+        """
+        rows = _lesson_rows(con)
+        today = _today_kst()
+        past = [r for r in rows if (r["iso_date"] or "") <= today]
+        future = [r for r in rows if (r["iso_date"] or "") > today]
+        return past + future[:2]
 
     def _lesson_row(con, lesson_id):
         if lesson_id:
@@ -933,9 +975,9 @@ def make_blueprint(helpers):
     # ------------------------------------------------------------ 아이 화면 상태
 
     def _state(con, fam, child, tok, extra=None, lang="ko"):
-        visible, base = _week_window(con)
+        base = _week_window(con)[1]
         today = _today_kst()
-        lessons = [_lesson_public(r, today, lang) for r in visible]
+        lessons = [_lesson_public(r, today, lang) for r in _visible_lessons(con)]
         stamps = _stamp_lessons(con, child["id"])
         data = {
             "family": _family_public(con, fam),
