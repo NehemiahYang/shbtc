@@ -2466,19 +2466,22 @@ def _jubo_notice_html():
 
 
 def _jubo_seo_meta(issue, is_latest, requested):
-    """웹진 화면의 <title>·설명·대표 주소."""
+    """웹진 화면의 <title>·설명·대표 주소.
+
+    카카오톡 미리보기에서 제목 한 줄(15~18자)과 설명 두 줄(35~45자)이 잘리지 않도록
+    가장 최근 주보(기본 /jubo)와 지난 날짜 주보(/jubo/<날짜>)의 문구를 나눕니다.
+    """
     day = (issue or {}).get("date") or ""
     title_txt = jubo_title_for(day) if day else "주일 주보"
-    sermon = _seo_clean_title((issue or {}).get("sermon_title"))
-    passage = (issue or {}).get("passage") or ""
-    title = "%s · 성현벧엘교회" % title_txt
-    desc = "%s 성현벧엘교회 %s를 1면·2면 두 쪽으로 넘겨 보는 인쇄 주보 웹진입니다." % (SEO_PLACE, title_txt)
-    if passage or sermon:
-        desc += " 이번 주 말씀은 %s%s입니다." % (
-            "「%s」" % sermon if sermon else "",
-            (" · 본문 " + passage) if passage else "",
-        )
-    desc += " 주일 낮 예배 %s, %s." % (BULLETIN_DEFAULT_TIME, BULLETIN_DEFAULT_PLACE)
+    if day and not is_latest:
+        # 지난 날짜 주보 — 「12월 6일 주보 · 성현벧엘교회」
+        d = _seo_date(day)
+        title = "%d월 %d일 주보 · 성현벧엘교회" % (d.month, d.day) if d else "성현벧엘교회 온라인 주보"
+        desc = "성현벧엘교회 주일 예배 순서와 말씀, 교회 소식을 1·2면 웹진으로 만나보세요."
+    else:
+        # 기본(/jubo)과 가장 최근 주보 — 웹앱 전체를 아우르는 고정 문구
+        title = "성현벧엘교회 온라인 주보"
+        desc = "이번 주일 예배 순서와 말씀, 교회 소식을 1·2면 웹진으로 편하게 만나보세요."
     canonical = "%s/jubo" % SITE_URL
     if day and not is_latest:
         canonical = "%s/jubo/%s" % (SITE_URL, day)
@@ -2528,7 +2531,16 @@ def _jubo_render(issue, issues, requested=""):
         # 사진이 없을 때는 스크립트가 돌기 전에도 안내가 보이도록 서버가 미리 켜 둡니다.
         page = page.replace('<div class="notice" id="notice">', '<div class="notice on" id="notice">', 1)
     page = page.replace("__JUBO_DATA__", js, 1)
-    page = page.replace("</head>", _seo_head_html(meta, ctx) + "\n</head>", 1)
+    # 링크 미리보기(카카오톡·문자·SNS)용 설명·OG 태그 — jubo.html 에는 자리가 없어 여기서 넣습니다.
+    social = [
+        '<meta name="description" content="%s">' % _seo_escape(meta["description"]),
+        '<meta property="og:title" content="%s">' % _seo_escape(meta["title"]),
+        '<meta property="og:description" content="%s">' % _seo_escape(meta["description"]),
+        '<meta property="og:type" content="website">',
+        '<meta property="og:site_name" content="성현벧엘교회">',
+        '<meta property="og:url" content="%s">' % _seo_escape(meta["canonical"]),
+    ]
+    page = page.replace("</head>", "\n".join(social) + "\n" + _seo_head_html(meta, ctx) + "\n</head>", 1)
     resp = Response(page, mimetype="text/html")
     resp.headers["Content-Type"] = "text/html; charset=utf-8"
     resp.headers["Cache-Control"] = "no-cache"
@@ -4033,6 +4045,11 @@ def _seo_context(date_str=""):
     }
 
 
+# 메인 링크(/)를 공유했을 때 뜨는 제목·설명 — 날짜별 말씀·주보 제목으로 덮어쓰지 않는 고정 문구.
+SEO_MAIN_TITLE = "성현벧엘교회 온라인 앱"
+SEO_MAIN_DESCRIPTION = "매일 새벽 말씀과 주일 주보, 다음세대 성경 탐험을 한곳에서 만나보세요."
+
+
 def _seo_meta(ctx):
     """화면에 맞춘 <title> · description · canonical."""
     sermon = ctx.get("sermon") or {}
@@ -4040,30 +4057,23 @@ def _seo_meta(ctx):
     pinned = bool(ctx.get("pinned"))
     show_bulletin = bool(bulletin.get("date")) and not pinned
 
-    title = "성현벧엘교회 · 매일 새벽 말씀 | 관악구 성현동·봉천동"
+    # 메인(/)은 웹앱 전체를 아우르는 1안 고정 문구를 씁니다.
+    title = SEO_MAIN_TITLE
+    desc = SEO_MAIN_DESCRIPTION
+    # h1(검색용 숨은 본문)은 화면에 보여 주는 주일 예배·새벽 말씀을 그대로 설명합니다.
     h1 = "성현벧엘교회 — 매일 새벽 말씀으로 함께 걷는 믿음의 공동체"
-    desc = (
-        SEO_PLACE + "의 대한예수교장로회(합동) 성현벧엘교회입니다. 매일 아침 은혜로운 새벽 말씀과 "
-        "생명의 삶 큐티로 말씀중심의 신앙생활을 돕고, 익명 기도요청과 은혜 나눔이 있는 교회 앱을 운영합니다."
-    )
 
     if show_bulletin:
-        bdate = _seo_short_date(bulletin.get("date"))
-        btitle = _seo_clean_title(bulletin.get("sermon_title"))
-        title = "%s 주일 예배 · %s | 성현벧엘교회" % (bdate, btitle or (bulletin.get("passage") or "예배 안내"))
         h1 = "성현벧엘교회 %s 주일 예배 안내" % _seo_long_date(bulletin.get("date"))
-        desc = "%s 성현벧엘교회 %s 주일 예배 안내입니다. 본문 %s, 설교 「%s」. %s" % (
-            SEO_PLACE,
-            bdate,
-            bulletin.get("passage") or "",
-            btitle or "",
-            _seo_clip(bulletin.get("key_message"), 70),
-        )
     elif sermon.get("date"):
+        passage = sermon.get("passage") or sermon.get("reference") or "오늘의 말씀"
+        h1 = "성현벧엘교회 %s 새벽 말씀 — %s" % (_seo_long_date(sermon.get("date")), passage)
+
+    if pinned and sermon.get("date"):
+        # 날짜별 말씀 주소(/sermon/<날짜>)에서만 그날의 새벽 말씀 제목·설명을 씁니다.
         sdate = _seo_short_date(sermon.get("date"))
         passage = sermon.get("passage") or sermon.get("reference") or "오늘의 말씀"
         title = "%s 새벽 말씀 · %s | 성현벧엘교회" % (sdate, passage)
-        h1 = "성현벧엘교회 %s 새벽 말씀 — %s" % (_seo_long_date(sermon.get("date")), passage)
         desc = "%s 성현벧엘교회 %s 새벽 말씀입니다. 생명의 삶 큐티 본문 %s. %s" % (
             SEO_PLACE,
             sdate,
