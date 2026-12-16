@@ -39,11 +39,19 @@ TALENT_RULES = [
     {"k": "말씀 순서 퍼즐 한 번에 완성하면", "v": "2배 (+10)", "ic": "✨"},
     {"k": "짝꿍 미션 완성", "v": 10, "ic": "🤝"},
     {"k": "짝꿍 미션 협동 보너스 (힌트 도우미에게)", "v": 10, "ic": "💡"},
-    {"k": "주중 말씀 미션 4단계 완료", "v": 15, "ic": "📖"},
+    {"k": "주중 말씀 미션 5단계 완료", "v": 15, "ic": "📖"},
+    {"k": "말씀 카드 뒤집기 15쌍 보너스 (19회 이하)", "v": "5~30", "ic": "🃏"},
     {"k": "주일+주중 완주 보너스 (사다리타기)", "v": "1~5", "ic": "🪜"},
     {"k": "오늘의 탐험 완주 스탬프 1개", "v": 5, "ic": "🗓️"},
     {"k": "스탬프 4개 (한 달 개근)", "v": 20, "ic": "🎖️"},
 ]
+
+# 3단계 말씀 카드 뒤집기(30장/15쌍) — 클리어한 시도 횟수에 따른 보너스 달란트.
+# 15쌍을 맞추려면 최소 15회이므로 그보다 적은 값은 서버가 받지 않습니다.
+# 20회 이상은 기본(+15)만 받습니다.
+FLIP_BONUS = {15: 30, 16: 20, 17: 15, 18: 10, 19: 5}
+FLIP_MIN_ATTEMPTS = 15
+FLIP_MAX_ATTEMPTS = 500
 
 KIND_ICON = {
     "attend": "🏕️",
@@ -54,6 +62,7 @@ KIND_ICON = {
     "buddy": "🤝",
     "buddy_help": "💛",
     "mission": "📖",
+    "flip": "🃏",
     "stamp": "🗓️",
     "stamp4": "🎖️",
     "exchange": "🎁",
@@ -127,7 +136,7 @@ CREATE TABLE IF NOT EXISTS nextgen_quiz_answers(
 CREATE TABLE IF NOT EXISTS nextgen_missions(
   child_id INTEGER NOT NULL,
   lesson_id TEXT NOT NULL,
-  steps TEXT NOT NULL DEFAULT '[false,false,false,false]',
+  steps TEXT NOT NULL DEFAULT '[false,false,false,false,false]',
   note TEXT DEFAULT '',
   verified_at TEXT,
   created_at TEXT NOT NULL,
@@ -666,6 +675,33 @@ def make_blueprint(helpers):
         ).fetchall()
         return [r["lesson_id"] for r in rows]
 
+    def _norm_steps(raw, verified):
+        """nextgen_missions.steps 를 지금의 5칸(1~5단계)으로 맞춥니다.
+
+        · 새 기록은 5칸 그대로 씁니다.
+        · 2026-12-17 이전에 쌓인 4칸 기록은 화면에서만 옮깁니다(DB 원본은 그대로).
+          - 이미 인증까지 마친 주(`verified_at`)는 다섯 칸 모두 완료로 봅니다.
+          - 아직인 주는 [읽기, 가족 나눔, (말씀 카드 뒤집기), 생활 미션, 감사 소감] 로 옮겨
+            기존 3단계(생활 미션) 체크가 새 4단계로 이어지게 합니다.
+        """
+        if isinstance(raw, (list, tuple)):
+            steps = list(raw)
+        else:
+            try:
+                steps = json.loads(raw or "[]")
+            except Exception:
+                steps = []
+        if not isinstance(steps, list):
+            steps = []
+        steps = [bool(x) for x in steps]
+        if len(steps) < 4:
+            steps = steps + [False] * (4 - len(steps))
+        if verified:
+            return [True, True, True, True, True]
+        if len(steps) >= 5:
+            return steps[:5]
+        return [steps[0], steps[1], False, steps[2], steps[3]]
+
     def _progress(con, child_id):
         done = {}
         for r in con.execute(
@@ -690,7 +726,7 @@ def make_blueprint(helpers):
             except Exception:
                 steps = []
             p["mission"] = {
-                "steps": (steps + [False, False, False, False])[:4],
+                "steps": _norm_steps(steps, bool(r["verified_at"])),
                 "note": r["note"] or "",
                 "paid": bool(r["verified_at"]),
                 "verified_at": r["verified_at"] or "",
@@ -1404,7 +1440,7 @@ def make_blueprint(helpers):
         con.execute(
             "INSERT OR IGNORE INTO nextgen_missions(child_id,lesson_id,steps,note,created_at,updated_at)"
             " VALUES(?,?,?,?,?,?)",
-            (child_id, lesson_id, "[false,false,false,false]", "", iso(), iso()),
+            (child_id, lesson_id, "[false,false,false,false,false]", "", iso(), iso()),
         )
         return con.execute(
             "SELECT * FROM nextgen_missions WHERE child_id=? AND lesson_id=?", (child_id, lesson_id)
@@ -1422,16 +1458,12 @@ def make_blueprint(helpers):
         if r["verified_at"]:
             return jsonify(ok=True, paid=True, mission=_mission_payload(r))
         try:
-            steps = json.loads(r["steps"] or "[]")
-        except Exception:
-            steps = []
-        steps = (steps + [False, False, False, False])[:4]
-        try:
             idx = int(d.get("step"))
         except Exception:
             idx = -1
-        if idx not in (0, 1, 2):
-            return jsonify(ok=False, code="bad_step", message="1~3단계만 직접 체크할 수 있어요."), 400
+        if idx not in (0, 1, 2, 3):
+            return jsonify(ok=False, code="bad_step", message="1~4단계만 직접 체크할 수 있어요."), 400
+        steps = _norm_steps(r["steps"], False)
         steps[idx] = bool(d.get("on"))
         con.execute(
             "UPDATE nextgen_missions SET steps=?, updated_at=? WHERE child_id=? AND lesson_id=?",
@@ -1442,12 +1474,8 @@ def make_blueprint(helpers):
         return jsonify(ok=True, paid=False, mission=_mission_payload(r))
 
     def _mission_payload(r):
-        try:
-            steps = json.loads(r["steps"] or "[]")
-        except Exception:
-            steps = []
         return {
-            "steps": (steps + [False, False, False, False])[:4],
+            "steps": _norm_steps(r["steps"], bool(r["verified_at"])),
             "note": r["note"] or "",
             "paid": bool(r["verified_at"]),
             "verified_at": r["verified_at"] or "",
@@ -1504,16 +1532,16 @@ def make_blueprint(helpers):
         if r["verified_at"]:
             return jsonify(ok=True, paid=True, award=0, balance=_balance(con, child["id"]), mission=_mission_payload(r))
         steps = _mission_payload(r)["steps"]
-        if not (steps[0] and steps[1] and steps[2]):
+        if not (steps[0] and steps[1] and steps[2] and steps[3]):
             return jsonify(
-                ok=False, code="steps_left", message="1~3단계를 먼저 마쳐 주세요."
+                ok=False, code="steps_left", message="1~4단계를 먼저 마쳐 주세요."
             ), 400
         note = (r["note"] or "").strip()
         if len(note) < 2:
             return jsonify(
-                ok=False, code="need_note", message="4단계 — 오늘 나눈 감사·소감을 한 줄 적어 주세요."
+                ok=False, code="need_note", message="5단계 — 오늘 나눈 감사·소감을 한 줄 적어 주세요."
             ), 400
-        steps[3] = True
+        steps[4] = True
         con.execute(
             "UPDATE nextgen_missions SET steps=?, verified_at=?, updated_at=? WHERE child_id=? AND lesson_id=?",
             (json.dumps(steps), iso(), iso(), child["id"], lesson["id"]),
@@ -1530,6 +1558,89 @@ def make_blueprint(helpers):
         con.commit()
         r = _mission_row(con, child["id"], lesson["id"])
         return jsonify(ok=True, paid=True, award=award, balance=_balance(con, child["id"]), mission=_mission_payload(r))
+
+    # ------------------------------------------------------------ 3단계 · 말씀 카드 뒤집기
+
+    def _flip_dedupe(child_id, lesson_id):
+        return "flip:%s:%s" % (child_id, lesson_id)
+
+    def _flip_bonus(attempts):
+        """15쌍을 모두 맞춘 시도 횟수 → 보너스 달란트 (20회 이상은 0)."""
+        return int(FLIP_BONUS.get(int(attempts), 0))
+
+    @bp.post("/api/nextgen/mission/flip")
+    def ng_mission_flip():
+        """3단계 말씀 카드 뒤집기(30장/15쌍)를 다 맞췄을 때 — 3단계 완료 + 시도 횟수 보너스.
+
+        · 시도(짝을 맞춰 보는 데 쓴 카드 두 장 = 1회)는 게임 화면이 세어 보냅니다.
+          15쌍이므로 15회보다 적으면 있을 수 없는 값이라 받지 않습니다.
+        · 보너스 달란트는 15회 +30 · 16회 +20 · 17회 +15 · 18회 +10 · 19회 +5,
+          20회부터는 기본(+15)만 받습니다.
+        · 한 주에 한 번만 적립합니다(dedupe=flip:아이:주일). 트랙을 바꾸거나 다시 풀어도
+          같은 주에 또 쌓이지 않습니다.
+        """
+        con = get_db()
+        _ensure(con)
+        d = body_json()
+        fam, child, lesson, s, err = _ctx(con, d)
+        if err:
+            return err
+        try:
+            attempts = int(d.get("attempts"))
+        except Exception:
+            attempts = -1
+        if attempts < FLIP_MIN_ATTEMPTS or attempts > FLIP_MAX_ATTEMPTS:
+            return jsonify(
+                ok=False,
+                code="bad_attempts",
+                message="시도 횟수를 확인하지 못했어요. 다시 한 번 놀아 주세요.",
+            ), 400
+        bonus = _flip_bonus(attempts)
+        r = _mission_row(con, child["id"], lesson["id"])
+        if r["verified_at"]:
+            # 인증까지 마친 주에는 기록을 바꾸지 않고, 보너스도 더 쌓지 않습니다.
+            return jsonify(
+                ok=True,
+                paid=True,
+                steps_done=True,
+                attempts=attempts,
+                bonus=bonus,
+                bonus_award=0,
+                already=True,
+                balance=_balance(con, child["id"]),
+                mission=_mission_payload(r),
+            )
+        steps = _norm_steps(r["steps"], False)
+        steps[2] = True
+        con.execute(
+            "UPDATE nextgen_missions SET steps=?, updated_at=? WHERE child_id=? AND lesson_id=?",
+            (json.dumps(steps), iso(), child["id"], lesson["id"]),
+        )
+        con.commit()
+        award = 0
+        if bonus > 0:
+            award = _award(
+                con,
+                child["id"],
+                "flip",
+                "말씀 카드 뒤집기 %d회 클리어" % attempts,
+                bonus,
+                dedupe=_flip_dedupe(child["id"], lesson["id"]),
+                actor="child",
+            )
+            con.commit()
+        r = _mission_row(con, child["id"], lesson["id"])
+        return jsonify(
+            ok=True,
+            paid=False,
+            steps_done=True,
+            attempts=attempts,
+            bonus=bonus,
+            bonus_award=award,
+            already=bool(bonus > 0 and award == 0),
+            balance=_balance(con, child["id"]),
+            mission=_mission_payload(r),
+        )
 
     # ------------------------------------------------------------ 주일+주중 완주 보너스 (사다리타기)
 

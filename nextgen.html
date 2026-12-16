@@ -963,6 +963,65 @@ html[lang="en"] .chip-pick button{line-height:1.35}
 .admin-back{display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:var(--ink-soft);
   font-size:.82rem;font-weight:700;padding:0;margin-bottom:10px}
 
+/* 3단계 말씀 카드 뒤집기 — 5열 × 6행(30장), 모바일 390px 에서도 누르기 좋은 크기 */
+.step-play{flex:none;font-size:.68rem;font-weight:800;color:#A2662A;background:#FFF6E8;
+  border:1px solid #F3DFC4;border-radius:999px;padding:3px 8px;white-space:nowrap}
+.flip-modal{max-width:520px;padding:16px 16px 18px}
+.flip-head{display:flex;align-items:center;gap:8px}
+.flip-title{flex:1;font-family:var(--font-title);font-size:1rem;font-weight:700;color:#2B4A42}
+.flip-x{border:0;background:none;font-size:.95rem;color:var(--ink-soft);padding:4px 6px;border-radius:8px;line-height:1}
+.flip-stats{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
+.flip-stats .fs{display:inline-flex;align-items:baseline;gap:5px;background:#F4FAF6;border:1px solid #DCEBE3;border-radius:12px;padding:5px 10px}
+.flip-stats .fs b{font-size:.95rem;color:#2F7A57;line-height:1.1}
+.flip-stats .fs i{font-style:normal;font-size:.66rem;color:var(--ink-soft);font-weight:700}
+.flip-mix{margin-left:auto;border:1px solid #E2DAF3;background:#F8F5FF;color:#6A559A;
+  border-radius:12px;padding:6px 10px;font-size:.72rem;font-weight:800;white-space:nowrap}
+.flip-guide{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:7px}
+.flip-guide .fg-lead{font-size:.64rem;color:var(--ink-soft);font-weight:700}
+.flip-guide .fg{font-size:.64rem;font-weight:800;color:#7B8B84;background:#F6F7F5;
+  border:1px solid #E6E9E5;border-radius:999px;padding:2px 7px;white-space:nowrap}
+.flip-guide .fg.on{background:#FFF3D6;border-color:#EBD5B8;color:#8A5A1C}
+.flip-guide .fg-zero{font-size:.62rem;color:#9AA69F}
+.flip-board{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+.flip-card{position:relative;aspect-ratio:3/4;border:0;background:none;padding:0;perspective:600px;cursor:pointer;touch-action:manipulation}
+.flip-card .fc{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .36s cubic-bezier(.3,.8,.3,1)}
+.flip-card.open .fc{transform:rotateY(180deg)}
+.flip-card .fb,.flip-card .ff{position:absolute;inset:0;border-radius:10px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:2px;overflow:hidden;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.flip-card .fb{background:linear-gradient(150deg,#E9F4EC,#DDEBF5);border:1px solid #CFE3D9;color:#4E8A6C;
+  font-weight:900;font-size:1.05rem}
+.flip-card .fb .fq{opacity:.85;line-height:1}
+.flip-card .ff{transform:rotateY(180deg);background:#FFFDF6;border:1px solid #E7DCC4;color:#3A4E46;padding:2px;text-align:center}
+.flip-card .ff .fe{font-size:1.15rem;line-height:1}
+.flip-card .ff .fw-mark{font-size:.58rem;line-height:1;opacity:.65}
+.flip-card .ff .ft{font-size:.66rem;font-weight:800;line-height:1.16;word-break:keep-all;overflow-wrap:anywhere}
+.flip-card.matched .ff{background:linear-gradient(150deg,#FFF7E2,#FDF1E6);border-color:#E9C77E;
+  box-shadow:0 0 0 2px rgba(233,199,126,.4)}
+.flip-card.matched{animation:flipPop .28s ease}
+@keyframes flipPop{0%{transform:scale(1)}45%{transform:scale(1.07)}100%{transform:scale(1)}}
+.flip-note{margin:10px 2px 0;font-size:.72rem;line-height:1.6;color:var(--ink-soft)}
+.flip-done{margin-top:12px;border:1px solid #F1DFC0;border-radius:16px;background:linear-gradient(150deg,#FFF9EC,#FDF3F5);
+  padding:14px;text-align:center}
+.flip-done .fd-emoji{font-size:1.6rem;line-height:1}
+.flip-done .fd-title{margin-top:4px;font-family:var(--font-title);font-size:1rem;font-weight:700;color:#8A5A1C}
+.flip-done .fd-sub{margin-top:2px;font-size:.78rem;color:var(--ink-soft)}
+.flip-done .fd-bonus{margin-top:6px;font-size:.84rem;font-weight:800;color:#2F7A57}
+.flip-done .fd-bonus b{color:#B96A12}
+.flip-done .fd-err{color:#A34B60;font-size:.78rem;font-weight:700}
+.flip-done .fd-acts{display:flex;gap:6px;margin-top:10px}
+.flip-done .fd-acts .btn{flex:1}
+.flip-done #flipRetry{margin-top:8px}
+@media (max-width:430px){
+  .flip-board{gap:5px}
+  .flip-card .ff .ft{font-size:.6rem}
+  .flip-card .ff .fe{font-size:1rem}
+}
+@media (prefers-reduced-motion:reduce){
+  .flip-card .fc{transition:none}
+  .flip-card.matched{animation:none}
+}
+
 </style>
 </head>
 <body>
@@ -1267,6 +1326,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
   var I18N = {
     " / 3 코스": " / 3 courses",
     " / 4 단계 완료": " / 4 steps done",
+    " / 5 단계 완료": " / 5 steps done",
     " · +15 달란트": " · +15 Talents",
     " · 가족 확인 코드 4자리": " · Family code (4 digits)",
     " · 남은 코스를 마치면 스탬프를 받아요": " · finish the remaining courses to get a stamp",
@@ -1304,9 +1364,12 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "10분이면 충분해요. 혼자서도 말씀 앞에 서고, 토요일 저녁까지 마쳐요.": "Ten minutes is enough. Stand before the Word on your own and finish by Saturday evening.",
     "10분이면 충분해요. 혼자서도 말씀 앞에 서요.": "Ten minutes is enough. Stand before the Word on your own.",
     "13~20분": "13–20 min",
+    "15쌍 모두 맞췄어요!": "All 15 pairs matched!",
     "1~10위 · 보유 달란트": "1st–10th · current talents",
     "1~3단계를 먼저 마쳐 주세요.": "Please finish steps 1–3 first.",
     "1~3단계만 직접 체크할 수 있어요.": "Only steps 1–3 can be checked directly.",
+    "1~4단계를 먼저 마쳐 주세요.": "Please finish steps 1–4 first.",
+    "1~4단계만 직접 체크할 수 있어요.": "Only steps 1–4 can be checked directly.",
     "1~5": "1–5",
     "2 · 중생(거듭남, 重生, Regeneration)": "2 · Regeneration",
     "2. 가위바위보를 통해서 순서를 정해요.": "2. Decide the order with rock-paper-scissors.",
@@ -1321,14 +1384,18 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "2028년 1~4월": "Jan–Apr 2028",
     "2028년 5~8월": "May–Aug 2028",
     "2028년 9~12월": "Sep–Dec 2028",
+    "20회를 넘겨 보너스는 없지만, 3단계는 완료했어요!": "Over 20 tries, so no bonus this time — but Step 3 is done!",
+    "20회부터는 기본 +15만": "From 20 tries: base +15 only",
     "2명 협동": "2 players",
     "2배": "2x",
     "2배 (+10)": "2x (+10)",
     "2번째 퍼즐 구절은 ① 오늘 본문의 핵심 구절 → ② 본문이 1절이면 같은 주제·같은 책의 연관 성구 → ③ 잠언 → ④ 시편 순서로 골라 주세요.": "For the second puzzle verse, choose in this order: ① the key verse of today's passage → ② if the passage is one verse, a related verse with the same theme in the same book → ③ Proverbs → ④ Psalms.",
     "3 · 회심(돌이킴, 回心, Conversion)": "3 · Conversion",
     "3. 이긴 사람은 답을 입력하고, 진 사람은 옆에서 힌트를 줘요.": "3. The winner enters the answer and the other gives hints.",
+    "30장 중 15쌍을 맞추면 3단계 완료! 시도가 적을수록 보너스 달란트가 커져요": "Match all 15 pairs of 30 cards to finish Step 3! Fewer tries earn bigger bonus Talents",
     "3개 코스 중": "Courses done: ",
     "3개년 구원의 서정 9단계": "The 9 stages of the order of salvation over three years",
+    "3단계 · 말씀 카드 뒤집기": "Step 3 · Word Card Flip",
     "4 · 신앙(믿음, 信仰, Faith)": "4 · Faith",
     "4. 모두 함께 힘을 합쳐 미션을 클리어하면, 달란트가 같이 쌓여요.": "4. Clear the mission together and talents build up for both.",
     "4단계 · 한 줄 감사·소감": "Step 4 · One line of thanks",
@@ -1339,6 +1406,11 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "4문제": "4 questions",
     "5 · 칭의(의롭다하심, 稱義, Justification)": "5 · Justification",
     "5~13분": "5–13 min",
+    "5단계 · 한 줄 감사·소감": "Step 5 · One line of thanks",
+    "5단계 — 오늘 나눈 감사·소감을 한 줄 적어 주세요.": "Step 5 — write one line of thanks from today.",
+    "5단계 중 ": "Steps done: ",
+    "5단계는 내 확인 코드로 완성돼요. 아래에서 전화번호와 코드를 넣어 주세요.": "Step 5 is completed with your code. Enter your phone number and code below.",
+    "5단계는 부모님 인증으로 완성돼요. 아래에서 전화번호와 코드를 넣어 주세요.": "Step 5 is completed by parent verification. Enter the phone number and code below.",
     "6 · 수양(양자됨, 養子, Adoption)": "6 · Adoption",
     "7 · 성화(거룩하게하심, 聖化, Sanctification)": "7 · Sanctification",
     "8 · 성도의 견인(聖徒의 堅忍, Perseverance of Saints)": "8 · Perseverance of the saints",
@@ -1443,8 +1515,12 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "네 개": "Four",
     "네 개의 보기에서 고르고, 본문의 논리를 따라가요.": "Choose from four options and follow the logic of the passage.",
     "네 주일 개근 보너스": "Four-Sunday attendance bonus",
+    "놀기": "Play",
     "다른 친구나 가족과 함께 팀으로 완성해요.": "Finish as a team with a friend or family member.",
+    "다섯 단계를 모두 마치면": " Finish all five steps and receive ",
+    "다시 놀기": "Play again",
     "다시 살펴본 ": "Looking again ",
+    "다시 섞기": "Shuffle again",
     "다시 풀기": "Play again",
     "다음 →": "Next →",
     "다음 말씀 →": "Next verse →",
@@ -1503,6 +1579,10 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "말씀 순서 퍼즐 한 번에 완성 (2배)": "Verse Order Puzzle in one try (2x)",
     "말씀 순서 퍼즐 한 번에 완성하면": "Verse Order Puzzle in one try",
     "말씀 앞에 선 나에게": "To me, before the Word",
+    "말씀 카드 뒤집기": "Word Card Flip",
+    "말씀 카드 뒤집기 15쌍 보너스 (19회 이하)": "Word card flip, 15 pairs bonus (19 tries or fewer)",
+    "말씀 카드 뒤집기 보너스": "Word card flip bonus",
+    "말씀 카드를 뒤집어 오늘 말씀을 마음에 새겨요": "Flip the Word cards and hide today's verse in your heart",
     "말씀 퀴즈": "Bible Quiz",
     "말씀 퀴즈 완주": "Bible Quiz finished",
     "말씀 퀴즈 정답": "Bible quiz correct answer",
@@ -1514,6 +1594,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "말씀을 완성했어요!": "You finished the verse!",
     "말씀을 읽어 드려요.": "Reading the verse aloud.",
     "맞았어요!": "That's right!",
+    "맞춘 짝": "Pairs",
     "맞혔어요. 힌트 도우미의 기다림이 큰 힘이 되었어요.": " — the hint helper's patience was a great help.",
     "먼저 다 같이 본문을 소리 내어 읽어요. (첫 화면의": "First everyone reads the passage aloud. (Listening to",
     "모은 달란트는 교회에서 상품으로 교환하세요. 문의: 성현벧엘교회 카카오채널": "Redeem your talents for prizes at church. Contact: Sung Hyun Bethel Church Kakao channel",
@@ -1532,6 +1613,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "번)": "×)",
     "번이 말씀을 더 기억하게 해 줬어요.": " times helped you remember the verse.",
     "보기를 다시 골라 주세요.": "Please choose an option again.",
+    "보너스 달란트": "Bonus Talents",
     "보너스를 받지 못했어요.": "Could not receive the bonus.",
     "보너스를 열지 못했어요.": "Could not open the bonus.",
     "복사한 뒤에는 이어서 「관리자」 목록에서 확인할 수 있어요. 퀴즈 문항은 이전 주간 그대로 시작합니다.": "After copying, check it in the Admin list. Quiz items start exactly as in the previous week.",
@@ -1594,6 +1676,10 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "시간 전": " hr ago",
     "시간이 다 되었어요!": "Time is up!",
     "시간이 지났어요!": "Time's up!",
+    "시도": "Tries",
+    "시도 ": "Tries: ",
+    "시도 횟수를 확인하지 못했어요. 다시 한 번 놀아 주세요.": "Could not check your tries. Please play once more.",
+    "시도가 적을수록 보너스가 커져요": "Fewer tries, bigger bonus",
     "시작하기": "Start",
     "시작하지 못했어요.": "Could not start.",
     "시작할 자리를 하나 골라 주세요": "Pick one starting spot",
@@ -1656,6 +1742,8 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "오늘의 탐험 완주! 스탬프를 받았어요.": "Today's quest complete! You received a stamp.",
     "와": " and ",
     "완료": "Done",
+    "완료 저장 다시 하기": "Save completion again",
+    "완료를 저장하지 못했어요.": "Could not save your completion.",
     "완성 +10": "Complete +10",
     "완주 스탬프": "Completion stamps",
     "완주 스탬프 · 개근 보너스": "Completion stamp · attendance bonus",
@@ -1701,17 +1789,8 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "이번 주 말씀으로 돌아가기": "Back to this week's Word",
     "이번 주 말씀을 다시 살펴보며 기다려 주세요.": "Look over this week's Word again while you wait.",
     "이번 주 사다리타기 보너스는 이미 받았어요.": "You have already received this week's ladder bonus.",
-    "이번 주 주중 성경탐험은 완료했어요": "This week's weekday Bible exploration is complete",
-    "이번 주 말씀 퀴즈는 완료했어요": "This week's Bible quiz is complete",
-    "✓ 퀴즈 달란트 적립 완료": "✓ Quiz Talents earned",
-    "트랙을 바꾸어 다시 풀어도 말씀 퀴즈 달란트는 더 적립되지 않아요. 퍼즐과 짝꿍 미션은 그대로 참여할 수 있어요.": "Changing your track and playing again won't earn more quiz Talents. The puzzle and buddy mission are still open.",
-    "✅ 이번 주 말씀 퀴즈는 이미 마쳤어요 — 다시 풀어도 달란트는 더 적립되지 않아요.": "✅ You have already finished this week's Bible quiz — playing again won't earn more Talents.",
-    "복습 · 적립 없음": "Review · no Talents",
-    "✓ 이번 주 퀴즈는 이미 완료 · 추가 적립 없음": "✓ This week's quiz is already complete · no extra Talents",
-    "트랙을 바꾸어도 주중 성경탐험은 한 주에 한 번만 진행되고, 달란트도 한 번만 적립돼요.": "Changing your track won't restart it — the weekday mission is done once a week, and Talents are earned only once.",
-    "✓ +15 달란트 적립 완료": "✓ +15 Talents earned",
-    "인증이 끝나 소감은 수정할 수 없어요.": "This note can't be edited after verification.",
     "이번 주 우리 가족의 공동 약속": "our family's shared promise for this week",
+    "이번 주 카드 보너스는 이미 받아서 더 쌓이지 않아요.": "You already earned this week's card bonus, so it will not add again.",
     "이번 주일 탐험": "This Sunday's quest",
     "이번 주일 탐험 ": "This Sunday's quest ",
     "이번 주일은 2배 보너스를 받지 못했어요. 괜찮아요, 다시 도전하면 돼요!": "No 2x bonus this Sunday. That's all right — try again!",
@@ -1779,6 +1858,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "주중 1가지 특별 성경공부": "One special weekday Bible study",
     "주중 말씀 미션": "Weekday mission",
     "주중 말씀 미션 4단계 완료": "Weekday mission, all 4 steps",
+    "주중 말씀 미션 5단계 완료": "Weekday mission, all 5 steps",
     "주중 말씀 미션 완료": "Weekday mission complete",
     "주중 말씀 미션을 먼저 마쳐 주세요.": "Please finish the weekday mission first.",
     "주중 미션 완료! +": "Weekday mission complete! +",
@@ -1829,8 +1909,11 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "출발 자리를 다시 골라 주세요.": "Please choose a starting spot again.",
     "칭의": "Justification",
     "칭의(의롭다하심, 稱義, Justification)": "Justification",
+    "카드": "Card",
+    "카드 두 장을 뒤집어 같은 짝을 찾아요. 15쌍을 모두 맞추면 3단계 완료!": "Flip two cards to find a matching pair. Match all 15 pairs to finish Step 3!",
     "카드를 가정에 안내해요. 미션은 토요일 밤까지 마치면 돼요. 주일 아침에 새로운 미션 카드가 오픈 됩니다.": " cards go home to each family. Finish the mission by Saturday night; a new mission card opens Sunday morning.",
     "카드를 누르면 소리로도 들려줘요": "Tap a card to hear it too",
+    "카드를 다시 섞었어요.": "Shuffled the cards again.",
     "코스": "Courses",
     "코스 목록으로": "Back to courses",
     "코스 완료 ": "Courses done: ",
@@ -1854,6 +1937,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "퍼즐 한 번에 완성 2배": "Puzzle in one try 2x",
     "한 단어 나눔": "One-word sharing",
     "한 단어 묵상": "One-word meditation",
+    "한 번 더 놀기": "Play once more",
     "한 번도 틀리지 않았어요! 달란트 2배 보너스 🎉": "Not a single mistake! 2x Talent bonus 🎉",
     "한 번에 해냈어요!": "You did it in one try!",
     "한 주일의 흐름": "The flow of one Sunday",
@@ -1876,7 +1960,9 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "확인": "OK",
     "확인 코드 4자리": "4-digit code",
     "확인하는 중…": "Checking…",
+    "회": " tries",
     "회 · 가정별로 아이를 누르면 달란트를 차감(상품 교환)할 수 있어요.": " · tap a child in each family to deduct talents (prize redemption).",
+    "회 만에 클리어": " tries to clear",
     "회개 · 돌이킴 · 항복 · 고백": "Repentance · turning · surrender · confession",
     "회심": "Conversion",
     "회심(돌이킴, 回心, Conversion)": "Conversion",
@@ -1943,6 +2029,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     [/^([\d,]+)개$/, '$1'],
     [/^(\d+)개 완성해요\.$/, '$1 complete.'],
     [/^(\d+)달란트$/, '$1 Talents'],
+    [/^말씀 카드 뒤집기 (\d+)회 클리어$/, 'Word card flip cleared in $1 tries'],
     [/^🎉 보너스 달란트 (\d+)개를 받았어요!$/, '🎉 You received $1 bonus Talents!']
   ];
   /* I18N-PATTERNS-END */
@@ -2319,15 +2406,16 @@ html[lang="en"] .chip-pick button{line-height:1.35}
   }
   function mis(w) {
     var m = prog(w).mission;
-    if (!m) { m = { steps: [false, false, false, false], note: '', paid: false }; prog(w).mission = m; }
-    if (!m.steps) m.steps = [false, false, false, false];
+    if (!m) { m = { steps: [false, false, false, false, false], note: '', paid: false }; prog(w).mission = m; }
+    if (!m.steps) m.steps = [false, false, false, false, false];
+    while (m.steps.length < 5) m.steps.push(false);
     return m;
   }
   function misCount(w) {
     var m = mis(w), n = 0;
-    for (var i = 0; i < 3; i++) if (m.steps[i]) n++;
+    for (var i = 0; i < 4; i++) if (m.steps[i]) n++;
     if (m.paid || (m.note || '').trim()) n++;
-    return Math.min(4, n);
+    return Math.min(5, n);
   }
   function balance() { return (S.state && S.state.talents) ? S.state.talents.balance : 0; }
   function stampCount() { return (S.state && S.state.stamps) ? S.state.stamps.count : 0; }
@@ -2772,7 +2860,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       stat('🪙', H('MY 달란트'), num(balance()), LANG === 'en' ? '' : '개') +
       stat('✅', H('이번 주일 탐험'), dc + '', '/3') +
       stat('🗓️', H('완주 스탬프'), stampCount() + '', '/12') +
-      stat('📖', H('주중 말씀 미션'), mc + '', '/4') +
+      stat('📖', H('주중 말씀 미션'), mc + '', '/5') +
       '</div>' +
 
       '<div class="two">' +
@@ -2787,8 +2875,8 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       '<div class="card path-card"><div style="display:flex;align-items:center;gap:12px">' +
       H('<div class="path-ico week">🏡</div><div><div class="tag week">주중 1가지 · 월~토 중 하루</div><h3>주중 성경탐험</h3><p class="path-sub">(말씀 한 절 따라 읽기 &amp; 생활 미션)</p></div></div>') +
       '<p>' + (S.solo ? H('10분이면 충분해요. 혼자서도 말씀 앞에 서고, 토요일 저녁까지 마쳐요.') : H('가정에서 10분이면 충분해요. 가족과 함께 말씀 앞에 서고, 토요일 저녁까지 마쳐요.')) + '</p>' +
-      '<div class="bar gold"><i style="width:' + Math.round(mc / 4 * 100) + '%"></i></div>' +
-      H('<div class="foot"><span class="mini-note">4단계 중 ') + mc + H('단계 완료 · +15 달란트</span>') +
+      '<div class="bar gold"><i style="width:' + Math.round(mc / 5 * 100) + '%"></i></div>' +
+      H('<div class="foot"><span class="mini-note">5단계 중 ') + mc + H('단계 완료 · +15 달란트</span>') +
       '<button class="btn ' + (mcDone ? 'btn-done gold' : 'btn-gold') + ' btn-sm" data-go="week">' +
       (mcDone ? H('✓ 완료 · 다시하기') : (mc > 0 ? H('이어서') : H('미션 보기'))) + '</button></div></div>' +
       '</div>' +
@@ -3506,13 +3594,38 @@ html[lang="en"] .chip-pick button{line-height:1.35}
   var STEP_ART = [
     { c: 'mint', ic: IC.book, label: H('읽기') },
     { c: 'sky', ic: IC.chat, label: H('가족 나눔') },
+    { c: 'rose', ic: IC.star, label: H('말씀 카드') },
     { c: 'apricot', ic: IC.heart, label: H('생활 미션') },
     { c: 'lilac', ic: IC.pencil, label: H('감사 소감') }
   ];
 
-  // 혼자 참여해요(solo)일 때, 주중 미션 1~4단계 문구를 혼자 묵상·실천 문구로 바꿔 보여 줍니다.
+  /* 3단계 — 말씀 카드 뒤집기. 주간 자료에 없던 단계라 문구를 화면에서 만듭니다. */
+  function flipStepDef() {
+    return {
+      t: H('말씀 카드를 뒤집어 오늘 말씀을 마음에 새겨요'),
+      s: H('30장 중 15쌍을 맞추면 3단계 완료! 시도가 적을수록 보너스 달란트가 커져요')
+    };
+  }
+
+  /* 주간 자료(mission_json)의 기존 4단계를 5단계 틀로 옮깁니다 — 자료는 그대로 두고 화면에서만 배치.
+     [0] 읽기 → 1단계 · [1] 가족 나눔 → 2단계 · (새) 말씀 카드 뒤집기 → 3단계 ·
+     [2] 생활 미션 → 4단계 · [3] 감사 소감 → 5단계 */
+  function stepDefs(w) {
+    var s = (w && w.mission && w.mission.steps) || [];
+    return [
+      s[0] || { t: '', s: '' },
+      s[1] || { t: '', s: '' },
+      flipStepDef(),
+      s[2] || { t: '', s: '' },
+      s[3] || { t: '', s: '' }
+    ];
+  }
+
+  // 혼자 참여해요(solo)일 때, 주중 미션 문구를 혼자 묵상·실천 문구로 바꿔 보여 줍니다.
   // 주간 자료(DB 원문)는 그대로 두고 화면에 그릴 때만 바꿔요.
-  function soloStepText(step, i) {
+  // srcIdx 는 주간 자료의 원래 자리(0 읽기 · 1 나눔 · 2 생활 미션 · 3 소감)입니다.
+  function soloStepText(step, srcIdx) {
+    var i = (typeof srcIdx === 'number') ? srcIdx : 0;
     var t = String((step && step.t) || '');
     var s = String((step && step.s) || '');
 
@@ -3557,7 +3670,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     if (!w) { host.innerHTML = H('<p class="small muted" style="padding:24px 0">주간 자료를 준비하고 있어요.</p>'); return; }
     if (w.locked) { host.innerHTML = lockCardHTML(w, H('이번 주 말씀 보기')); bindLockBack(host); return; }
     var m = mis(w), n = misCount(w);
-    var steps = (w.mission && w.mission.steps) || [];
+    var defs = stepDefs(w);
     var solo = !!S.solo;
 
     host.innerHTML =
@@ -3578,7 +3691,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       H('<h2>말씀 한 절 따라 읽기<br>&amp; 생활 미션</h2>') +
       '<p>' + esc(w.passage) + ' — “' + esc(w.mission && w.mission.verseLine || '') + '”<br>' +
       (solo ? H('10분이면 충분해요. 혼자서도 말씀 앞에 서요.') : H('가정에서 10분, 가족과 함께 말씀 앞에 서요.')) +
-      H(' 네 단계를 모두 마치면 <b style="color:#2F7A57">+15 달란트</b>를 받아요.</p>') +
+      ' ' + H('다섯 단계를 모두 마치면 ') + '<b style="color:#2F7A57">' + H('+15 달란트') + '</b>' + H('를 받아요.') + '</p>' +
       '<div class="pastel-badges">' +
       H('<span class="pastel-badge">⏱ 10분</span>') +
       '<span class="pastel-badge sky">' + (solo ? H('🙋 혼자 참여') : H('🏠 가족과 함께')) + '</span>' +
@@ -3586,16 +3699,27 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       '<span class="pastel-badge lilac">🔑 ' + (solo ? H('내 확인 코드 인증') : H('부모님 인증')) + '</span>' +
       '</div>' +
       '<div class="steps' + (m.paid ? ' is-locked' : '') + '">' +
-      steps.map(function (s, i) {
-        var on = i < 3 ? !!m.steps[i] : (m.paid || !!(m.note || '').trim());
+      defs.map(function (s, i) {
+        var on = i < 4 ? !!m.steps[i] : (m.paid || !!(m.note || '').trim());
         var art = STEP_ART[i] || STEP_ART[0];
-        var txt = (LANG === 'en' && w.enAll && w.enAll.mission && w.enAll.mission.soloSteps && w.enAll.mission.soloSteps[i])
-          ? w.enAll.mission.soloSteps[i]
-          : (solo ? soloStepText(s, i) : { t: s.t, s: s.s });
-        return '<button class="step' + (on ? ' on' : '') + '" data-step="' + i + '"' +
+        var txt;
+        if (i === 2) {
+          txt = s;                       /* 카드 뒤집기 — 가족·혼자 모두 같은 문구 */
+        } else if (LANG === 'en' && solo && w.enAll && w.enAll.mission && w.enAll.mission.soloSteps) {
+          txt = w.enAll.mission.soloSteps[i < 2 ? i : i - 1] || s;
+        } else if (LANG === 'en') {
+          txt = s;                       /* locWeek 이 이미 영어 자료로 바꿔 둔 상태 */
+        } else {
+          txt = solo ? soloStepText(s, i < 2 ? i : i - 1) : s;
+        }
+        var play = (i === 2 && !m.paid)
+          ? '<span class="step-play">▶ ' + H(on ? '다시 놀기' : H('놀기')) + '</span>' : '';
+        return '<button class="step' + (on ? ' on' : '') + (i === 2 ? ' step-flip' : '') +
+          '" data-step="' + i + '"' +
           (m.paid ? ' disabled aria-disabled="true"' : '') + '>' +
           badge(art.c, art.ic, 38) +
           '<span class="st"><b>' + (LANG === 'en' ? 'Step ' + (i + 1) + ' · ' : (i + 1) + H('단계 · ')) + esc(txt.t) + '</b><span>' + esc(txt.s) + '</span></span>' +
+          play +
           '<span class="box" style="margin-left:auto">' + (on ? '✓' : '') + '</span>' +
           (m.paid ? '<span class="step-lock" aria-hidden="true">🔒</span>' : '') + '</button>';
       }).join('') +
@@ -3603,13 +3727,13 @@ html[lang="en"] .chip-pick button{line-height:1.35}
 
       '<div class="note-box">' +
       '<label for="noteArea" style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:.9rem">' +
-      badge('lilac', IC.pencil, 32) + H('4단계 · 한 줄 감사·소감</label>') +
+      badge('lilac', IC.pencil, 32) + H('5단계 · 한 줄 감사·소감</label>') +
       H('<textarea id="noteArea" style="margin-top:8px" placeholder="오늘 읽은 말씀에서 마음에 남은 것 한 줄을 적어 보세요."' +
         (m.paid ? ' disabled aria-disabled="true"' : '') + '>') + esc(m.note) + '</textarea>' +
       (m.paid ? H('<div class="mini-note" style="margin-top:6px">인증이 끝나 소감은 수정할 수 없어요.</div>') : '') +
       '<div class="mission-foot">' +
-      '<div class="prog"><div class="bar gold"><i id="misBar" style="width:' + Math.round(n / 4 * 100) + '%"></i></div>' +
-      '<div class="mini-note" id="misTxt" style="margin-top:6px">' + n + H(' / 4 단계 완료</div></div>') +
+      '<div class="prog"><div class="bar gold"><i id="misBar" style="width:' + Math.round(n / 5 * 100) + '%"></i></div>' +
+      '<div class="mini-note" id="misTxt" style="margin-top:6px">' + n + H(' / 5 단계 완료</div></div>') +
       (m.paid
         ? '<span class="pill-code">✓ ' + (solo ? H('내 확인 코드 인증 완료') : H('부모님 인증 완료')) + H(' · +15 달란트</span>')
         : '<button class="btn btn-sm btn-ghost" id="btnToVerify">' + (solo ? H('내 확인 코드로 인증하기 ↓') : H('부모님 인증으로 이동 ↓')) + '</button>') +
@@ -3641,6 +3765,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       '<div class="fam-icons" style="margin-top:12px">' +
       '<span class="fi"><span class="ic" style="background:' + PASTEL.mint[0] + ';color:' + PASTEL.mint[1] + '">' + IC.book + '</span>' + (solo ? H('혼자 읽기') : H('같이 읽기')) + '</span>' +
       '<span class="fi"><span class="ic" style="background:' + PASTEL.sky[0] + ';color:' + PASTEL.sky[1] + '">' + IC.chat + '</span>' + (solo ? H('한 단어 묵상') : H('한 단어 나눔')) + '</span>' +
+      '<span class="fi"><span class="ic" style="background:' + PASTEL.rose[0] + ';color:' + PASTEL.rose[1] + '">' + IC.star + '</span>' + H('말씀 카드 뒤집기') + '</span>' +
       '<span class="fi"><span class="ic" style="background:' + PASTEL.apricot[0] + ';color:' + PASTEL.apricot[1] + '">' + IC.heart + H('</span>생활 약속</span>') +
       '<span class="fi"><span class="ic" style="background:' + PASTEL.lilac[0] + ';color:' + PASTEL.lilac[1] + '">' + IC.pencil + H('</span>한 줄 기록</span>') +
       '</div>' +
@@ -3659,16 +3784,18 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     $$('[data-step]', host).forEach(function (b) {
       b.addEventListener('click', function () {
         var i = parseInt(b.dataset.step, 10);
-        if (i === 3) {
+        if (i === 4) {
           if (m.paid) return;
           toast(solo
-            ? H('4단계는 내 확인 코드로 완성돼요. 아래에서 전화번호와 코드를 넣어 주세요.')
-            : H('4단계는 부모님 인증으로 완성돼요. 아래에서 전화번호와 코드를 넣어 주세요.'));
+            ? H('5단계는 내 확인 코드로 완성돼요. 아래에서 전화번호와 코드를 넣어 주세요.')
+            : H('5단계는 부모님 인증으로 완성돼요. 아래에서 전화번호와 코드를 넣어 주세요.'));
           var vc = $('#verifyCard');
           if (vc) vc.scrollIntoView({ behavior: 'smooth', block: 'center' });
           return;
         }
         if (m.paid) { toast(solo ? H('이미 확인 코드 인증까지 마친 미션이에요.') : H('이미 부모님 인증까지 마친 미션이에요.')); return; }
+        /* 3단계 — 말씀 카드 뒤집기: 게임 판을 열어 즐기고, 15쌍을 다 맞추면 서버가 3단계를 완료로 저장합니다. */
+        if (i === 2) { sfx.tap(); openFlipGame(w); return; }
         var on = !m.steps[i];
         m.steps[i] = on;
         sfx.tap();
@@ -3687,8 +3814,8 @@ html[lang="en"] .chip-pick button{line-height:1.35}
         var v = ta.value.slice(0, 400);
         m.note = v;
         var k = misCount(w);
-        $('#misBar').style.width = Math.round(k / 4 * 100) + '%';
-        $('#misTxt').textContent = k + H(' / 4 단계 완료');
+        $('#misBar').style.width = Math.round(k / 5 * 100) + '%';
+        $('#misTxt').textContent = k + H(' / 5 단계 완료');
         clearTimeout(tmo);
         tmo = setTimeout(function () {
           api('/mission/note', { method: 'POST', body: { lesson: w.id, note: v } });
@@ -3739,7 +3866,9 @@ html[lang="en"] .chip-pick button{line-height:1.35}
         return;
       }
       var m = mis(w);
-      m.paid = true; m.steps[3] = true;
+      m.paid = true;
+      m.steps[4] = true;
+      if (r.json.mission && r.json.mission.steps) m.steps = r.json.mission.steps;
       if (r.json.award) credit(r.json.award, H('주중 말씀 미션 완료'), '📖');
       sfx.win(); confetti(90);
       toast(H('주중 미션 완료! +') + (r.json.award || 0) + H(' 달란트'));
@@ -3749,6 +3878,332 @@ html[lang="en"] .chip-pick button{line-height:1.35}
         setTimeout(function () { openLadderGame(cur || w); }, 900);
       }
     });
+  }
+
+  /* ---------------------------------------------------------------- 3단계 · 말씀 카드 뒤집기 (30장/15쌍) */
+
+  /* 15쌍 = 30장. 설교 본문에서 뽑은 단어 쌍을 먼저 넣고, 모자라는 만큼 교회·성경 아이콘 쌍으로 채웁니다.
+     매번 shuffle 로 섞어 같은 판이 두 번 나오지 않게 합니다. */
+  var FLIP_PAIRS = 15;
+  var FLIP_WORD_MAX = 9;
+
+  var FLIP_ICONS = [
+    { em: '✝️', ko: H('십자가'), en: 'Cross' },
+    { em: '📖', ko: H('성경책'), en: 'Bible' },
+    { em: '⛪', ko: H('교회'), en: 'Church' },
+    { em: '🕊️', ko: H('성령'), en: 'Spirit' },
+    { em: '🙏', ko: H('기도'), en: 'Prayer' },
+    { em: '🕯️', ko: H('빛'), en: 'Light' },
+    { em: '🍞', ko: H('생명의 떡'), en: 'Bread of Life' },
+    { em: '🍇', ko: H('포도나무'), en: 'Vine' },
+    { em: '🌿', ko: H('새싹'), en: 'New Shoot' },
+    { em: '👑', ko: H('면류관'), en: 'Crown' },
+    { em: '💖', ko: H('사랑'), en: 'Love' },
+    { em: '🌟', ko: H('별'), en: 'Star' },
+    { em: '🎵', ko: H('찬양'), en: 'Praise' },
+    { em: '🐑', ko: H('어린 양'), en: 'Lamb' },
+    { em: '🌈', ko: H('약속'), en: 'Promise' }
+  ];
+
+  /* 단어 카드에서 떼어 낼 조사 — 긴 것부터 확인합니다. */
+  /* 조사 목록 — 객체 키로 두어 영문 사전 도구가 H() 로 감싸지 않게 합니다. */
+  var FLIP_JOSA_KEYS = {
+    '으로서': 1, '으로써': 1, '에게서': 1, '이라고': 1, '에서는': 1, '에게는': 1, '대로': 1,
+    '하게': 1, '으로': 1, '에서': 1, '에게': 1, '부터': 1, '까지': 1, '보다': 1, '처럼': 1,
+    '라고': 1, '이나': 1, '든지': 1, '한테': 1, '께서': 1, '이란': 1, '이며': 1, '은': 1,
+    '는': 1, '이': 1, '가': 1, '을': 1, '를': 1, '의': 1, '에': 1, '와': 1, '과': 1,
+    '도': 1, '만': 1, '로': 1, '랑': 1, '께': 1
+  };
+  var FLIP_JOSA = Object.keys(FLIP_JOSA_KEYS);
+  var FLIP_STOP_KO = {
+    '너희': 1, '우리': 1, '그것': 1, '이것': 1, '저것': 1, '저희': 1, '자기': 1, '서로': 1,
+    '그러나': 1, '그런즉': 1, '그러므로': 1, '무릇': 1, '또한': 1, '모든': 1, '이제': 1,
+    '오늘': 1, '이번': 1, '다시': 1, '여러': 1, '때문': 1, '그때': 1, '이때': 1, '만일': 1,
+    '만약': 1, '비록': 1, '아니라': 1, '같이': 1, '함께': 1, '하나': 1, '이같이': 1,
+    '하사': 1, '하시': 1, '하여': 1, '하고': 1, '되게': 1, '되는': 1, '있는': 1, '없는': 1,
+    '이는': 1, '제가': 1, '너를': 1, '그를': 1, '이를': 1
+  };
+  var FLIP_STOP_EN = {
+    'the': 1, 'and': 1, 'for': 1, 'with': 1, 'that': 1, 'this': 1, 'you': 1, 'your': 1,
+    'we': 1, 'us': 1, 'our': 1, 'he': 1, 'she': 1, 'it': 1, 'they': 1, 'them': 1, 'his': 1,
+    'her': 1, 'their': 1, 'are': 1, 'was': 1, 'were': 1, 'been': 1, 'will': 1, 'would': 1,
+    'may': 1, 'might': 1, 'not': 1, 'but': 1, 'as': 1, 'at': 1, 'by': 1, 'from': 1, 'all': 1,
+    'who': 1, 'whom': 1, 'which': 1, 'what': 1, 'then': 1, 'than': 1, 'up': 1, 'out': 1,
+    'into': 1, 'over': 1, 'when': 1, 'there': 1, 'here': 1, 'has': 1, 'have': 1, 'had': 1,
+    'does': 1, 'did': 1, 'can': 1, 'could': 1, 'should': 1, 'shall': 1, 'me': 1, 'my': 1,
+    'him': 1, 'its': 1, 'if': 1, 'so': 1, 'to': 1, 'of': 1, 'in': 1, 'on': 1, 'is': 1,
+    'be': 1, 'do': 1, 'a': 1, 'an': 1, 'i': 1, 'o': 1, 'oh': 1,
+    'these': 1, 'those': 1, 'says': 1, 'said': 1, 'again': 1, 'also': 1, 'am': 1,
+    'through': 1, 'because': 1, 'since': 1, 'every': 1, 'such': 1, 'own': 1
+  };
+
+  function flipClean(text) {
+    return String(text || '').replace(/[^0-9A-Za-z\uac00-\ud7a3\s]/g, ' ').split(/\s+/);
+  }
+
+  /* 조사를 떼면 뜻이 상하는 말들은 그대로 카드 단어로 씁니다. */
+  var FLIP_KEEP = {
+    '여호와': 1, '예수': 1, '그리스도': 1, '하나님': 1, '성령': 1, '사랑': 1, '평강': 1,
+    '소망': 1, '믿음': 1, '복음': 1, '말씀': 1, '진리': 1, '부활': 1, '구원': 1, '영광': 1,
+    '약속': 1, '제자': 1, '교회': 1, '하늘': 1, '유업': 1, '기업': 1, '보증': 1, '긍휼': 1,
+    '마음': 1, '성도': 1, '은혜': 1, '평화': 1, '생명': 1, '양식': 1, '십자가': 1, '면류관': 1
+  };
+
+  /* 한국어 단어 카드 — 조사를 떼고 2~5자만 남깁니다. 조사가 남는 말(예: ‘안에서’)은 뻐립니다. */
+  function flipKoWord(tok) {
+    var w = String(tok || ''), i, j;
+    if (w.length < 2 || w.length > 8) return '';
+    if (FLIP_KEEP[w]) return w;
+    for (i = 0; i < FLIP_JOSA.length; i++) {
+      j = FLIP_JOSA[i];
+      if (w.length - j.length >= 2 && w.slice(-j.length) === j) { w = w.slice(0, -j.length); break; }
+    }
+    for (i = 0; i < FLIP_JOSA.length; i++) {
+      j = FLIP_JOSA[i];
+      if (w.length > j.length && w.slice(-j.length) === j) return '';
+    }
+    if (w.length < 2 || w.length > 5) return '';
+    if (FLIP_STOP_KO[w]) return '';
+    /* 동사·어미가 붙은 말(예: ‘하시기’, ‘넘치게’, ‘주신’, ‘하심’)은 단어 카드로 쓰지 않습니다. */
+    if (/^(하시|하사|하여|하고|되시|되는|되사|되게|원하|넘치|받으|주시|계시|있으|없으|이르|우리|그리|이같|저희|너희|것이|이것|그것|저것|이런|그런|저런|무릇|또한|그러|만일|비록|모든|여러)/.test(w)) return '';
+    if (/(신|심|함|됨|고|어|아|여|으|들|히|바|하|리라|으로리|며|면|니|지|기|게|시|서|다|요)$/.test(w)) return '';
+    return w;
+  }
+
+  /* 영어 단어 카드 — 짧은 영어 단어는 길어서 2~9자로 받고 첫 글자를 크게 씁니다. */
+  function flipEnWord(tok) {
+    var w = String(tok || '').toLowerCase();
+    if (w.length < 2 || w.length > 9) return '';
+    if (FLIP_STOP_EN[w]) return '';
+    return w.charAt(0).toUpperCase() + w.slice(1);
+  }
+
+  /* 해당 주간의 핵심 구절·본문·퍼즐에서 카드에 쓸 단어를 골라냅니다 (중복 제거). */
+  function flipWords(w) {
+    var src = [];
+    if (w.mission && w.mission.verseLine) src.push(w.mission.verseLine);
+    (w.verses || []).forEach(function (v) { if (v && v.t) src.push(v.t); });
+    var pz = w.puzzle || {};
+    [1, 2, 3].forEach(function (k) {
+      var a = pz[k];
+      if (Array.isArray(a)) src.push(a.join(' '));
+      else if (typeof a === 'string') src.push(a);
+    });
+    var seen = {}, out = [];
+    src.forEach(function (line) {
+      flipClean(line).forEach(function (tok) {
+        var word = LANG === 'en' ? flipEnWord(tok) : flipKoWord(tok);
+        if (!word) return;
+        var key = word.toLowerCase();
+        if (seen[key]) return;
+        seen[key] = 1;
+        out.push(word);
+      });
+    });
+    return out.slice(0, FLIP_WORD_MAX);
+  }
+
+  /* 30장 만들기 — 15쌍을 만들어 매번 섞습니다. */
+  function flipDeck(w) {
+    var words = flipWords(w);
+    var pairs = words.map(function (t, i) { return { kind: 'word', t: t }; });
+    var icons = FLIP_ICONS.slice();
+    shuffle(icons);
+    var need = FLIP_PAIRS - pairs.length, i;
+    for (i = 0; i < need; i++) {
+      var ic = icons[i % icons.length];
+      pairs.push({ kind: 'icon', em: ic.em, t: LANG === 'en' ? ic.en : ic.ko });
+    }
+    var cards = [];
+    pairs.forEach(function (p, pi) { cards.push({ p: pi, face: p }); cards.push({ p: pi, face: p }); });
+    return shuffle(cards);
+  }
+
+  /* 시도 횟수에 따른 보너스 달란트 — 서버(nextgen.py FLIP_BONUS)와 같은 값입니다. */
+  function flipBonus(moves) {
+    if (moves <= 15) return 30;
+    if (moves === 16) return 20;
+    if (moves === 17) return 15;
+    if (moves === 18) return 10;
+    if (moves === 19) return 5;
+    return 0;
+  }
+
+  function openFlipGame(w) {
+    if (!w || S.flipOpen) return;
+    S.flipOpen = true;
+    var bg = document.createElement('div');
+    bg.className = 'modal-bg on';
+    bg.innerHTML =
+      '<div class="modal flip-modal" role="dialog" aria-modal="true" aria-label="' + H('말씀 카드 뒤집기') + '">' +
+      '<div class="flip-head">' +
+      '<div class="flip-title">' + H('3단계 · 말씀 카드 뒤집기') + '</div>' +
+      '<button class="flip-x" id="flipClose" aria-label="' + H('닫기') + '">✕</button>' +
+      '</div>' +
+      '<div class="flip-stats">' +
+      '<span class="fs"><b id="flipMoves">0</b><i>' + H('시도') + '</i></span>' +
+      '<span class="fs"><b id="flipPairs">0 / 15</b><i>' + H('맞춘 짝') + '</i></span>' +
+      '<button class="flip-mix" id="flipMix">↺ ' + H('다시 섞기') + '</button>' +
+      '</div>' +
+      '<div class="flip-guide" id="flipGuide"></div>' +
+      '<div class="flip-board" id="flipBoard"></div>' +
+      '<p class="flip-note" id="flipNote">' +
+      H('카드 두 장을 뒤집어 같은 짝을 찾아요. 15쌍을 모두 맞추면 3단계 완료!') + '</p>' +
+      '<div class="flip-done" id="flipDone" hidden></div>' +
+      '</div>';
+    document.body.appendChild(bg);
+
+    var board = $('#flipBoard', bg), note = $('#flipNote', bg);
+    var st = { cards: [], open: [], moves: 0, pairs: 0, busy: false, done: false };
+    var closed = false;
+
+    function close() {
+      if (closed) return;
+      closed = true;
+      bg.remove();
+      S.flipOpen = false;
+    }
+    $('#flipClose', bg).addEventListener('click', function () { sfx.tap(); close(); });
+    bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+
+    /* 보너스 기준 — 지금 시도 횟수에서 받을 수 있는 칸을 노랗게 강조합니다. */
+    function guideHTML(moves) {
+      var tiers = [[19, 5], [18, 10], [17, 15], [16, 20], [15, 30]];
+      var hit = (moves <= 15) ? 15 : (moves <= 19 ? moves : 0);
+      var html = '<span class="fg-lead">' + H('시도가 적을수록 보너스가 커져요') + '</span>';
+      tiers.forEach(function (t) {
+        html += '<span class="fg' + (t[0] === hit ? ' on' : '') + '">' + t[0] + H('회') + ' +' + t[1] + '</span>';
+      });
+      html += '<span class="fg-zero">' + H('20회부터는 기본 +15만') + '</span>';
+      return html;
+    }
+
+    function updateStats() {
+      var mv = $('#flipMoves', bg), pr = $('#flipPairs', bg), gd = $('#flipGuide', bg);
+      if (mv) mv.textContent = st.moves;
+      if (pr) pr.textContent = st.pairs + ' / ' + FLIP_PAIRS;
+      if (gd) gd.innerHTML = guideHTML(st.moves);
+    }
+
+    function deal() {
+      st.cards = flipDeck(w);
+      st.open = []; st.moves = 0; st.pairs = 0; st.busy = false; st.done = false;
+      board.innerHTML = st.cards.map(function (c, i) {
+        var f = c.face;
+        return '<button class="flip-card" data-i="' + i + '" aria-label="' + H('카드') + ' ' + (i + 1) + '">' +
+          '<span class="fc">' +
+          '<span class="fb"><span class="fq">?</span></span>' +
+          '<span class="ff' + (f.kind === 'icon' ? ' icon' : '') + '">' +
+          (f.kind === 'icon' ? '<span class="fe">' + f.em + '</span>' : '<span class="fw-mark">📖</span>') +
+          '<span class="ft">' + esc(f.t) + '</span>' +
+          '</span></span></button>';
+      }).join('');
+      $$('[data-i]', board).forEach(function (b) {
+        b.addEventListener('click', function () { flip(parseInt(b.dataset.i, 10)); });
+      });
+      var done = $('#flipDone', bg);
+      if (done) { done.hidden = true; done.innerHTML = ''; }
+      if (note) note.textContent = H('카드 두 장을 뒤집어 같은 짝을 찾아요. 15쌍을 모두 맞추면 3단계 완료!');
+      updateStats();
+    }
+
+    function flip(i) {
+      if (st.busy || st.done) return;
+      var card = st.cards[i], el = board.querySelector('[data-i="' + i + '"]');
+      if (!card || !el || el.classList.contains('open')) return;
+      el.classList.add('open');
+      sfx.tap();
+      st.open.push(i);
+      if (st.open.length < 2) return;
+      /* 카드 두 장 = 1회 시도 */
+      st.moves++;
+      updateStats();
+      var first = st.open[0], second = st.open[1];
+      var ea = board.querySelector('[data-i="' + first + '"]'), eb = board.querySelector('[data-i="' + second + '"]');
+      st.open = [];
+      if (st.cards[first].p === st.cards[second].p) {
+        st.pairs++;
+        sfx.correct(); vibe(18);
+        if (ea) ea.classList.add('matched');
+        if (eb) eb.classList.add('matched');
+        updateStats();
+        if (st.pairs >= FLIP_PAIRS) finish();
+        return;
+      }
+      st.busy = true;
+      sfx.wrong();
+      setTimeout(function () {
+        if (ea) ea.classList.remove('open');
+        if (eb) eb.classList.remove('open');
+        st.busy = false;
+      }, 650);
+    }
+
+    function finish() {
+      st.done = true;
+      sfx.win();
+      confetti(120);
+      setTimeout(function () { confetti(60, { from: 'bottom', side: 'left' }); }, 160);
+      setTimeout(function () { confetti(60, { from: 'bottom', side: 'right' }); }, 320);
+      saveFlip(st.moves);
+    }
+
+    /* 3단계 완료 + 시도 보너스 달란트를 서버에 맡깁니다 (한 주에 한 번만 적립). */
+    function saveFlip(moves) {
+      api('/mission/flip', { method: 'POST', body: { lesson: w.id, attempts: moves } }).then(function (r) {
+        if (!r.ok) {
+          showDone(moves, 0, 0, false, r.json.message || H('완료를 저장하지 못했어요.'));
+          return;
+        }
+        var m = mis(w);
+        if (r.json.mission && r.json.mission.steps) { m.steps = r.json.mission.steps; m.paid = !!r.json.mission.paid; }
+        m.steps[2] = true;
+        var got = r.json.bonus_award || 0;
+        if (got) credit(got, H('말씀 카드 뒤집기 보너스'), '🃏');
+        showDone(moves, r.json.bonus || 0, got, !!r.json.already, '');
+        renderWeek();
+      });
+    }
+
+    function showDone(moves, bonus, got, already, errMsg) {
+      var box = $('#flipDone', bg);
+      if (!box) return;
+      box.hidden = false;
+      var line;
+      if (errMsg) {
+        line = '<span class="fd-err">' + esc(errMsg) + '</span>';
+      } else if (already) {
+        line = H('이번 주 카드 보너스는 이미 받아서 더 쌓이지 않아요.');
+      } else if (got > 0) {
+        line = H('보너스 달란트') + ' <b>+' + got + '</b>';
+      } else if (bonus > 0) {
+        line = H('이번 주 카드 보너스는 이미 받아서 더 쌓이지 않아요.');
+      } else {
+        line = H('20회를 넘겨 보너스는 없지만, 3단계는 완료했어요!');
+      }
+      box.innerHTML =
+        '<div class="fd-emoji">🎉</div>' +
+        '<div class="fd-title">' + H('15쌍 모두 맞췄어요!') + '</div>' +
+        '<div class="fd-sub">' + H('시도 ') + '<b>' + moves + '</b>' + H('회 만에 클리어') + '</div>' +
+        '<div class="fd-bonus">' + line + '</div>' +
+        (errMsg > '' ? '<button class="btn btn-ghost btn-sm" id="flipRetry">' + H('완료 저장 다시 하기') + '</button>' : '') +
+        '<div class="fd-acts">' +
+        '<button class="btn btn-gold btn-sm" id="flipAgain">↺ ' + H('한 번 더 놀기') + '</button>' +
+        '<button class="btn btn-ghost btn-sm" id="flipEnd">' + H('닫기') + '</button>' +
+        '</div>';
+      var again = $('#flipAgain', box), end = $('#flipEnd', box), retry = $('#flipRetry', box);
+      if (again) again.addEventListener('click', function () { sfx.tap(); deal(); });
+      if (end) end.addEventListener('click', function () { sfx.tap(); close(); });
+      if (retry) retry.addEventListener('click', function () { sfx.tap(); saveFlip(moves); });
+    }
+
+    $('#flipMix', bg).addEventListener('click', function () {
+      sfx.tap();
+      deal();
+      toast(H('카드를 다시 섞었어요.'));
+    });
+
+    deal();
   }
 
   /* ---------------------------------------------------------------- 주일+주중 완주 보너스 (사다리타기) */
@@ -4201,7 +4656,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
         H('<div class="rule-row"><span style="width:1.4em">🎯</span><span class="rn">말씀 퀴즈</span><b>') + (doneOf(w).quiz ? H('완료') : '—') + '</b></div>' +
         H('<div class="rule-row"><span style="width:1.4em">🧩</span><span class="rn">말씀 순서 퍼즐</span><b>') + (doneOf(w).puzzle ? H('완료') : '—') + '</b></div>' +
         H('<div class="rule-row"><span style="width:1.4em">🤝</span><span class="rn">짝꿍 미션</span><b>') + (doneOf(w).buddy ? H('완료') : '—') + '</b></div>' +
-        H('<div class="rule-row"><span style="width:1.4em">📖</span><span class="rn">주중 말씀 미션</span><b>') + (mis(w).paid ? H('완료') : misCount(w) + '/4') + '</b></div>' +
+        H('<div class="rule-row"><span style="width:1.4em">📖</span><span class="rn">주중 말씀 미션</span><b>') + (mis(w).paid ? H('완료') : misCount(w) + '/5') + '</b></div>' +
         H('<div class="rule-row"><span style="width:1.4em">🗓️</span><span class="rn">완주 스탬프</span><b>') + ((S.state.stamps.lessons || []).indexOf(w.id) >= 0 ? H('받음') : '—') + '</b></div>' +
         '</div></div>' : '') +
       rankCardHTML(S.state.ranking) +
