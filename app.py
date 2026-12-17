@@ -1507,10 +1507,14 @@ def actor_ref(u):
     return ("g:" + k) if k else ""
 
 
-def viewer_state(con, u, gk):
-    """지금 보고 있는 사람이 이미 누른 반응 (은혜·아멘·기도할게요·공감이 돼요) 과 저장한 말씀."""
+def viewer_state(con, u, gk, sermon=None):
+    """지금 보고 있는 사람이 이미 누른 반응 (은혜·아멘·기도할게요·공감이 돼요) 과 저장한 말씀.
+
+    sermon 을 넘기면 그 말씀 기준으로 은혜·아멘을 봅니다 — 날짜별로 지난 말씀을 볼 때도
+    누른 표시가 그 말씀에 맞게 보입니다.
+    """
     my = {"grace": [], "amen": [], "prayed": [], "sympathy": [], "saved": []}
-    s = published_sermon_row(con)
+    s = sermon if sermon is not None else published_sermon_row(con)
     if s:
         if u:
             rows = con.execute(
@@ -1760,6 +1764,44 @@ def sermon_payload_row(con, s, lang="ko"):
         out["author"] = NAME_EN.get(out["author"] or "", out["author"] or "")
         out["author_initial"] = (out["author"] or "Y")[:1]
         out["lang"] = "en"
+    return out
+
+
+def sermon_archive_payload(con, lang="ko", limit=400):
+    """「지난 새벽 말씀 배달 보기」 목록 — 발행된 말씀만 날짜 최신순으로.
+
+    · 이미 발행 시각이 지난 말씀만 넣습니다. 예약해 둔 말씀(앞으로의 날짜, 또는 오늘이지만
+      publish_at 이 아직 오지 않은 말씀)은 절대 목록에 들어가지 않습니다.
+    · 같은 날짜에 말씀이 여럿이면 그날 화면에 뜨는 것(번호가 가장 큰 것) 하나만 넣습니다.
+    """
+    rows = con.execute(
+        "SELECT id, date, reference, passage, message FROM sermons"
+        " WHERE (publish_at = '' OR publish_at IS NULL OR publish_at <= ?) AND date <= ?"
+        " ORDER BY date DESC, id DESC",
+        (now_kst_str(), today_str()),
+    ).fetchall()
+    today = today_str()
+    out, seen = [], set()
+    for r in rows:
+        date = r["date"] or ""
+        if not date or date in seen:
+            continue
+        seen.add(date)
+        passage = sermon_field(r, "passage") or (r["reference"] or "")
+        # 본문도 내용도 없는 빈 말씀은 목록에서 뺍니다 (날짜만 있는 빈 줄이 생기지 않게).
+        if not (passage or (r["message"] or "").strip()):
+            continue
+        out.append(
+            {
+                "date": date,
+                "passage": passage,
+                "reference": r["reference"] or passage,
+                "reference_en": passage_en(passage) if lang == "en" else "",
+                "is_today": date == today,
+            }
+        )
+        if len(out) >= limit:
+            break
     return out
 
 
@@ -2675,6 +2717,8 @@ def build_public(lang="ko", date_str=""):
     return {
         "church": (CHURCH_EN if lang == "en" else CHURCH),
         "sermon": sermon,
+        # 「지난 새벽 말씀 배달 보기」 드랍다운 목록 — 발행된 말씀만 최신순
+        "sermon_archive": sermon_archive_payload(con, lang=lang),
         "community": community,
         "posts": community,
         "community_locked": not bool(u),
@@ -2685,7 +2729,7 @@ def build_public(lang="ko", date_str=""):
             "confession": count_anon("confession"),
             "prayer": count_anon("prayer"),
         },
-        "my": viewer_state(con, u, gk),
+        "my": viewer_state(con, u, gk, sermon=sermon),
         "talent_rules": TALENT_RULES,
         # 오늘 순 방문자 — 화면 위쪽 'Today N명' 에 함께 보이는 공개 값입니다.
         "visits": {"today": today_visitors(con)},
@@ -2760,7 +2804,9 @@ def api_me():
     # 매일 방문 달란트 (하루 한 번)
     award(con, u["id"], "visit", dedupe="visit:%d:%s" % (u["id"], today_str()))
     con.commit()
-    my = viewer_state(con, u, "")
+    # 날짜별 말씀(/sermon/<날짜>)을 보고 있으면 그 말씀의 은혜·아멘 표시를 함께 보냅니다.
+    wanted = _request_sermon_date()
+    my = viewer_state(con, u, "", sermon=(published_sermon_on(con, wanted) if wanted else None))
     return jsonify(
         ok=True,
         data={
