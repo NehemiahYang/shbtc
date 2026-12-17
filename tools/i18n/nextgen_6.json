@@ -18,8 +18,6 @@
   "회": " tries",
   "맞춘 짝": "Pairs",
   "다시 섞기": "Shuffle again",
-  "시도가 적을수록 보너스가 커져요": "Fewer tries, bigger bonus",
-  "13회부터는 기본 +15만": "From 13 tries: base +15 only",
   "카드 두 장을 뒤집어 같은 짝을 찾아요. 8쌍을 모두 맞추면 3단계 완료!": "Flip two cards to find a matching pair. Match all 8 pairs to finish Step 3!",
   "카드": "Card",
   "카드를 다시 섞었어요.": "Shuffled the cards again.",
@@ -36,5 +34,6 @@
   "시도 횟수를 확인하지 못했어요. 다시 한 번 놀아 주세요.": "Could not check your tries. Please play once more.",
   "주중 말씀 미션 5단계 완료": "Weekday mission, all 5 steps",
   "말씀 카드 뒤집기 8쌍 보너스 (12회 이하)": "Word card flip, 8 pairs bonus (12 tries or fewer)",
-  "다섯 단계를 모두 마치면": " Finish all five steps and receive "
+  "다섯 단계를 모두 마치면": " Finish all five steps and receive ",
+  "성경 말씀을 기억하고, 주요 단어들을 복습 해 보는 활동이에요. 홧팅! 😊": "Remember today's Scripture and review the key words. You've got this! 😊"
 }
