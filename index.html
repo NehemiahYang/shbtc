@@ -810,7 +810,7 @@ html[lang="en"] .sermon-note,html[lang="en"] .sermon-intro,html[lang="en"] .serm
     <p id="splash-countdown">10초 뒤 새벽 말씀 배달로 이동합니다</p>
     <button type="button" class="ver-btn" id="splash-ver" aria-label="업데이트 내역 보기">
       <!-- 버전을 올릴 때는 이 글자와 아래 APP_VERSION 두 곳만 고치면 됩니다. -->
-      <span>ver 1.5.3 · 성현벧엘교회</span>
+      <span>ver 1.5.4 · 성현벧엘교회</span>
       <span class="sep" aria-hidden="true"></span>
       <span class="hint">업데이트 내역</span>
       <span class="chev" aria-hidden="true">▾</span>
@@ -1907,10 +1907,25 @@ function openSheet(opts){
 document.getElementById('scrim').addEventListener('click', closeSheet);
 
 /* ---------- 업데이트 내역 (changelog) ---------- */
-const APP_VERSION = '1.5.3';
+const APP_VERSION = '1.5.4';
 const CHANGELOG = [
   {
-    ver:'v1.5.3', date:'2026.12.15', latest:true,
+    ver:'v1.5.4', date:'2026.12.17', latest:true,
+    ko:{ title:'지난 말씀 보기 · 주중 카드 뒤집기 · 모바일 시작 화면 개선', items:[
+      '새벽 말씀 배달 아래 「지난 새벽 말씀 배달 보기」 한 줄 드랍다운으로 지난 말씀과 묵상을 언제든 다시 볼 수 있어요',
+      '가족 성경 탐험 주중 성경탐험이 5단계로 넓어지고, 3단계에 16장(4×4) 말씀 카드 뒤집기 게임과 축하 폭죽·팡파레가 추가됐어요',
+      '가족 성경 탐험에 2026년 1~12월 지난 주일 자료(42주)가 모두 열렸고, 말씀 퀴즈·짝꿍 미션 보기가 매번 랜덤으로 섞여요',
+      '모바일 시작 화면 하단 타이머 바 겹침을 바로잡고, 웹앱·주보 링크를 공유할 때 소개 문구가 깔끔하게 뜨도록 다듬었어요',
+    ]},
+    en:{ title:'Past Dawn Words · Weekday Card Flip · Mobile Launch Polish', items:[
+      'Use the new \u201cView past dawn words\u201d bar below the comments to revisit past Dawn Words and reflections anytime',
+      'Family Bible Exploration weekday journey now has 5 steps, adding a 16-card (4\u00d74) Word Card Flip game in Step 3 with celebratory confetti and fanfare',
+      'All 42 past Sunday lessons from 2026 are now open in Family Bible Exploration, and Bible Quiz & Buddy Mission choices shuffle every time',
+      'Fixed the mobile launch timer bar overlap and polished link previews when sharing the church app or online bulletin',
+    ]},
+  },
+  {
+    ver:'v1.5.3', date:'2026.12.15',
     ko:{ title:'사다리타기 축하 연출 업그레이드 · 중복 적립 차단', items:[
       '주일+주중을 모두 완주한 사다리타기 축하가 한층 풍성해졌어요 — 풍선과 폭죽, 반짝이는 제목, 아이콘 5개, 중간 가림막, 목적지 공개, 효과음 설정에 맞춘 팡파레',
       '주일 성경탐험 안내 팝업을 더 읽기 쉽게 다듬었어요',

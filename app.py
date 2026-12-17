@@ -64,7 +64,7 @@ CHURCH = {
     "tagline": "매일 새벽 말씀으로 함께 걷는 믿음의 공동체",
     "motto": "2027 표어 · \u201c믿음으로 사는 삶\u201d",
     "dawn": "새벽기도회 오전 6시",
-    "version": "1.5.3",
+    "version": "1.5.4",
 }
 
 
@@ -101,7 +101,7 @@ CHURCH_EN = {
     "tagline": "A community of faith walking together through the daily dawn Word",
     "motto": "2027 Motto \u00b7 \u201cA Life Lived by Faith\u201d",
     "dawn": "Dawn Prayer 6:00 AM",
-    "version": "1.5.3",
+    "version": "1.5.4",
 }
 
 # 사람 이름 — 담임목사님은 영어 표기를 함께 둡니다(교인 이름은 그대로).
