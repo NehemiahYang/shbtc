@@ -988,7 +988,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
 .admin-back{display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:var(--ink-soft);
   font-size:.82rem;font-weight:700;padding:0;margin-bottom:10px}
 
-/* 3단계 말씀 카드 뒤집기 — 5열 × 6행(30장), 모바일 390px 에서도 누르기 좋은 크기 */
+/* 3단계 말씀 카드 뒤집기 — 4열 × 4행(16장), 모바일 390px 에서도 스크롤 없이 한눈에 정사각형으로 */
 .step-play{flex:none;font-size:.68rem;font-weight:800;color:#A2662A;background:#FFF6E8;
   border:1px solid #F3DFC4;border-radius:999px;padding:3px 8px;white-space:nowrap}
 .flip-modal{max-width:520px;padding:16px 16px 18px}
@@ -1007,8 +1007,8 @@ html[lang="en"] .chip-pick button{line-height:1.35}
   border:1px solid #E6E9E5;border-radius:999px;padding:2px 7px;white-space:nowrap}
 .flip-guide .fg.on{background:#FFF3D6;border-color:#EBD5B8;color:#8A5A1C}
 .flip-guide .fg-zero{font-size:.62rem;color:#9AA69F}
-.flip-board{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
-.flip-card{position:relative;aspect-ratio:3/4;border:0;background:none;padding:0;perspective:600px;cursor:pointer;touch-action:manipulation}
+.flip-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.flip-card{position:relative;aspect-ratio:1/1;border:0;background:none;padding:0;perspective:600px;cursor:pointer;touch-action:manipulation}
 .flip-card .fc{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .36s cubic-bezier(.3,.8,.3,1)}
 .flip-card.open .fc{transform:rotateY(180deg)}
 .flip-card .fb,.flip-card .ff{position:absolute;inset:0;border-radius:10px;display:flex;flex-direction:column;
@@ -1018,9 +1018,8 @@ html[lang="en"] .chip-pick button{line-height:1.35}
   font-weight:900;font-size:1.05rem}
 .flip-card .fb .fq{opacity:.85;line-height:1}
 .flip-card .ff{transform:rotateY(180deg);background:#FFFDF6;border:1px solid #E7DCC4;color:#3A4E46;padding:2px;text-align:center}
-.flip-card .ff .fe{font-size:1.15rem;line-height:1}
-.flip-card .ff .fw-mark{font-size:.58rem;line-height:1;opacity:.65}
-.flip-card .ff .ft{font-size:.66rem;font-weight:800;line-height:1.16;word-break:keep-all;overflow-wrap:anywhere}
+.flip-card .ff .fe{font-size:1.4rem;line-height:1}
+.flip-card .ff .ft{font-size:.7rem;font-weight:800;line-height:1.16;word-break:keep-all;overflow-wrap:anywhere}
 .flip-card.matched .ff{background:linear-gradient(150deg,#FFF7E2,#FDF1E6);border-color:#E9C77E;
   box-shadow:0 0 0 2px rgba(233,199,126,.4)}
 .flip-card.matched{animation:flipPop .28s ease}
@@ -1038,9 +1037,16 @@ html[lang="en"] .chip-pick button{line-height:1.35}
 .flip-done .fd-acts .btn{flex:1}
 .flip-done #flipRetry{margin-top:8px}
 @media (max-width:430px){
+  .flip-modal{padding:12px 14px 14px}
   .flip-board{gap:5px}
-  .flip-card .ff .ft{font-size:.6rem}
-  .flip-card .ff .fe{font-size:1rem}
+  .flip-card .ff .ft{font-size:.68rem}
+  .flip-card .ff .fe{font-size:1.3rem}
+}
+@media (max-height:700px){
+  .flip-stats{margin-top:6px}
+  .flip-guide{margin-top:5px}
+  .flip-board{gap:5px;margin-top:8px}
+  .flip-note{margin-top:8px;font-size:.68rem;line-height:1.5}
 }
 @media (prefers-reduced-motion:reduce){
   .flip-card .fc{transition:none}
@@ -1388,8 +1394,10 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "1. 자신을 기준으로 다른 사람과 1:1로 짝을 이뤄요.": "1. Pair up one-to-one with someone else.",
     "10분이면 충분해요. 혼자서도 말씀 앞에 서고, 토요일 저녁까지 마쳐요.": "Ten minutes is enough. Stand before the Word on your own and finish by Saturday evening.",
     "10분이면 충분해요. 혼자서도 말씀 앞에 서요.": "Ten minutes is enough. Stand before the Word on your own.",
+    "12회를 넘겨 보너스는 없지만, 3단계는 완료했어요!": "Over 12 tries, so no bonus this time — but Step 3 is done!",
     "13~20분": "13–20 min",
-    "15쌍 모두 맞췄어요!": "All 15 pairs matched!",
+    "13회부터는 기본 +15만": "From 13 tries: base +15 only",
+    "16장 중 8쌍을 맞추면 3단계 완료! 시도가 적을수록 보너스 달란트가 커져요": "Match all 8 pairs of 16 cards to finish Step 3! Fewer tries earn bigger bonus Talents",
     "1~10위 · 보유 달란트": "1st–10th · current talents",
     "1~3단계를 먼저 마쳐 주세요.": "Please finish steps 1–3 first.",
     "1~3단계만 직접 체크할 수 있어요.": "Only steps 1–3 can be checked directly.",
@@ -1409,15 +1417,12 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "2028년 1~4월": "Jan–Apr 2028",
     "2028년 5~8월": "May–Aug 2028",
     "2028년 9~12월": "Sep–Dec 2028",
-    "20회를 넘겨 보너스는 없지만, 3단계는 완료했어요!": "Over 20 tries, so no bonus this time — but Step 3 is done!",
-    "20회부터는 기본 +15만": "From 20 tries: base +15 only",
     "2명 협동": "2 players",
     "2배": "2x",
     "2배 (+10)": "2x (+10)",
     "2번째 퍼즐 구절은 ① 오늘 본문의 핵심 구절 → ② 본문이 1절이면 같은 주제·같은 책의 연관 성구 → ③ 잠언 → ④ 시편 순서로 골라 주세요.": "For the second puzzle verse, choose in this order: ① the key verse of today's passage → ② if the passage is one verse, a related verse with the same theme in the same book → ③ Proverbs → ④ Psalms.",
     "3 · 회심(돌이킴, 回心, Conversion)": "3 · Conversion",
     "3. 이긴 사람은 답을 입력하고, 진 사람은 옆에서 힌트를 줘요.": "3. The winner enters the answer and the other gives hints.",
-    "30장 중 15쌍을 맞추면 3단계 완료! 시도가 적을수록 보너스 달란트가 커져요": "Match all 15 pairs of 30 cards to finish Step 3! Fewer tries earn bigger bonus Talents",
     "3개 코스 중": "Courses done: ",
     "3개년 구원의 서정 9단계": "The 9 stages of the order of salvation over three years",
     "3단계 · 말씀 카드 뒤집기": "Step 3 · Word Card Flip",
@@ -1439,6 +1444,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "6 · 수양(양자됨, 養子, Adoption)": "6 · Adoption",
     "7 · 성화(거룩하게하심, 聖化, Sanctification)": "7 · Sanctification",
     "8 · 성도의 견인(聖徒의 堅忍, Perseverance of Saints)": "8 · Perseverance of the saints",
+    "8쌍 모두 맞췄어요!": "All 8 pairs matched!",
     "9 · 영화(榮華化, Glorification)": "9 · Glorification",
     "Family Bible Exploration · 성현벧엘교회": "Family Bible Exploration · Sung Hyun Bethel Church",
     "MY 달란트": "My Talents",
@@ -1605,7 +1611,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "말씀 순서 퍼즐 한 번에 완성하면": "Verse Order Puzzle in one try",
     "말씀 앞에 선 나에게": "To me, before the Word",
     "말씀 카드 뒤집기": "Word Card Flip",
-    "말씀 카드 뒤집기 15쌍 보너스 (19회 이하)": "Word card flip, 15 pairs bonus (19 tries or fewer)",
+    "말씀 카드 뒤집기 8쌍 보너스 (12회 이하)": "Word card flip, 8 pairs bonus (12 tries or fewer)",
     "말씀 카드 뒤집기 보너스": "Word card flip bonus",
     "말씀 카드를 뒤집어 오늘 말씀을 마음에 새겨요": "Flip the Word cards and hide today's verse in your heart",
     "말씀 퀴즈": "Bible Quiz",
@@ -1937,7 +1943,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "칭의": "Justification",
     "칭의(의롭다하심, 稱義, Justification)": "Justification",
     "카드": "Card",
-    "카드 두 장을 뒤집어 같은 짝을 찾아요. 15쌍을 모두 맞추면 3단계 완료!": "Flip two cards to find a matching pair. Match all 15 pairs to finish Step 3!",
+    "카드 두 장을 뒤집어 같은 짝을 찾아요. 8쌍을 모두 맞추면 3단계 완료!": "Flip two cards to find a matching pair. Match all 8 pairs to finish Step 3!",
     "카드를 가정에 안내해요. 미션은 토요일 밤까지 마치면 돼요. 주일 아침에 새로운 미션 카드가 오픈 됩니다.": " cards go home to each family. Finish the mission by Saturday night; a new mission card opens Sunday morning.",
     "카드를 누르면 소리로도 들려줘요": "Tap a card to hear it too",
     "카드를 다시 섞었어요.": "Shuffled the cards again.",
@@ -3697,7 +3703,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
   function flipStepDef() {
     return {
       t: H('말씀 카드를 뒤집어 오늘 말씀을 마음에 새겨요'),
-      s: H('30장 중 15쌍을 맞추면 3단계 완료! 시도가 적을수록 보너스 달란트가 커져요')
+      s: H('16장 중 8쌍을 맞추면 3단계 완료! 시도가 적을수록 보너스 달란트가 커져요')
     };
   }
 
@@ -3888,7 +3894,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
           return;
         }
         if (m.paid) { toast(solo ? H('이미 확인 코드 인증까지 마친 미션이에요.') : H('이미 부모님 인증까지 마친 미션이에요.')); return; }
-        /* 3단계 — 말씀 카드 뒤집기: 게임 판을 열어 즐기고, 15쌍을 다 맞추면 서버가 3단계를 완료로 저장합니다. */
+        /* 3단계 — 말씀 카드 뒤집기: 게임 판을 열어 즐기고, 8쌍을 다 맞추면 서버가 3단계를 완료로 저장합니다. */
         if (i === 2) { sfx.tap(); openFlipGame(w); return; }
         var on = !m.steps[i];
         m.steps[i] = on;
@@ -3974,12 +3980,16 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     });
   }
 
-  /* ---------------------------------------------------------------- 3단계 · 말씀 카드 뒤집기 (30장/15쌍) */
+  /* ---------------------------------------------------------------- 3단계 · 말씀 카드 뒤집기 (16장/8쌍) */
 
-  /* 15쌍 = 30장. 설교 본문에서 뽑은 단어 쌍을 먼저 넣고, 모자라는 만큼 교회·성경 아이콘 쌍으로 채웁니다.
+  /* 8쌍 = 16장. 설교 본문에서 뽑은 단어 쌍을 최대 5쌍 먼저 넣고, 모자라는 만큼 교회·성경 아이콘 쌍으로 채웁니다.
      매번 shuffle 로 섞어 같은 판이 두 번 나오지 않게 합니다. */
-  var FLIP_PAIRS = 15;
-  var FLIP_WORD_MAX = 9;
+  var FLIP_PAIRS = 8;
+  var FLIP_WORD_MAX = 5;
+
+  /* 본문 단어 카드에 붙는 이모지 — FLIP_ICONS 와 겹치지 않게 따로 둡니다.
+     짝끼리는 같은 이모지, 다른 쌍은 서로 다른 이모지가 보입니다. */
+  var FLIP_WORD_EMOJIS = ['☀️', '🌱', '🔥', '⭐', '🛡️', '🌙', '🌊', '🧭', '🐟', '🎁'];
 
   var FLIP_ICONS = [
     { em: '✝️', ko: H('십자가'), en: 'Cross' },
@@ -4097,10 +4107,10 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     return out.slice(0, FLIP_WORD_MAX);
   }
 
-  /* 30장 만들기 — 15쌍을 만들어 매번 섞습니다. */
+  /* 16장 만들기 — 8쌍을 만들어 매번 섞습니다. */
   function flipDeck(w) {
     var words = flipWords(w);
-    var pairs = words.map(function (t, i) { return { kind: 'word', t: t }; });
+    var pairs = words.map(function (t, i) { return { kind: 'word', t: t, em: FLIP_WORD_EMOJIS[i % FLIP_WORD_EMOJIS.length] }; });
     var icons = FLIP_ICONS.slice();
     shuffle(icons);
     var need = FLIP_PAIRS - pairs.length, i;
@@ -4115,11 +4125,11 @@ html[lang="en"] .chip-pick button{line-height:1.35}
 
   /* 시도 횟수에 따른 보너스 달란트 — 서버(nextgen.py FLIP_BONUS)와 같은 값입니다. */
   function flipBonus(moves) {
-    if (moves <= 15) return 30;
-    if (moves === 16) return 20;
-    if (moves === 17) return 15;
-    if (moves === 18) return 10;
-    if (moves === 19) return 5;
+    if (moves <= 8) return 30;
+    if (moves === 9) return 20;
+    if (moves === 10) return 15;
+    if (moves === 11) return 10;
+    if (moves === 12) return 5;
     return 0;
   }
 
@@ -4136,13 +4146,13 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       '</div>' +
       '<div class="flip-stats">' +
       '<span class="fs"><b id="flipMoves">0</b><i>' + H('시도') + '</i></span>' +
-      '<span class="fs"><b id="flipPairs">0 / 15</b><i>' + H('맞춘 짝') + '</i></span>' +
+      '<span class="fs"><b id="flipPairs">0 / 8</b><i>' + H('맞춘 짝') + '</i></span>' +
       '<button class="flip-mix" id="flipMix">↺ ' + H('다시 섞기') + '</button>' +
       '</div>' +
       '<div class="flip-guide" id="flipGuide"></div>' +
       '<div class="flip-board" id="flipBoard"></div>' +
       '<p class="flip-note" id="flipNote">' +
-      H('카드 두 장을 뒤집어 같은 짝을 찾아요. 15쌍을 모두 맞추면 3단계 완료!') + '</p>' +
+      H('카드 두 장을 뒤집어 같은 짝을 찾아요. 8쌍을 모두 맞추면 3단계 완료!') + '</p>' +
       '<div class="flip-done" id="flipDone" hidden></div>' +
       '</div>';
     document.body.appendChild(bg);
@@ -4162,13 +4172,13 @@ html[lang="en"] .chip-pick button{line-height:1.35}
 
     /* 보너스 기준 — 지금 시도 횟수에서 받을 수 있는 칸을 노랗게 강조합니다. */
     function guideHTML(moves) {
-      var tiers = [[19, 5], [18, 10], [17, 15], [16, 20], [15, 30]];
-      var hit = (moves <= 15) ? 15 : (moves <= 19 ? moves : 0);
+      var tiers = [[12, 5], [11, 10], [10, 15], [9, 20], [8, 30]];
+      var hit = (moves <= 8) ? 8 : (moves <= 12 ? moves : 0);
       var html = '<span class="fg-lead">' + H('시도가 적을수록 보너스가 커져요') + '</span>';
       tiers.forEach(function (t) {
         html += '<span class="fg' + (t[0] === hit ? ' on' : '') + '">' + t[0] + H('회') + ' +' + t[1] + '</span>';
       });
-      html += '<span class="fg-zero">' + H('20회부터는 기본 +15만') + '</span>';
+      html += '<span class="fg-zero">' + H('13회부터는 기본 +15만') + '</span>';
       return html;
     }
 
@@ -4187,8 +4197,8 @@ html[lang="en"] .chip-pick button{line-height:1.35}
         return '<button class="flip-card" data-i="' + i + '" aria-label="' + H('카드') + ' ' + (i + 1) + '">' +
           '<span class="fc">' +
           '<span class="fb"><span class="fq">?</span></span>' +
-          '<span class="ff' + (f.kind === 'icon' ? ' icon' : '') + '">' +
-          (f.kind === 'icon' ? '<span class="fe">' + f.em + '</span>' : '<span class="fw-mark">📖</span>') +
+          '<span class="ff' + (f.kind === 'icon' ? ' icon' : ' word') + '">' +
+          '<span class="fe">' + f.em + '</span>' +
           '<span class="ft">' + esc(f.t) + '</span>' +
           '</span></span></button>';
       }).join('');
@@ -4197,7 +4207,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       });
       var done = $('#flipDone', bg);
       if (done) { done.hidden = true; done.innerHTML = ''; }
-      if (note) note.textContent = H('카드 두 장을 뒤집어 같은 짝을 찾아요. 15쌍을 모두 맞추면 3단계 완료!');
+      if (note) note.textContent = H('카드 두 장을 뒤집어 같은 짝을 찾아요. 8쌍을 모두 맞추면 3단계 완료!');
       updateStats();
     }
 
@@ -4273,11 +4283,11 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       } else if (bonus > 0) {
         line = H('이번 주 카드 보너스는 이미 받아서 더 쌓이지 않아요.');
       } else {
-        line = H('20회를 넘겨 보너스는 없지만, 3단계는 완료했어요!');
+        line = H('12회를 넘겨 보너스는 없지만, 3단계는 완료했어요!');
       }
       box.innerHTML =
         '<div class="fd-emoji">🎉</div>' +
-        '<div class="fd-title">' + H('15쌍 모두 맞췄어요!') + '</div>' +
+        '<div class="fd-title">' + H('8쌍 모두 맞췄어요!') + '</div>' +
         '<div class="fd-sub">' + H('시도 ') + '<b>' + moves + '</b>' + H('회 만에 클리어') + '</div>' +
         '<div class="fd-bonus">' + line + '</div>' +
         (errMsg > '' ? '<button class="btn btn-ghost btn-sm" id="flipRetry">' + H('완료 저장 다시 하기') + '</button>' : '') +
