@@ -281,6 +281,32 @@ def make_blueprint(helpers):
                     _en_map["data"] = {}
         return _en_map["data"]
 
+    # 가정 가이드(부모용 5분 가정 나눔) 자료 — nextgen_seed.json 의 각 주간에 "parentGuide" 로 적은
+    # 설교 요약·외울 한 절·세대별 질문·가족 tip 을 주간 id(또는 주일 날짜) 로 찾아 내려 줍니다.
+    # DB 표에 열을 새로 만들지 않아, 이미 자료가 들어 있는 라이브 DB 에서도 그대로 보입니다.
+    _pg_map = {"data": None}
+    _pg_map_lock = threading.Lock()
+
+    def _seed_pg_map():
+        if _pg_map["data"] is not None:
+            return _pg_map["data"]
+        with _pg_map_lock:
+            if _pg_map["data"] is None:
+                m = {}
+                try:
+                    for w in _load_seed_weeks():
+                        pg = w.get("parentGuide") if isinstance(w, dict) else None
+                        if not isinstance(pg, dict) or not pg:
+                            continue
+                        if w.get("id"):
+                            m[str(w["id"])] = pg
+                        if w.get("iso"):
+                            m["iso:" + str(w["iso"])] = pg
+                except Exception as exc:  # noqa: BLE001 — 가이드 자료가 없어도 앱은 뜹니다.
+                    current_app.logger.warning("nextgen parent guide seed skipped: %s", exc)
+                _pg_map["data"] = m
+        return _pg_map["data"]
+
     def _req_lang():
         """?lang=en 일 때만 영문 화면용 자료를 함께 내려 줍니다."""
         try:
@@ -705,6 +731,9 @@ def make_blueprint(helpers):
             "locked": locked,
             "openNote": _lock_note(row["iso_date"]) if locked else "",
         }
+        pg = _seed_pg_map().get(row["id"]) or _seed_pg_map().get("iso:" + (row["iso_date"] or ""))
+        if pg:
+            out["parentGuide"] = pg
         if lang == "en":
             out["enAll"] = _seed_en_map().get(row["id"]) or None
         return out

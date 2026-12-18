@@ -1053,6 +1053,110 @@ html[lang="en"] .chip-pick button{line-height:1.35}
   .flip-card.matched{animation:none}
 }
 
+/* ============================================================================
+   「👨‍👩‍👧 가정 가이드」 탭 — 부모용 5분 가정 나눔 (주일 설교 연동)
+   기존 /nextgen 토큰(--cream, --olive, --gold, --font-title: Jua …)을 그대로 씁니다.
+   ========================================================================== */
+body.tab-parent main{padding-top:16px;padding-bottom:28px}
+.guide-hero{padding:28px 32px 26px}
+.guide-hero .hero-top{margin-bottom:12px;gap:8px}
+.guide-hero h1{margin-bottom:8px}
+.guide-hero .hero-ref{margin-bottom:15px}
+.guide-hero .hero-grid{gap:22px}
+.gsummary{padding:15px 18px 14px}
+.gsummary .lbl{display:flex;align-items:center;gap:6px;font-size:.7rem;font-weight:700;letter-spacing:.06em;color:#D9C79A;margin-bottom:7px}
+.gsummary p{font-size:.92rem;line-height:1.66;color:#F2EEE1}
+.gsummary p + p{margin-top:4px}
+.gsummary p b{color:#FFF1CE;font-weight:700}
+.gmemory{margin-top:11px;padding-top:9px;border-top:1px dashed rgba(255,255,255,.24);
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:.8rem;color:#EAE2C9;line-height:1.55}
+.gmemory .k{font-size:.66rem;font-weight:700;letter-spacing:.05em;color:#D9C79A}
+.gmemory b{color:#FFEAB8;font-size:.87rem}
+.gmemory .ref{font-size:.72rem;font-weight:700;color:rgba(244,241,230,.62)}
+.guide-hero .age-pick .track-desc{margin-top:9px;min-height:3.2em}
+.guide-hero .age-pick .track-btn{font-size:.84rem;padding:10px 4px;gap:3px}
+.guide-hero .age-pick .track-btn .em{font-size:1.16rem}
+.guide-hero .age-pick .lbl{font-size:.76rem}
+
+.gsec{margin-top:15px}
+.gsec-head{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-bottom:9px}
+.gsec-head h2{font-family:var(--font-title);font-weight:400;font-size:1.16rem;letter-spacing:.02em;
+  line-height:1.3;display:flex;align-items:center;gap:7px}
+.gsec-sub{font-size:.77rem;color:var(--ink-faint);font-weight:700}
+.gsec-prog{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-size:.77rem;font-weight:700;
+  color:var(--olive-deep);background:var(--olive-soft);border:1px solid var(--olive-line);
+  padding:4px 12px;border-radius:999px;white-space:nowrap;transition:all .2s ease}
+.gsec-prog b{font-family:var(--font-title);font-weight:400;font-size:.92rem;line-height:1}
+.gsec-prog.done{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold-deep)}
+
+.gsteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
+.gstep{background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-sm);
+  padding:15px 15px 13px;display:flex;flex-direction:column;gap:9px;transition:border-color .2s, box-shadow .2s, background .2s}
+.gstep.done{border-color:var(--olive-line);background:linear-gradient(180deg,#FCFEFC,#FFFFFF)}
+.gstep-top{display:flex;align-items:center;gap:9px}
+.gnum{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none;
+  font-family:var(--font-title);font-size:1.06rem;line-height:1;font-weight:400}
+.gstep[data-step="1"] .gnum{background:#E7F6ED;color:#2F7A57}
+.gstep[data-step="2"] .gnum{background:#E4F1FA;color:#2E6B84}
+.gstep[data-step="3"] .gnum{background:#FDEFE0;color:#A2622A}
+.gstep-k{font-family:var(--font-title);font-weight:400;font-size:1.05rem;line-height:1.22;letter-spacing:.03em;color:var(--ink)}
+.gstep-k small{display:block;font-family:var(--font);font-size:.69rem;font-weight:700;color:var(--ink-faint);letter-spacing:.02em;margin-top:1px}
+.gtime{margin-left:auto;align-self:flex-start;font-size:.68rem;font-weight:700;color:var(--ink-faint);
+  background:var(--paper2);border:1px solid var(--line-soft);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.gq{display:flex;gap:7px;align-items:flex-start;border:1px solid;border-radius:14px;padding:10px 11px;flex:1}
+.gstep[data-step="1"] .gq{background:#F2FAF5;border-color:#D3E9DB}
+.gstep[data-step="2"] .gq{background:#F1F8FD;border-color:#CCE4F2}
+.gstep[data-step="3"] .gq{background:#FFF7ED;border-color:#F4DDC2}
+.gqm{flex:none;width:21px;height:21px;border-radius:7px;background:#fff;display:grid;place-items:center;
+  font-family:var(--font-title);font-size:.72rem;margin-top:1px;line-height:1}
+.gstep[data-step="1"] .gqm{color:#2F7A57;border:1px solid #BFE0CD}
+.gstep[data-step="2"] .gqm{color:#2E6B84;border:1px solid #B9DAEC}
+.gstep[data-step="3"] .gqm{color:#A2622A;border:1px solid #EBCFAE}
+.gq p{font-size:.93rem;font-weight:700;line-height:1.56;color:var(--ink);letter-spacing:-.01em}
+.gtip{font-size:.78rem;line-height:1.6;color:var(--ink-soft)}
+.gtip .tl{display:inline-block;font-size:.62rem;font-weight:700;letter-spacing:.04em;color:var(--ink-faint);
+  border:1px solid var(--line);background:var(--paper2);border-radius:6px;padding:1px 6px;margin-right:5px;vertical-align:1px}
+.gcheck{align-self:flex-start;margin-top:auto;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);
+  background:var(--paper2);border-radius:999px;padding:6px 12px;font-size:.79rem;font-weight:700;color:var(--ink-soft);transition:all .16s ease}
+.gcheck:hover{border-color:var(--olive-line);color:var(--olive-deep)}
+.gcheck .gk{width:17px;height:17px;border-radius:6px;border:2px solid var(--line);display:grid;place-items:center;
+  font-size:.62rem;color:transparent;line-height:1;flex:none;transition:all .16s ease}
+.gcheck[aria-pressed="true"]{background:var(--olive-soft);border-color:var(--olive-line);color:var(--olive-deep)}
+.gcheck[aria-pressed="true"] .gk{background:var(--olive);border-color:var(--olive);color:#fff}
+
+.gnext{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gnext .path-card{padding:15px 17px;gap:8px}
+.gnext .path-card h3{font-size:1.02rem}
+.gnext .path-card p{font-size:.81rem;line-height:1.6}
+.gnext .path-card .foot{margin-top:4px;gap:8px}
+.gbadges{display:flex;gap:5px;flex-wrap:wrap}
+.gbadges .pastel-badge{background:#fff;font-size:.72rem;padding:3px 9px}
+.gfoot{margin-top:16px;text-align:center;font-size:.74rem;line-height:1.7;color:var(--ink-faint);font-weight:700}
+
+@media (max-width:900px){
+  .guide-hero .hero-side{order:0}
+  .gsteps{grid-template-columns:minmax(0,1fr)}
+  .gnext{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){
+  body.tab-parent main{padding-top:14px;padding-bottom:96px}
+  .guide-hero{padding:22px 20px 20px}
+  .guide-hero .hero-top{gap:6px;margin-bottom:10px}
+  .guide-hero h1{font-size:1.46rem}
+  .gsummary{padding:13px 14px}
+  .gsummary p{font-size:.9rem;line-height:1.64}
+  .gsec{margin-top:14px}
+  .gsec-head h2{font-size:1.08rem}
+  .gsec-sub{flex:1 1 100%;order:3}
+  .gstep{padding:14px 13px 12px}
+  .gnext .path-card{padding:14px 14px}
+  .gfoot{margin-top:14px;font-size:.7rem}
+}
+@media (max-width:380px){
+  .guide-hero{padding:20px 16px 18px}
+  .guide-hero .age-pick .track-btn{font-size:.78rem}
+}
+
 </style>
 </head>
 <body>
@@ -1151,6 +1255,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       <button class="tab" role="tab" data-tab="home" aria-selected="true"><span class="em">🏕️</span><span class="tab-txt">오늘의 <br>탐험</span></button>
       <button class="tab" role="tab" data-tab="sunday" aria-selected="false"><span class="em">⛪</span><span class="tab-txt">주일 <br>성경탐험</span></button>
       <button class="tab" role="tab" data-tab="week" aria-selected="false"><span class="em">🏡</span><span class="tab-txt">주중 <br>성경탐험</span></button>
+      <button class="tab" role="tab" data-tab="parent" aria-selected="false"><span class="em">👨‍👩‍👧</span><span class="tab-txt">가정 <br>가이드</span></button>
       <button class="tab" role="tab" data-tab="talent" aria-selected="false"><span class="em">🪙</span><span class="tab-txt">MY <br>달란트</span></button>
       <button class="tab" role="tab" data-tab="guide" aria-selected="false"><span class="em">🧭</span><span class="tab-txt">진행<br>가이드</span></button>
       <button class="tab hidden" role="tab" data-tab="admin" id="tabAdmin" aria-selected="false"><span class="em">🔑</span><span class="tab-txt">관리자</span></button>
@@ -1162,6 +1267,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       <section class="view on" id="v-home" role="tabpanel"></section>
       <section class="view" id="v-sunday" role="tabpanel"></section>
       <section class="view" id="v-week" role="tabpanel"></section>
+      <section class="view" id="v-parent" role="tabpanel"></section>
       <section class="view" id="v-talent" role="tabpanel"></section>
       <section class="view" id="v-guide" role="tabpanel"></section>
       <section class="view" id="v-admin" role="tabpanel"></section>
@@ -1465,6 +1571,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     "「MY 달란트」 화면을 함께 보고, 이번 주": "Look at the “My Talents” screen together, and this week's",
     "가이드": "Guide",
     "가정": "family",
+    "가정 ": "Family ",
     "가정 · 아이별 현황": "Families and children",
     "가정에서 10분, 가족과 함께 말씀 앞에 서요.": "Ten minutes at home, standing before the Word together.",
     "가정에서 10분이면 충분해요. 가족과 함께 말씀 앞에 서고, 토요일 저녁까지 마쳐요.": "Ten minutes at home is enough. Stand before the Word with your family and finish by Saturday evening.",
@@ -2414,6 +2521,7 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     out.quiz = e.quiz || w.quiz;
     out.puzzle = e.puzzle || w.puzzle;
     out.mission = e.mission || w.mission;
+    out.parentGuide = (e.parentGuide && e.parentGuide.ages) ? e.parentGuide : (w.parentGuide || null);
     out.enAll = e;
     return out;
   }
@@ -2760,11 +2868,13 @@ html[lang="en"] .chip-pick button{line-height:1.35}
     if (tab === 'admin' && !S.admin) { openAdminLogin(); return; }
     if (!S.state && tab !== 'admin') { showStart('start'); return; }
     S.tab = tab;
+    document.body.classList.toggle('tab-parent', tab === 'parent');
     $$('.tab').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
     $$('section.view').forEach(function (v) { v.classList.toggle('on', v.id === 'v-' + tab); });
     if (tab === 'home') renderHome();
     if (tab === 'sunday') renderSunday();
     if (tab === 'week') renderWeek();
+    if (tab === 'parent') renderParentGuide();
     if (tab === 'talent') { renderTalent(); loadRanking(); startRankTimer(); }
     if (tab === 'guide') renderGuide();
     if (tab === 'admin') renderAdmin();
@@ -3031,6 +3141,376 @@ html[lang="en"] .chip-pick button{line-height:1.35}
       else if (S.tab === 'talent') renderTalent();
       syncSwitches();
     });
+  }
+
+  /* ---------------------------------------------------------------- 가정 가이드 */
+
+  /* 「가정 가이드」는 다가오는 주일(오늘이 주일이면 오늘) 설교를 바탕으로 합니다.
+     주간 자료의 parentGuide(설교 요약·외울 한 절·세대별 질문·가족 tip)를 쓰고,
+     parentGuide 가 없는 주간은 그 주간의 제목·본문·한 줄 주제·생활 미션으로 기본 가이드를 만듭니다. */
+  function guideLesson() {
+    var ls = (S.state && S.state.lessons) || [];
+    if (!ls.length) return null;
+    var today = (S.state && S.state.today) || '';
+    var pick = null;
+    for (var i = 0; i < ls.length; i++) {
+      if ((ls[i].iso || '') >= today) { pick = ls[i]; break; }
+    }
+    if (!pick) pick = ls[ls.length - 1];
+    return locWeek(pick);
+  }
+
+  var GUIDE_AGES = ['kid', 'elem', 'teen'];
+  var GUIDE_AGE_EM = { kid: '🧸', elem: '🎒', teen: '🎧' };
+
+  var GUIDE_UI = {
+    ko: {
+      badge: '👨‍👩‍👧 부모용 5분 가정 가이드',
+      linked: '📖 이번 주일 설교 연동',
+      summaryLbl: '✍️ 오늘의 설교 요약',
+      memoryLbl: '오늘 함께 외울 한 절',
+      ageLbl: '👨‍👩‍👧 아이 나이에 맞춰 골라 주세요',
+      ages: { kid: '유치부', elem: '초등', teen: '중고등' },
+      secTitle: '⏱️ 5분 가정 나눔 · 3단계',
+      secSub: '질문을 하나씩, 가족이 돌아가며 이야기해요',
+      prog: function (n) { return '✓ <b>' + n + '</b>/3 단계 나눔'; },
+      progDone: '🎉 오늘 가정 나눔 완료!',
+      stepTitles: ['기억하기', '나누기', '실천하기'],
+      stepSubs: ['오늘 말씀 떠올리기', '우리 가족에게 주는 소망', '이번 주 작은 순종'],
+      stepTimes: ['⏱ 2분', '⏱ 2분', '⏱ 1분'],
+      tip: '가족 tip',
+      check: '나눴어요',
+      nextTitle: '🧭 나눈 뒤에는, 아이와 함께 이어서 탐험해요',
+      nextSub: '오늘과 같은 본문으로 이어지는 가족 성경 탐험 활동',
+      sunTag: '주일 오후 · 주일 성경탐험',
+      sunH: '말씀 퀴즈 · 말씀 순서 퍼즐 · 짝꿍 미션',
+      sunP: '오늘 배운 본문 그대로 3개 코스를 풀어요. 짝꿍 미션은 다른 친구나 가족과 둘이 팀을 이뤄 함께 완성해요.',
+      sunBadges: ['🎯 말씀 퀴즈', '🧩 말씀 순서 퍼즐', '🤝 짝꿍 미션'],
+      sunNote: '새싹 · 줄기 · 열매 트랙',
+      sunBtn: '⛪ 주일 성경탐험 열기',
+      weekTag: '주중 1가지 · 월~토 중 하루 10분',
+      weekH: '1~5단계 · 말씀 한 절 따라 읽기 & 생활 미션',
+      weekP: '읽기 → 가족 나눔 → 말씀 카드 뒤집기 → 생활 미션 → 한 줄 감사·소감. 3단계에서는 오늘 본문의 단어를 짝지어요.',
+      weekBadges: ['1 읽기', '2 가족 나눔', '3 말씀 카드 뒤집기', '4 생활 미션', '5 한 줄 감사·소감'],
+      weekNote: '5단계 완료 +15 달란트',
+      weekBtn: '🏡 주중 성경탐험 열기',
+      foot1: '성현벧엘교회 · 2026~2028 3개년 목회 계획 「구원의 길을 함께 걷다」 연동',
+      foot2: function (w) { return '이번 주일 설교 「' + w.title + '」 — ' + w.passage; },
+      toastOne: function (n) { return '가족과 함께 나눴어요 👏 (' + n + '/3)'; },
+      toastAll: '오늘 가정 나눔을 모두 마쳤어요! 아래에서 아이와 이어서 탐험해요 🎉',
+      empty: '주일 자료를 준비하고 있어요.'
+    },
+    en: {
+      badge: '👨‍👩‍👧 5-Minute Family Guide for Parents',
+      linked: "📖 Linked to This Sunday's Sermon",
+      summaryLbl: "✍️ Today's Sermon Summary",
+      memoryLbl: 'Verse to Memorize Together',
+      ageLbl: '👨‍👩‍👧 Pick the age that fits your child',
+      ages: { kid: 'Preschool', elem: 'Elementary', teen: 'Youth' },
+      secTitle: '⏱️ 5-Minute Family Talk · 3 Steps',
+      secSub: 'Take one question at a time, going around the family',
+      prog: function (n) { return '✓ <b>' + n + '</b>/3 steps'; },
+      progDone: "🎉 Today's family talk complete!",
+      stepTitles: ['Remember', 'Share', 'Practice'],
+      stepSubs: ["Recall today's Word", 'Hope for our family', 'One small obedience this week'],
+      stepTimes: ['⏱ 2 min', '⏱ 2 min', '⏱ 1 min'],
+      tip: 'Family tip',
+      check: 'We talked',
+      nextTitle: '🧭 After you talk, keep exploring with your child',
+      nextSub: "Family Bible Exploration activities that follow today's passage",
+      sunTag: 'Sunday afternoon · Sunday Quest',
+      sunH: 'Word Quiz · Word Order Puzzle · Buddy Mission',
+      sunP: 'Solve three courses with the very passage you learned today. For Buddy Mission, pair up with a friend or family member and finish together.',
+      sunBadges: ['🎯 Word Quiz', '🧩 Word Order Puzzle', '🤝 Buddy Mission'],
+      sunNote: 'Sprout · Stem · Fruit tracks',
+      sunBtn: '⛪ Open Sunday Quest',
+      weekTag: 'One weekday · 10 min on a day Mon–Sat',
+      weekH: 'Steps 1–5 · Read one verse aloud & life mission',
+      weekP: "Read → Family talk → Word card flip → Life mission → One-line thanks & reflection. In Step 3, match the words from today's passage.",
+      weekBadges: ['1 Read', '2 Family talk', '3 Word card flip', '4 Life mission', '5 One-line thanks'],
+      weekNote: 'Finish all 5 steps +15 Talents',
+      weekBtn: '🏡 Open Weekday Quest',
+      foot1: 'Sung Hyun Bethel Church · Linked to the 2026–2028 three-year ministry plan, “Walking Together on the Way of Salvation”',
+      foot2: function (w) { return "This Sunday's sermon “" + w.title + '” — ' + w.passage; },
+      toastOne: function (n) { return 'You talked together as a family 👏 (' + n + '/3)'; },
+      toastAll: "You finished today's family talk! Keep exploring with your child below 🎉",
+      empty: "Preparing this Sunday's material."
+    }
+  };
+
+  /* parentGuide 가 없는 주간의 기본 3단계 가이드 — 제목·본문·한 줄 주제·생활 미션에서 만듭니다. */
+  function guideFallback(w) {
+    var title = w.title || '';
+    var passage = w.passage || '';
+    var theme = w.theme || '';
+    var verses = w.verses || [];
+    var mission = w.mission || {};
+    var vline = mission.verseLine || (verses[0] && verses[0].t) || '';
+    var vref = mission.verseRef || passage;
+    var life = mission.life || '';
+    if (LANG === 'en') {
+      return {
+        summary: [
+          'Today\'s Word is <b>' + esc(title) + '</b> — ' + esc(passage) + '.',
+          esc(theme || 'Recall the main point of today\'s Word together as a family.'),
+          esc(life || 'Choose one small act of obedience to practice together as a family this week.')
+        ],
+        memoryVerse: { text: vline || passage, ref: vref },
+        ages: {
+          kid: {
+            desc: 'Preschool · One short sentence at a time. Let the family say it first and the child repeat.',
+            q1: 'Do you remember the story from today\'s worship, “' + title + '”? What was it about?',
+            t1: 'Have the family say first, “I remember ‘' + title + '’!” and let your child repeat it.',
+            q2: 'What promise does “' + vline + '” give our family?',
+            t2: 'Repeat your child\'s answer back and affirm, “Yes! That is God\'s Word!”',
+            q3: life || 'This week, say “Thank you” to your family and give them a big hug!',
+            t3: 'Make a pinky promise. On the day you do it, clap together and celebrate.'
+          },
+          elem: {
+            desc: 'Elementary · Let them say it in their own words. Ask once more, “Why do you think so?”',
+            q1: 'What verse or phrase from today\'s message, “' + title + ',” do you remember most?',
+            t1: 'Take turns reading the passage (' + vline + ') as a family and pick one sentence that stays with you. Today\'s theme is “' + theme + '.”',
+            q2: 'What hope could this word be for our family?',
+            t2: 'Ask your child to explain today\'s theme, “' + theme + ',” in their own words.',
+            q3: 'What is one small act of obedience our family can do together this week?',
+            t3: 'e.g., ' + (life || 'share one thing you are thankful for at the table · help a family member who is struggling first · pray together')
+          },
+          teen: {
+            desc: 'Youth · Connect it to today\'s life and think together. This is a time to share hearts, not just answers.',
+            q1: 'What verse or sentence from today\'s message, “' + title + ',” stayed with you most?',
+            t1: 'Rather than checking right answers, take time to each share one sentence that caught your heart today.',
+            q2: '“' + theme + '” — what could this word mean for me and for our family?',
+            t2: 'Share one worry or test each of you is facing these days, and place today\'s word on it.',
+            q3: 'What is one small act of obedience our family can do together this week?',
+            t3: 'e.g., ' + (life || 'send a word of encouragement to a family member who had a hard day · eat and pray together · say one thing you are thankful for out loud')
+          }
+        }
+      };
+    }
+    return {
+      summary: [
+        '오늘 말씀은 ' + esc(passage) + ' 본문, <b>' + esc(title) + '</b>입니다.',
+        esc(theme || '오늘 말씀의 한 줄 주제를 가족과 함께 떠올려 보세요.'),
+        esc(life || '이번 주에는 가족과 함께 작은 순종 한 가지를 정해 실천해요.')
+      ],
+      memoryVerse: { text: vline || passage, ref: vref },
+      ages: {
+        kid: {
+          desc: '미취학 · 짧은 한 문장으로. 가족이 먼저 말해 주고 아이가 따라 해요.',
+          q1: '오늘 예배에서 들은 「' + title + '」 말씀이 기억나요? 어떤 이야기였는지 말해 보세요.',
+          t1: '가족이 먼저 “오늘은 ‘' + title + '’ 말씀이 기억나!” 하고 말해 주고, 아이가 따라 해 보게 해 주세요.',
+          q2: '오늘 함께 외운 “' + vline + '” 말씀은 우리 가족에게 어떤 약속을 주나요?',
+          t2: '아이의 대답을 그대로 따라 말해 주며 “맞아, 하나님의 말씀이야!” 하고 인정해 주세요.',
+          q3: life || '이번 주에 가족에게 “고마워요”라고 말하고, 꼬옥 안아 주기!',
+          t3: '손가락 걸기로 약속해 보세요. 해 낸 날에는 함께 박수 치며 칭찬해 주세요.'
+        },
+        elem: {
+          desc: '초등 · 자기 말로 표현해 보게 해요. “왜 그렇게 생각했어?” 하고 한 번 더 물어 주세요.',
+          q1: '오늘 「' + title + '」 말씀 중 가장 기억나는 한 절이나 한 마디는 무엇인가요?',
+          t1: '본문(' + vline + ')을 가족이 번갈아 읽어 보고 마음에 남는 한 문장을 골라요. 오늘의 한 줄 주제는 “' + theme + '”예요.',
+          q2: '이 말씀이 우리 가족에게 어떤 소망이 될까요?',
+          t2: '오늘 말씀의 한 줄 주제 “' + theme + '”를 아이의 말로 다시 설명해 보게 해 주세요.',
+          q3: '이번 주 우리 가족이 함께 할 작은 순종 한 가지는 무엇인가요?',
+          t3: '예: ' + (life || '식탁에서 감사한 일 한 가지씩 말하기 · 힘든 가족을 먼저 도와주기 · 함께 기도하기')
+        },
+        teen: {
+          desc: '중고등 · 오늘의 삶에 연결해 함께 생각해요. 대답보다 마음을 나누는 시간이에요.',
+          q1: '오늘 「' + title + '」 말씀 중 가장 기억에 남는 한 절이나 한 문장은 무엇이었나요?',
+          t1: '정답을 맞히는 자리보다, 오늘 마음에 걸린 한 문장을 각자 말하는 시간으로 이어 가요.',
+          q2: '“' + theme + '” — 이 말씀이 나와 우리 가족의 삶에 어떤 의미가 있을까요?',
+          t2: '요즘 각자의 고민이나 시험을 한 가지씩 나누고, 그 자리에 오늘 말씀을 얹어 봐요.',
+          q3: '이번 주 우리 가족이 함께 할 작은 순종 한 가지는 무엇일까요?',
+          t3: '예: ' + (life || '힘든 하루를 보낸 가족에게 격려 한 문장 보내기 · 함께 식사하고 기도하기 · 감사한 일 한 가지 소리 내어 말하기')
+        }
+      }
+    };
+  }
+
+  function guideKey(w) {
+    return 'shbtc.nextgen.guide.' + (S.child || '0') + '.' + (w && w.id ? w.id : 'x');
+  }
+  function guideLoad(w) {
+    var o = {};
+    try { o = JSON.parse(g(guideKey(w), '{}')) || {}; } catch (e) { o = {}; }
+    if (o.age !== 'kid' && o.age !== 'elem' && o.age !== 'teen') o.age = 'elem';
+    var d = (o.done && o.done.length) ? o.done : [];
+    o.done = [!!d[0], !!d[1], !!d[2]];
+    return o;
+  }
+  function guideSave(w, o) {
+    st(guideKey(w), JSON.stringify({ age: o.age, done: [!!o.done[0], !!o.done[1], !!o.done[2]] }));
+  }
+
+  function paintGuideAge(host, pg, age) {
+    var a = (pg.ages && pg.ages[age]) || {};
+    var d = $('#ageDesc', host); if (d) d.textContent = a.desc || '';
+    for (var n = 1; n <= 3; n++) {
+      var q = $('#pgQ' + n, host); if (q) q.textContent = a['q' + n] || '';
+      var t = $('#pgT' + n, host); if (t) t.textContent = a['t' + n] || '';
+    }
+    $$('#ageBtns .track-btn', host).forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.age === age ? 'true' : 'false');
+    });
+  }
+  function paintGuideProg(host, U, n) {
+    var pill = $('#progPill', host);
+    if (!pill) return;
+    if (n >= 3) { pill.classList.add('done'); pill.textContent = U.progDone; }
+    else { pill.classList.remove('done'); pill.innerHTML = U.prog(n); }
+  }
+
+  function renderParentGuide() {
+    var host = $('#v-parent');
+    if (!host) return;
+    var U = GUIDE_UI[LANG] || GUIDE_UI.ko;
+    var w = guideLesson();
+    if (!w) {
+      host.innerHTML = '<p class="small muted" style="padding:24px 0">' + esc(U.empty) + '</p>';
+      return;
+    }
+    var pg = (w.parentGuide && w.parentGuide.ages) ? w.parentGuide : guideFallback(w);
+    var gs = guideLoad(w);
+    var age = (pg.ages && pg.ages[gs.age]) ? gs.age : (pg.ages && pg.ages.elem ? 'elem' : (pg.ages && pg.ages.kid ? 'kid' : 'teen'));
+    var a = (pg.ages && pg.ages[age]) || {};
+    var mv = pg.memoryVerse || {};
+    var summary = (pg.summary && pg.summary.length) ? pg.summary : [esc(w.theme || w.title || '')];
+    var doneN = 0;
+    for (var di = 0; di < 3; di++) if (gs.done[di]) doneN++;
+
+    host.innerHTML =
+      '<div class="hero guide-hero">' +
+        '<div class="hero-top">' +
+          '<span class="chip-stage">' + esc(U.badge) + '</span>' +
+          '<span class="chip-stage chip-gold">' + esc(U.linked) + '</span>' +
+          '<span class="hero-date">' + esc(w.dateLabel) + (w.sunday ? ' · ' + esc(w.sunday) : '') + '</span>' +
+        '</div>' +
+        '<h1>' + esc(w.title) + '</h1>' +
+        '<div class="hero-ref"><span>📖 ' + esc(w.passage) + '</span>' +
+          (w.en ? '<span class="en">' + esc(w.en) + '</span>' : '') + '</div>' +
+        '<div class="hero-grid">' +
+          '<div class="verse gsummary">' +
+            '<div class="lbl">' + esc(U.summaryLbl) + '</div>' +
+            summary.map(function (s) { return '<p>' + s + '</p>'; }).join('') +
+            '<div class="gmemory"><span class="k">' + esc(U.memoryLbl) + '</span>' +
+              '<b>“' + esc(mv.text || '') + '”</b>' +
+              (mv.ref ? '<span class="ref">' + esc(mv.ref) + '</span>' : '') + '</div>' +
+          '</div>' +
+          '<div class="hero-side">' +
+            '<div class="track-pick age-pick" role="group" aria-label="' + esc(U.ageLbl) + '">' +
+              '<div class="lbl">' + esc(U.ageLbl) + '</div>' +
+              '<div class="track-btns" id="ageBtns">' +
+                GUIDE_AGES.map(function (k) {
+                  return '<button class="track-btn" type="button" data-age="' + k + '" aria-pressed="' + (k === age ? 'true' : 'false') + '">' +
+                    '<span class="em">' + GUIDE_AGE_EM[k] + '</span>' + esc(U.ages[k]) + '</button>';
+                }).join('') +
+              '</div>' +
+              '<div class="track-desc" id="ageDesc">' + esc(a.desc || '') + '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<section class="gsec" aria-label="' + esc(U.secTitle) + '">' +
+        '<div class="gsec-head">' +
+          '<h2>' + esc(U.secTitle) + '</h2>' +
+          '<span class="gsec-sub">' + esc(U.secSub) + '</span>' +
+          '<span class="gsec-prog' + (doneN >= 3 ? ' done' : '') + '" id="progPill">' +
+            (doneN >= 3 ? esc(U.progDone) : U.prog(doneN)) + '</span>' +
+        '</div>' +
+        '<div class="gsteps">' +
+          [0, 1, 2].map(function (i) {
+            var n = i + 1;
+            return '<article class="gstep' + (gs.done[i] ? ' done' : '') + '" data-step="' + n + '">' +
+              '<div class="gstep-top">' +
+                '<span class="gnum">' + n + '</span>' +
+                '<div class="gstep-k">' + esc(U.stepTitles[i]) + '<small>' + esc(U.stepSubs[i]) + '</small></div>' +
+                '<span class="gtime">' + esc(U.stepTimes[i]) + '</span>' +
+              '</div>' +
+              '<div class="gq"><span class="gqm">Q</span><p id="pgQ' + n + '">' + esc(a['q' + n] || '') + '</p></div>' +
+              '<p class="gtip"><span class="tl">' + esc(U.tip) + '</span><span id="pgT' + n + '">' + esc(a['t' + n] || '') + '</span></p>' +
+              '<button class="gcheck" type="button" data-gcheck="' + n + '" aria-pressed="' + (gs.done[i] ? 'true' : 'false') + '">' +
+                '<span class="gk">✓</span>' + esc(U.check) + '</button>' +
+            '</article>';
+          }).join('') +
+        '</div>' +
+      '</section>' +
+
+      '<section class="gsec" aria-label="' + esc(U.nextTitle) + '">' +
+        '<div class="gsec-head">' +
+          '<h2>' + esc(U.nextTitle) + '</h2>' +
+          '<span class="gsec-sub">' + esc(U.nextSub) + '</span>' +
+        '</div>' +
+        '<div class="gnext">' +
+          '<div class="card path-card">' +
+            '<div style="display:flex;align-items:center;gap:12px">' +
+              '<div class="path-ico sun">⛪</div>' +
+              '<div><div class="tag sun">' + esc(U.sunTag) + '</div>' +
+                '<h3>' + esc(U.sunH) + '</h3></div>' +
+            '</div>' +
+            '<p>' + esc(U.sunP) + '</p>' +
+            '<div class="gbadges">' +
+              U.sunBadges.map(function (b, i) {
+                return '<span class="pastel-badge' + (i === 1 ? ' sky' : (i === 2 ? ' apricot' : '')) + '">' + esc(b) + '</span>';
+              }).join('') +
+            '</div>' +
+            '<div class="foot">' +
+              '<span class="mini-note">' + esc(U.sunNote) + '</span>' +
+              '<button class="btn btn-main btn-sm" type="button" data-pggo="sunday">' + esc(U.sunBtn) + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="card path-card">' +
+            '<div style="display:flex;align-items:center;gap:12px">' +
+              '<div class="path-ico week">🏡</div>' +
+              '<div><div class="tag week">' + esc(U.weekTag) + '</div>' +
+                '<h3>' + esc(U.weekH) + '</h3></div>' +
+            '</div>' +
+            '<p>' + esc(U.weekP) + '</p>' +
+            '<div class="gbadges">' +
+              U.weekBadges.map(function (b, i) {
+                return '<span class="pastel-badge' + (i === 1 ? ' sky' : (i === 2 ? ' apricot' : (i === 3 ? ' lilac' : ''))) + '">' + esc(b) + '</span>';
+              }).join('') +
+            '</div>' +
+            '<div class="foot">' +
+              '<span class="mini-note">' + esc(U.weekNote) + '</span>' +
+              '<button class="btn btn-gold btn-sm" type="button" data-pggo="week">' + esc(U.weekBtn) + '</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</section>' +
+
+      '<p class="gfoot">' + esc(U.foot1) + '<br>' + esc(U.foot2(w)) + '</p>';
+
+    $$('#ageBtns .track-btn', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.dataset.age;
+        if (!pg.ages || !pg.ages[k] || k === age) return;
+        age = k; gs.age = k; guideSave(w, gs); sfx.tap();
+        paintGuideAge(host, pg, k);
+      });
+    });
+    $$('[data-gcheck]', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var i = parseInt(b.dataset.gcheck, 10) - 1;
+        var on = b.getAttribute('aria-pressed') !== 'true';
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        var card = b.closest('.gstep');
+        if (card) card.classList.toggle('done', on);
+        gs.done[i] = on; guideSave(w, gs);
+        var n = 0;
+        for (var j = 0; j < 3; j++) if (gs.done[j]) n++;
+        paintGuideProg(host, U, n);
+        sfx.tap();
+        if (on) toast(n >= 3 ? U.toastAll : U.toastOne(n));
+      });
+    });
+    $$('[data-pggo]', host).forEach(function (b) {
+      b.addEventListener('click', function () {
+        sfx.tap();
+        S.week = w.id; st(LS.week + S.child, S.week);
+        go(b.dataset.pggo);
+      });
+    });
+    renderVisits();
   }
 
   /* ---------------------------------------------------------------- 주일 성경탐험 */
