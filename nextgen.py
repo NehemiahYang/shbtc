@@ -347,6 +347,14 @@ def make_blueprint(helpers):
                         except Exception:
                             pass
                         current_app.logger.warning("nextgen track counts migration skipped: %s", exc)
+                    try:
+                        _cleanup_unwritten_future_weeks(con)
+                    except Exception as exc:  # noqa: BLE001 — 정리가 실패해도 화면은 뜹니다.
+                        try:
+                            con.rollback()
+                        except Exception:
+                            pass
+                        current_app.logger.warning("nextgen unwritten weeks cleanup skipped: %s", exc)
                     _seed_once["done"] = True
 
     def _migrate_track_counts(con):
@@ -429,6 +437,56 @@ def make_blueprint(helpers):
         )
         con.commit()
         return changed
+
+    # 2026-12-18: 설교문이 아직 작성되지 않은 미래 주차 3건(2026-12-27 · 2027-01-03 · 2027-01-10)을
+    # 시드에서 내렸습니다. 이전 시드로 운영 DB(nextgen_lessons)에 이미 들어가 있는 3주 행도
+    # 서버가 뜬 뒤 처음 한 번만 정리합니다. 아이들의 활동 기록이 하나라도 남아 있는 행은
+    # 지우지 않고 공개만 내립니다(과거 주차 ~ 2026-12-20 의 기록은 건드리지 않습니다).
+    _UNWRITTEN_FUTURE_WEEKS = ("2026-12-27", "2027-01-03", "2027-01-10")
+
+    def _cleanup_unwritten_future_weeks(con):
+        key = "remove_unwritten_future_weeks_v1"
+        if con.execute("SELECT 1 FROM nextgen_migrations WHERE key=?", (key,)).fetchone():
+            return 0
+        removed = 0
+        for iso_date in _UNWRITTEN_FUTURE_WEEKS:
+            rows = con.execute(
+                "SELECT id FROM nextgen_lessons WHERE iso_date=?", (iso_date,)
+            ).fetchall()
+            for r in rows:
+                lid = r["id"]
+                activity = 0
+                for table in (
+                    "nextgen_course_done",
+                    "nextgen_quiz_answers",
+                    "nextgen_missions",
+                    "nextgen_ladder_rounds",
+                ):
+                    activity += con.execute(
+                        "SELECT COUNT(*) c FROM %s WHERE lesson_id=?" % table, (lid,)
+                    ).fetchone()["c"]
+                # 달란트 적립 키(dedupe)는 '종류:아이:주간' 또는 '종류:아이:주간:번호' 모양입니다.
+                activity += con.execute(
+                    "SELECT COUNT(*) c FROM nextgen_talents WHERE dedupe LIKE ? OR dedupe LIKE ?",
+                    ("%:" + lid, "%:" + lid + ":%"),
+                ).fetchone()["c"]
+                if activity:
+                    con.execute(
+                        "UPDATE nextgen_lessons SET active=0, updated_at=? WHERE id=?", (iso(), lid)
+                    )
+                    continue
+                con.execute("DELETE FROM nextgen_lessons WHERE id=?", (lid,))
+                removed += 1
+        con.execute(
+            "INSERT OR IGNORE INTO nextgen_migrations(key, at) VALUES(?,?)", (key, iso())
+        )
+        con.commit()
+        if removed:
+            try:
+                current_app.logger.info("nextgen: removed %d unwritten future week(s)", removed)
+            except Exception:
+                pass
+        return removed
 
     def _seed_lessons(con):
         weeks = _load_seed_weeks()
