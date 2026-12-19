@@ -2269,6 +2269,25 @@ def _bulletin_news(lines):
     return [it for it in items if it["title"]]
 
 
+# 교회 주요 소식 가운데 [더보기] 없이 처음부터 끝까지 모두 펼쳐 보여 줄 소식.
+# 담임목사님 지시(2026-12-19): ① 「합심기도」(1) 2) 3) 4) 기도제목) ② 「새벽예배 및 새벽 말씀 묵상 웹앱 안내」.
+# 번호(1번·8번)가 아니라 제목·내용의 낱말로 찾으므로, 주보마다 소식 순서가 바뀌거나
+# 다음 주보가 올라와도 같은 규칙이 그대로 적용됩니다.
+BULLETIN_NEWS_FULL_PRAYER_RE = re.compile(r"합심\s*기도")
+BULLETIN_NEWS_FULL_DAWN_RE = re.compile(r"(?:새벽\s*예배|새벽\s*말씀)")
+BULLETIN_NEWS_FULL_WEBAPP_RE = re.compile(r"(?:묵상|웹앱)")
+
+
+def bulletin_news_always_full(title, body=""):
+    """이 주보 소식을 [더보기] 없이 전체 펼쳐 보여 줄지 — 제목·내용의 낱말로 판단합니다."""
+    text = str(title or "") + "\n" + str(body or "")
+    if BULLETIN_NEWS_FULL_PRAYER_RE.search(text):
+        return True
+    if BULLETIN_NEWS_FULL_DAWN_RE.search(text) and BULLETIN_NEWS_FULL_WEBAPP_RE.search(text):
+        return True
+    return False
+
+
 def _bulletin_worship(lines):
     """‘예배 및 모임 안내’ 표에서 주일 낮 예배 시간·장소를 찾습니다 (없으면 기본값)."""
     for i, ln in enumerate(lines):
@@ -2419,7 +2438,15 @@ def sunday_bulletin_row_payload(con, row, lang="ko", u=None, gk="", include_days
         if isinstance(raw, list):
             for it in raw:
                 if isinstance(it, dict) and (it.get("title") or it.get("body")):
-                    news.append({"title": str(it.get("title") or ""), "body": str(it.get("body") or "")})
+                    n_title = str(it.get("title") or "")
+                    n_body = str(it.get("body") or "")
+                    # always_full — 합심기도·새벽예배 묵상 웹앱 안내는 화면이 [더보기] 없이 다 펼칩니다.
+                    # 영어 화면에서도 같은 소식이 펼쳐지도록 번역 전 한국어 원문으로 판단해 함께 내려 줍니다.
+                    news.append({
+                        "title": n_title,
+                        "body": n_body,
+                        "always_full": bulletin_news_always_full(n_title, n_body),
+                    })
     except (ValueError, TypeError):
         news = []
     out = {
@@ -4540,6 +4567,92 @@ def api_sunday_bulletin_save():
     }
     save_sunday_bulletin(con, data)
     return jsonify(ok=True, data={"bulletin": _admin_bulletin_payload(con, sunday, request_lang()), "saved": True})
+
+
+# 주일 예배 준비 화면에서 항목 하나를 그 자리에서 고쳐 저장할 때 고칠 수 있는 칸과 글자 수 한도.
+BULLETIN_EDIT_FIELDS = {
+    "title": 200, "passage": 200, "sermon_title": 300, "preacher": 100,
+    "key_message": 4000, "worship_time": 60, "worship_place": 80,
+}
+
+
+@app.post("/api/admin/sunday-bulletin/update")
+def api_sunday_bulletin_update():
+    """주일 예배 준비 화면에서 고친 항목을 저장합니다 — 담임목사만.
+
+    body: {"sunday_date": "YYYY-MM-DD", "fields": {"passage": "..."}}
+       또는 {"sunday_date": "YYYY-MM-DD", "news_index": 0, "news": {"title": "...", "body": "..."}}
+    보내지 않은 칸은 DB에 있는 값을 그대로 두고, 보낸 칸만 바꿔 저장합니다.
+    """
+    con = get_db()
+    u, err = _bulletin_pastor(con)
+    if err:
+        return err
+    d_ = body_json()
+    sunday = (d_.get("sunday_date") or d_.get("date") or "").strip()
+    bad_date = not re.match(r"^\d{4}-\d{2}-\d{2}$", sunday)
+    if not bad_date:
+        try:
+            datetime.date.fromisoformat(sunday)
+        except ValueError:
+            bad_date = True
+    if bad_date:
+        return jsonify(ok=False, code="bad_date", message="주일 날짜(YYYY-MM-DD)를 보내 주세요."), 400
+    old = con.execute("SELECT * FROM sunday_bulletins WHERE sunday_date=?", (sunday,)).fetchone()
+    if not old:
+        return jsonify(ok=False, code="not_found", message="저장된 주일 주보가 없습니다."), 404
+
+    data = {
+        "sunday_date": sunday,
+        "title": old["title"] or "",
+        "passage": old["passage"] or "",
+        "sermon_title": old["sermon_title"] or "",
+        "preacher": old["preacher"] or "",
+        "key_message": old["key_message"] or "",
+        "source_url": old["source_url"] or "",
+        "worship_time": old["worship_time"] or BULLETIN_DEFAULT_TIME,
+        "worship_place": old["worship_place"] or BULLETIN_DEFAULT_PLACE,
+    }
+    try:
+        news_list = json.loads(old["news_json"] or "[]")
+        if not isinstance(news_list, list):
+            news_list = []
+    except (ValueError, TypeError):
+        news_list = []
+    data["news"] = news_list
+
+    changed = []
+    fields = d_.get("fields") if isinstance(d_.get("fields"), dict) else {}
+    for key, limit in BULLETIN_EDIT_FIELDS.items():
+        if key in fields and fields[key] is not None:
+            data[key] = str(fields[key]).strip()[:limit]
+            changed.append(key)
+
+    if "news_index" in d_ and isinstance(d_.get("news"), dict):
+        try:
+            idx = int(d_.get("news_index"))
+        except (TypeError, ValueError):
+            idx = -1
+        if idx < 0 or idx >= len(news_list):
+            return jsonify(ok=False, code="bad_index", message="그 번호의 소식을 찾지 못했습니다."), 400
+        cur = news_list[idx] if isinstance(news_list[idx], dict) else {}
+        item = d_.get("news") or {}
+        news_list[idx] = {
+            "title": str(item.get("title") if item.get("title") is not None else (cur.get("title") or "")).strip()[:200],
+            "body": str(item.get("body") if item.get("body") is not None else (cur.get("body") or "")).strip()[:4000],
+        }
+        data["news"] = news_list
+        changed.append("news:%d" % idx)
+
+    if not changed:
+        return jsonify(ok=False, code="nothing", message="수정할 내용을 보내 주세요."), 400
+
+    save_sunday_bulletin(con, data)
+    return jsonify(ok=True, data={
+        "bulletin": _admin_bulletin_payload(con, sunday, request_lang()),
+        "saved": True,
+        "changed": changed,
+    })
 
 
 @app.delete("/api/admin/sunday-bulletin/<sunday_date>")

@@ -577,6 +577,24 @@ a.passage-lead{text-decoration:none}
 .bul-item .b{margin:.5rem 0 0;font-size:.9rem;line-height:1.7;color:var(--ink-soft);white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
 .bul-item .b.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .bul-item .bul-more{margin-top:.45rem}
+/* 담임목사님 전용 — 주일 예배 준비 항목별 「수정」 버튼과 그 자리 편집칸 */
+.bul-field-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.bul-field-head .k{flex:1;min-width:0}
+.bul-when-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin-top:.7rem}
+.bul-when-row .bul-when{margin-top:0}
+.bul-edit-btn{flex:none;color:var(--olive-deep);background:var(--paper);border:1px solid var(--olive-line);
+  border-radius:.6rem;padding:.15rem .55rem;min-height:1.9rem;font-size:.72rem;gap:.22rem;margin-top:.55rem}
+.bul-edit-btn svg{color:var(--olive)}
+.bul-field-head .bul-edit-btn{margin-top:0}
+.bul-item .top .bul-edit-btn{margin-top:0}
+.bul-edit-form{display:flex;flex-direction:column;gap:.3rem;width:100%;margin-top:.55rem}
+.bul-edit-label{font-size:.72rem;font-weight:800;color:var(--olive-deep);letter-spacing:.02em;margin-top:.3rem}
+.bul-edit-input{width:100%;box-sizing:border-box;border:1.5px solid var(--line);background:var(--paper);border-radius:.7rem;
+  padding:.55rem .7rem;font-size:.9rem;color:var(--ink);font-family:var(--font-sans);line-height:1.55;outline:none}
+textarea.bul-edit-input{resize:vertical;min-height:4.2rem}
+.bul-edit-input:focus{border-color:var(--olive-line);box-shadow:0 0 0 3px var(--olive-soft)}
+.bul-edit-actions{display:flex;gap:.4rem;justify-content:flex-end;margin-top:.45rem}
+.bul-edit-actions .btn{width:auto;min-height:2.5rem;padding:.35rem .95rem;font-size:.84rem;border-radius:.7rem}
 .bul-acc{display:flex;align-items:center;gap:.5rem;width:100%;background:var(--paper);border:1px solid var(--line);
   border-radius:.95rem;padding:.9rem .95rem;font-weight:800;font-size:.95rem;color:var(--ink);box-shadow:var(--shadow-sm);text-align:left}
 .bul-acc .grow{flex:1;min-width:0}
@@ -1268,6 +1286,18 @@ const I18N = {
   '이번 주 새벽 말씀 다시보기': 'Review this week\u2019s Daily Word',
   '더보기': 'Read more',
   '접기': 'Show less',
+  '저장': 'Save',
+  '수정한 내용을 저장했습니다': 'Your changes were saved',
+  '수정한 내용을 저장하지 못했습니다': 'Could not save your changes',
+  '내용을 적어 주세요': 'Please write something',
+  '설교 제목을 적어 주세요': 'Please write the sermon title',
+  '소식 제목을 적어 주세요': 'Please write the news title',
+  '예배 시간과 장소를 적어 주세요': 'Please write the service time and place',
+  '예배 시간': 'Service time',
+  '예배 장소': 'Service place',
+  '설교자': 'Preacher',
+  '소식 제목': 'News title',
+  '소식 내용': 'News details',
   '주보 새로 가져오기': 'Fetch bulletin now',
   '주일 주보 지금 가져오기': 'Fetch this Sunday\u2019s bulletin now',
   '스마트처치에서 주일 주보를 가져오는 중…': 'Fetching this Sunday\u2019s bulletin\u2026',
@@ -2876,7 +2906,7 @@ function renderSaturday(wrap, data){
      ④ 🙏 주일을 준비하는 기도문 남기기 (기존 섹션 그대로)
      ⑤ 📖 이번 주 새벽 말씀 다시보기 (접었다 펴는 월~금 슬라이드)
    ======================================================================= */
-const BUL = { date:'', open:{}, news:{}, review:false };
+const BUL = { date:'', open:{}, news:{}, review:false, edit:null };
 
 function bulBadgeLabel(dateStr){
   const p = String(dateStr || '').split('-');
@@ -2929,27 +2959,53 @@ function renderSundayBulletin(wrap, data, bull){
   wrap.append(hero);
 
   /* ---------- 🕊️ 주일 낮 예배 안내 ---------- */
+  const canEdit = bulCanEdit();
+  const isEditing = (key) => !!(canEdit && BUL.edit && BUL.edit.key === key);
   const worship = h('section', { class:'card bul-card' });
   worship.append(h('div', { class:'bul-head' }, h('span', { class:'emoji', text:'🕊️' }), h('h2', { text:'주일 낮 예배 안내' })));
-  worship.append(h('div', { class:'bul-when' }, icon('calendar', 15),
-    h('span', { text: T('{0} · {1}', [bull.worship_time || '오전 11:00', bull.worship_place || '3층 벧엘홀']) })));
-  if (bull.passage){
-    worship.append(h('div', { class:'bul-field' },
-      h('div', { class:'k', text:'말씀 본문' }),
-      h('div', { class:'v big', text: bull.passage })));
+  if (isEditing('worship')){
+    worship.append(bulFieldEditor('worship', [
+      { name:'worship_time', label:'예배 시간', value: bull.worship_time || '오전 11:00', placeholder:'예) 오전 11:00' },
+      { name:'worship_place', label:'예배 장소', value: bull.worship_place || '3층 벧엘홀', placeholder:'예) 3층 벧엘홀' },
+    ]));
+  } else {
+    worship.append(h('div', { class:'bul-when-row' },
+      h('div', { class:'bul-when' }, icon('calendar', 15),
+        h('span', { text: T('{0} · {1}', [bull.worship_time || '오전 11:00', bull.worship_place || '3층 벧엘홀']) })),
+      bulEditButton('worship', '예배 시간·장소')));
   }
-  if (bull.sermon_title){
-    const sf = h('div', { class:'bul-field' }, h('div', { class:'k', text:'설교 제목' }),
+  if (isEditing('passage')){
+    worship.append(bulFieldEditor('passage', [
+      { name:'passage', label:'말씀 본문', value: bull.passage || '', placeholder:'예) 베드로전서 1장 3~4절' },
+    ]));
+  } else if (bull.passage || canEdit){
+    worship.append(h('div', { class:'bul-field' },
+      h('div', { class:'bul-field-head' }, h('div', { class:'k', text:'말씀 본문' }), bulEditButton('passage', '말씀 본문')),
+      h('div', { class:'v big', text: bull.passage || '' })));
+  }
+  if (isEditing('sermon')){
+    worship.append(bulFieldEditor('sermon', [
+      { name:'sermon_title', label:'설교 제목', value: bull.sermon_title || '', multiline:true, rows:2,
+        placeholder:'예) "산 소망으로 거듭난 삶(Born into a Living Hope)"' },
+      { name:'preacher', label:'설교자', value: bull.preacher || '', placeholder:'예) 양희원 담임목사' },
+    ]));
+  } else if (bull.sermon_title || bull.preacher || canEdit){
+    const sf = h('div', { class:'bul-field' },
+      h('div', { class:'bul-field-head' }, h('div', { class:'k', text:'설교 제목' }), bulEditButton('sermon', '설교 제목·설교자')),
       h('div', { class:'v', text: splitSermonTitle(bull.sermon_title).main }));
     const sub = splitSermonTitle(bull.sermon_title).sub;
     if (sub) sf.append(h('div', { class:'v title-sub-sm', text: sub }));
     if (bull.preacher) sf.append(h('div', { class:'sat-author', text: bull.preacher }));
     worship.append(sf);
   }
-  if (bull.key_message){
+  if (isEditing('key_message')){
+    worship.append(bulFieldEditor('key_message', [
+      { name:'key_message', label:'핵심 메시지', value: bull.key_message || '', multiline:true, rows:6, placeholder:'핵심 메시지를 적어 주세요' },
+    ]));
+  } else if (bull.key_message || canEdit){
     worship.append(h('div', { class:'bul-field' },
-      h('div', { class:'k', text:'핵심 메시지' }),
-      h('div', { class:'v msg', text: bull.key_message })));
+      h('div', { class:'bul-field-head' }, h('div', { class:'k', text:'핵심 메시지' }), bulEditButton('key_message', '핵심 메시지')),
+      h('div', { class:'v msg', text: bull.key_message || '' })));
   }
   wrap.append(worship);
 
@@ -3010,18 +3066,132 @@ function renderSundayBulletin(wrap, data, bull){
   }
 }
 
-/* 주보의 번호별 소식 한 줄 — 긴 소식은 세 줄까지만 보이고 [더보기]로 펼칩니다. */
+/* 주보의 번호별 소식 중 [더보기] 없이 처음부터 끝까지 모두 펼쳐 보여 줄 소식.
+   담임목사님 지시(2026-12-19): ① 「합심기도」(1) 2) 3) 4) 기도제목) ② 「새벽예배 및 새벽 말씀 묵상 웹앱 안내」.
+   번호(1번·8번)가 아니라 제목·내용의 낱말로 찾으므로, 주보마다 소식 순서가 바뀌거나
+   다음 주보가 올라와도 같은 규칙이 그대로 적용됩니다. (서버도 같은 규칙을 always_full 로 함께 내려 줍니다) */
+function bulletinNewsAlwaysFull(item){
+  const text = String((item && item.title) || '') + '\n' + String((item && item.body) || '');
+  if (/합심\s*기도/.test(text)) return true;
+  if (/(새벽\s*예배|새벽\s*말씀)/.test(text) && /(묵상|웹앱)/.test(text)) return true;
+  return false;
+}
+
+/* 담임목사님 전용 — 주일 예배 준비 화면 항목별 「수정」 버튼과 그 자리 편집칸.
+   영어 화면에서는 원문(한국어) 주보를 번역해 보여 주므로 편집 버튼을 숨깁니다(번역문이 원문을 덮어쓰지 않게). */
+function bulCanEdit(){
+  return !!(S.user && S.user.is_pastor && S.token) && LANG !== 'en';
+}
+
+function bulEditButton(key, label){
+  if (!bulCanEdit()) return null;
+  return h('button', {
+    class:'mini bul-edit-btn', type:'button',
+    'aria-label': T('{0} 수정', [label || '']),
+    on:{ click: () => { BUL.edit = { key: key }; renderSermon(); bulScrollEditIntoView(); } },
+  }, icon('edit', 13), h('span', { text:'수정' }));
+}
+
+function bulScrollEditIntoView(){
+  requestAnimationFrame(() => {
+    const el = document.querySelector('#tab-sermon .bul-edit-form');
+    if (!el) return;
+    try { el.scrollIntoView({ behavior:'smooth', block:'center' }); } catch (e) { el.scrollIntoView(); }
+  });
+}
+
+/* 항목 하나를 그 자리에서 고치는 입력칸 + [취소] · [저장] */
+function bulFieldEditor(key, fields){
+  const form = h('form', { class:'bul-edit-form', 'data-edit-key': key });
+  const inputs = {};
+  (fields || []).forEach((f) => {
+    const id = 'bul-edit-' + String(key).replace(/[^a-zA-Z0-9_-]/g, '-') + '-' + f.name;
+    form.append(h('label', { class:'bul-edit-label', for:id, text: f.label }));
+    const el = f.multiline
+      ? h('textarea', { id:id, class:'bul-edit-input', rows:String(f.rows || 3), placeholder:f.placeholder || '' })
+      : h('input', { id:id, class:'bul-edit-input', type:'text', placeholder:f.placeholder || '' });
+    el.value = f.value == null ? '' : String(f.value);
+    inputs[f.name] = el;
+    form.append(el);
+  });
+  form.append(h('div', { class:'bul-edit-actions' },
+    h('button', { class:'btn line sm', type:'button', on:{ click: () => { BUL.edit = null; renderSermon(); } } }, '취소'),
+    h('button', { class:'btn primary sm', type:'submit' }, '저장')));
+  form.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    if (S.bulletinBusy) return;
+    const vals = {};
+    for (const name in inputs) vals[name] = inputs[name].value;
+    saveSundayBulletinEdit(key, vals);
+  });
+  return form;
+}
+
+/* 고친 항목 하나를 관리자 API 로 저장 → 서버에서 다시 받아 화면에 바로 반영 */
+async function saveSundayBulletinEdit(editKey, vals){
+  const bull = (S.data && S.data.sunday_bulletin) || null;
+  if (!bull || !bull.date || S.bulletinBusy) return;
+  const trimmed = (v) => String(v == null ? '' : v).replace(/\r\n/g, '\n').trim();
+  const payload = { sunday_date: bull.date };
+  if (editKey === 'worship'){
+    const t = trimmed(vals.worship_time), p = trimmed(vals.worship_place);
+    if (!t || !p){ toast('예배 시간과 장소를 적어 주세요'); return; }
+    payload.fields = { worship_time: t, worship_place: p };
+  } else if (editKey === 'sermon'){
+    const t = trimmed(vals.sermon_title), pr = trimmed(vals.preacher);
+    if (!t){ toast('설교 제목을 적어 주세요'); return; }
+    payload.fields = { sermon_title: t, preacher: pr };
+  } else if (editKey === 'passage' || editKey === 'key_message'){
+    const v = trimmed(vals[editKey]);
+    if (!v){ toast('내용을 적어 주세요'); return; }
+    payload.fields = {};
+    payload.fields[editKey] = v;
+  } else if (String(editKey).indexOf('news:') === 0){
+    const idx = Number(String(editKey).slice(5));
+    const title = trimmed(vals.title), body = trimmed(vals.body);
+    if (!title){ toast('소식 제목을 적어 주세요'); return; }
+    payload.news_index = idx;
+    payload.news = { title: title, body: body };
+  } else {
+    return;
+  }
+  S.bulletinBusy = true;
+  const j = await api('admin/sunday-bulletin/update', { method:'POST', body: payload });
+  S.bulletinBusy = false;
+  if (!j.ok){
+    toast(j.message || '수정한 내용을 저장하지 못했습니다');
+    return;
+  }
+  BUL.edit = null;
+  await refreshBoth();
+  toast('수정한 내용을 저장했습니다');
+}
+
+/* 주보의 번호별 소식 한 줄 — 긴 소식은 세 줄까지만 보이고 [더보기]로 펼칩니다.
+   단, 「합심기도」와 「새벽예배 및 새벽 말씀 묵상 웹앱 안내」 소식은 처음부터 끝까지 그대로 보여 줍니다. */
 function bulletinNewsItem(item, i){
+  const editKey = 'news:' + i;
+  const canEdit = bulCanEdit();
   const card = h('article', { class:'card bul-item' });
   const box = h('div', { class:'top' },
     h('span', { class:'no', text: String(i + 1) }),
     h('div', { class:'t', text: item.title || '' }),
   );
+  if (canEdit) box.append(bulEditButton(editKey, '소식 ' + (i + 1)));
   card.append(box);
+  if (canEdit && BUL.edit && BUL.edit.key === editKey){
+    card.append(bulFieldEditor(editKey, [
+      { name:'title', label:'소식 제목', value: item.title || '' },
+      { name:'body', label:'소식 내용', value: item.body || '', multiline:true,
+        rows: Math.min(18, Math.max(4, String(item.body || '').split('\n').length + 2)) },
+    ]));
+    return card;
+  }
   const body = (item.body || '').trim();
   if (!body) return card;
   const lines = body.split('\n').filter(x => x.trim());
-  const long = lines.length > 3;
+  const alwaysFull = item.always_full === true || bulletinNewsAlwaysFull(item);
+  const long = lines.length > 3 && !alwaysFull;
   const opened = !!BUL.news[i];
   const p = h('p', { class:'b' + (long && !opened ? ' clamp' : ''), text: body });
   card.append(p);
