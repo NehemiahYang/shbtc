@@ -2907,7 +2907,13 @@ SPECIAL_SERVICES = {
         "sermon_title": "감사와 기도의 자리로 여는 새해",
         "who_sub": "송구영신 예배 · 담임목사",
         "datestamp": "12/31",
-        "hymns": [],
+        # 송구영신 예배 찬송 — 화면 표시 글과 @BeecompanyCCM 채널 영상(번호·제목 확인 2026-12-19).
+        # 순서지: 384장 나의 갈 길 다 가도록 · 301장 지금까지 지내온 것 · 550장 시온의 영광이 빛나는 아침
+        "hymns": [
+            {"label": "384장 나의 갈 길 다 가도록", "video_id": "VZdMLgChd-8", "url": "https://youtu.be/VZdMLgChd-8"},
+            {"label": "301장 지금까지 지내온 것", "video_id": "YHIpJDIjEOU", "url": "https://youtu.be/YHIpJDIjEOU"},
+            {"label": "550장 시온의 영광이 빛나는 아침", "video_id": "K482B2Sw4dY", "url": "https://youtu.be/K482B2Sw4dY"},
+        ],
         "verse": "마침 이 때에 나아와서\n하나님께 감사하고\n예루살렘의 속량을 바라는\n모든 사람에게 그에 대하여 말하니라",
         "verse_ref": "누가복음 2장 38절",
         "bulletin_day": "2026-12-31",
