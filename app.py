@@ -1872,7 +1872,21 @@ def saturday_active():
     pv = (request.args.get("preview_day") or "").strip().lower()
     if pv:
         return pv in ("sat", "saturday", "토", "5")
+    wd = _preview_weekday()
+    if wd is not None:
+        return wd == 5
     return now().weekday() == 5
+
+
+def _preview_weekday():
+    """?preview_date=YYYY-MM-DD 로 미리 볼 때, 그 날짜의 요일(월=0). 없으면 None."""
+    pv = (request.args.get("preview_date") or "").strip()
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", pv):
+        return None
+    try:
+        return datetime.date.fromisoformat(pv).weekday()
+    except ValueError:
+        return None
 
 
 def published_sermon_on(con, date_str):
@@ -2386,6 +2400,9 @@ def bulletin_active():
     pv = (request.args.get("preview_day") or "").strip().lower()
     if pv:
         return pv in ("sat", "saturday", "sun", "sunday", "토", "일", "5", "6")
+    wd = _preview_weekday()
+    if wd is not None:
+        return wd in (5, 6)
     return now().weekday() in (5, 6)
 
 
@@ -2808,7 +2825,12 @@ SPECIAL_SERVICES = {
         "sermon_title": "내 눈이 주의 구원을 보았사오니",
         "who_sub": "성탄 감사 예배 · 담임목사",
         "datestamp": "12/25",
-        "hymns": ["110장 고요한 밤 거룩한 밤", "115장 기쁘다 구주 오셨네"],
+        # 성탄 감사 예배 찬송 — 화면 표시 글과 @BeecompanyCCM 채널 영상(번호·제목 확인 2026-12-19).
+        # '고요한 밤 거룩한 밤'은 새찬송가 109장, '기쁘다 구주 오셨네'는 115장입니다.
+        "hymns": [
+            {"label": "109장 고요한 밤 거룩한 밤", "video_id": "O48aJ77d39M", "url": "https://youtu.be/O48aJ77d39M"},
+            {"label": "115장 기쁘다 구주 오셨네", "video_id": "W86m5dGPw5k", "url": "https://youtu.be/W86m5dGPw5k"},
+        ],
         "verse": "주재여 이제는 말씀하신 대로\n종을 평안히 놓아주시는도다\n내 눈이 주의 구원을 보았사오니",
         "verse_ref": "누가복음 2장 29~30절",
         "bulletin_day": "2026-12-25",
@@ -2957,6 +2979,62 @@ SPECIAL_SERVICES = {
 }
 
 
+# ---------------------------------------------------------------- 기간 한정 특별 예배 바로가기 배너
+#
+# 새벽 말씀 배달 화면 맨 위에 잠깐씩만 보여 주는 1줄 바로가기 버튼입니다.
+#  · 2026-12-21(월) 00:00 ~ 2026-12-25(금) 23:59 KST : 성탄 감사 예배 말씀 & 순서지 보기 → /special/2026-12-25
+#  · 2026-12-28(월) 00:00 ~ 2026-12-31(목) 23:59 KST : 송구영신 예배 말씀 & 정보 보기 → /special/2026-12-31
+#  · 그 밖의 날(2027-01-01 이후 포함)은 None — 화면은 지금 그대로입니다.
+#  화면 확인용: ?preview_date=2026-12-21 (또는 ?preview_day= 와 함께) — 그 날짜 기준으로 답합니다.
+SPECIAL_BANNERS = [
+    {
+        "key": "christmas-2026",
+        "start": "2026-12-21",
+        "end": "2026-12-25",
+        "emoji": "\U0001F384",
+        "label": "성탄 감사 예배 말씀 & 순서지 보기",
+        "href": "/special/2026-12-25",
+    },
+    {
+        "key": "newyear-2026",
+        "start": "2026-12-28",
+        "end": "2026-12-31",
+        "emoji": "\U0001F56F\uFE0F",
+        "label": "송구영신 예배 말씀 & 정보 보기",
+        "href": "/special/2026-12-31",
+    },
+]
+
+
+def _preview_date():
+    """?preview_date=YYYY-MM-DD — 기간 한정 배너를 미리 볼 때 오늘 날짜 대신 쓰는 날짜."""
+    pv = (request.args.get("preview_date") or "").strip()
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", pv):
+        return ""
+    try:
+        datetime.date.fromisoformat(pv)
+    except ValueError:
+        return ""
+    return pv
+
+
+def special_banner_payload():
+    """기간 한정 특별 예배 바로가기 — Asia/Seoul 날짜 기준, 해당 기간이 아니면 None."""
+    day = _preview_date() or now().strftime("%Y-%m-%d")
+    for b in SPECIAL_BANNERS:
+        if b["start"] <= day <= b["end"]:
+            return {
+                "key": b["key"],
+                "emoji": b["emoji"],
+                "label": b["label"],
+                "href": b["href"],
+                "start": b["start"],
+                "end": b["end"],
+                "today": day,
+            }
+    return None
+
+
 def _special_template():
     """special.html 원본 — 파일이 바뀌면 다시 읽습니다."""
     path = os.path.join(BASE_DIR, SPECIAL_TEMPLATE_FILE)
@@ -2969,6 +3047,70 @@ def _special_template():
             _SPECIAL_CACHE["text"] = fh.read()
         _SPECIAL_CACHE["mtime"] = mtime
     return _SPECIAL_CACHE["text"]
+
+
+_SPECIAL_YT_RE = re.compile(
+    r"(?:youtu\.be/|youtube\.com/(?:watch\?(?:[^#]*?[?&])?v=|shorts/|embed/|live/|v/))([A-Za-z0-9_-]{11})"
+)
+_SPECIAL_PLAY_ICON = (
+    '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor">'
+    '<path d="M8.8 5.9c0-.9 1-1.5 1.8-1l8.2 5.1c.7.5.7 1.6 0 2.1l-8.2 5.1c-.8.5-1.8-.1-1.8-1V5.9Z"></path></svg>'
+)
+_SPECIAL_NOTE_ICON = (
+    '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" '
+    'stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">'
+    '<path d="M9 18V5.6l10-2V16"></path><path d="M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"></path>'
+    '<path d="M19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"></path></svg>'
+)
+
+
+def _special_yt_id(url):
+    m = _SPECIAL_YT_RE.search(url or "")
+    return m.group(1) if m else ""
+
+
+def _special_hymn_items(spec):
+    """찬송 목록을 {label, video_id, url} 로 정리합니다. 문자열만 적힌 예전 형식도 받습니다."""
+    out = []
+    for h in spec.get("hymns") or []:
+        if isinstance(h, dict):
+            label = str(h.get("label") or h.get("text") or "").strip()
+            url = str(h.get("url") or "").strip()
+            vid = str(h.get("video_id") or "").strip() or _special_yt_id(url)
+        else:
+            label, url, vid = str(h or "").strip(), "", ""
+        if not label:
+            continue
+        out.append({"label": label, "url": url or (("https://youtu.be/" + vid) if vid else ""), "video_id": vid})
+    return out
+
+
+def _special_hymn_players_html(items):
+    """찬송가 음원 플레이어 — 새벽 말씀 배달과 같은 방식(유튜브 영상 화면은 숨기고 소리만).
+    찬송이 없거나 영상 주소가 없으면 아무것도 그리지 않습니다."""
+    rows = []
+    for h in items:
+        vid = h.get("video_id") or ""
+        if not vid:
+            continue
+        label = _seo_escape(h["label"])
+        rows.append(
+            '<div class="hymn-player" data-vid="%s" data-name="%s" data-state="idle" data-ready="0">'
+            '<button class="hp-play" type="button" aria-label="찬송 듣기: %s">%s</button>'
+            '<div class="hp-main">'
+            '<div class="hp-line"><span class="hp-name">%s</span></div>'
+            '<div class="hp-bar"><i></i></div>'
+            '<div class="hp-line hp-sub"><span class="hp-state">찬송 준비 중…</span><span class="hp-time"></span></div>'
+            '</div></div>'
+            % (vid, label, label, _SPECIAL_PLAY_ICON, label)
+        )
+    if not rows:
+        return ""
+    return (
+        '<div class="hymn-deck" aria-label="찬송 듣기">'
+        '<p class="hd-title">%s 찬송 듣기 <span class="hd-ch">BeecompanyCCM</span></p>%s</div>'
+        % (_SPECIAL_NOTE_ICON, "".join(rows))
+    )
 
 
 def _special_bulletin_html(spec, mid=False):
@@ -2997,8 +3139,12 @@ def _special_render(day_str, spec):
         '<span class="gp">↗</span></a>'
         % (_seo_escape(spec["godpia"]), _seo_escape(spec["passage"]), _seo_escape(spec["passage"]))
     ]
-    for hymn in spec.get("hymns") or []:
-        chips.append('<span class="sm-chip hymn"><span class="k">찬송</span><span class="v">%s</span></span>' % _seo_escape(hymn))
+    hymn_items = _special_hymn_items(spec)
+    for hymn in hymn_items:
+        chips.append(
+            '<span class="sm-chip hymn"><span class="k">찬송</span><span class="v">%s</span></span>'
+            % _seo_escape(hymn["label"])
+        )
     points = []
     for i, p in enumerate(spec.get("points") or [], 1):
         points.append(
@@ -3040,6 +3186,7 @@ def _special_render(day_str, spec):
         "__SP_DATESTAMP__": _seo_escape(spec["datestamp"]),
         "__SP_CHIPS__": '<div class="sm-chips">%s</div>' % "".join(chips),
         "__SP_GODPIA_HINT__": "본문 장절을 누르시면 ‘갓피아 성경’에서 본문 전체를 읽으실 수 있습니다.",
+        "__SP_HYMN_PLAYERS__": _special_hymn_players_html(hymn_items),
         "__SP_VERSE__": _seo_escape("“" + spec["verse"] + "”"),
         "__SP_VERSE_REF__": _seo_escape(spec["verse_ref"]),
         "__SP_INTRO__": _seo_escape(spec["intro"]),
@@ -3177,6 +3324,9 @@ def build_public(lang="ko", date_str=""):
         "sunday_prep": sunday_prep_payload(con, u, gk, lang),
         # 주보가 있으면 「주일 예배 준비 화면」 — 본문·설교 제목·핵심 메시지·주요 소식
         "sunday_bulletin": bulletin,
+        # 기간 한정 특별 예배 바로가기 (성탄 감사 예배 12/21~25 · 송구영신 예배 12/28~31, Asia/Seoul 날짜)
+        # 해당 기간이 아니면 None — 화면에 아무것도 그리지 않습니다.
+        "special_banner": special_banner_payload(),
     }
 
 

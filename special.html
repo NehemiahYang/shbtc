@@ -129,7 +129,7 @@ svg{display:block}
 .sermon-top .who span{display:block;font-size:.78rem;color:var(--ink-soft);font-weight:600}
 .datestamp{flex:none;background:var(--gold-soft);border:1px solid var(--gold-line);color:var(--gold);font-weight:800;font-size:.8rem;padding:.3rem .6rem;border-radius:.55rem;white-space:nowrap}
 
-.sm-chips{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1.05rem}
+.sm-chips{display:flex;flex-direction:column;align-items:flex-start;gap:.45rem;margin-top:1.05rem}
 .sm-chip{display:inline-flex;align-items:center;gap:.4rem;border-radius:999px;padding:.44rem .82rem;font-size:.84rem;line-height:1.4;max-width:100%;text-decoration:none}
 .sm-chip .k{font-size:.7rem;font-weight:800;opacity:.72;flex:none}
 .sm-chip .v{font-weight:800;word-break:keep-all;overflow-wrap:anywhere}
@@ -137,6 +137,30 @@ svg{display:block}
 .sm-chip.hymn{background:var(--gold-soft);border:1px solid var(--gold-line);color:var(--gold)}
 .sm-chip .gp{font-size:.74rem;font-weight:800;opacity:.65;margin-left:.05rem}
 .godpia-hint{margin-top:.45rem;font-size:.8rem;font-weight:700;line-height:1.5;color:var(--ink)}
+
+/* ---------- 찬송가 음원 플레이어 (새벽 말씀 배달과 같은 모양 · 유튜브 영상 화면은 숨기고 소리만) ---------- */
+.hymn-deck{margin-top:.65rem;background:var(--paper);border:1px solid var(--gold-line);border-radius:1.1rem;padding:.6rem .65rem .65rem;box-shadow:var(--shadow-sm)}
+.hymn-deck .hd-title{display:flex;align-items:center;gap:.35rem;margin:0 .15rem .5rem;font-size:.78rem;font-weight:800;color:var(--gold);letter-spacing:.01em;line-height:1.3}
+.hymn-deck .hd-title svg{flex:none}
+.hymn-deck .hd-title .hd-ch{margin-left:auto;font-size:.7rem;font-weight:700;color:var(--ink-faint);letter-spacing:0;white-space:nowrap}
+.hymn-player{display:flex;align-items:center;gap:.65rem;background:var(--paper2);border:1px solid var(--gold-line);border-radius:.9rem;padding:.45rem .65rem .45rem .45rem}
+.hymn-player + .hymn-player{margin-top:.45rem}
+.hymn-player .hp-play{flex:none;width:2.6rem;height:2.6rem;border:0;border-radius:50%;background:var(--gold);color:#fff;display:grid;place-items:center;transition:transform .08s ease,background .2s}
+.hymn-player .hp-play:active{transform:scale(.93)}
+.hymn-player[data-ready="0"] .hp-play{opacity:.6}
+.hymn-player .hp-main{flex:1;min-width:0}
+.hymn-player .hp-line{display:flex;align-items:baseline;gap:.5rem;justify-content:space-between}
+.hymn-player .hp-name{font-size:.86rem;font-weight:800;color:var(--ink);letter-spacing:-.01em;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
+.hymn-player .hp-time{flex:none;font-size:.7rem;font-weight:700;color:var(--ink-faint);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hymn-player .hp-bar{height:.3rem;border-radius:999px;background:var(--gold-soft);border:1px solid var(--gold-line);overflow:hidden;margin-top:.32rem}
+.hymn-player .hp-bar>i{display:block;height:100%;width:0;background:var(--gold);border-radius:999px;transition:width .4s linear}
+.hymn-player .hp-state{display:block;font-size:.74rem;font-weight:800;color:var(--gold);letter-spacing:-.01em;line-height:1.3}
+.hymn-player .hp-sub{align-items:center;margin-top:.26rem}
+.hymn-player[data-state="playing"]{border-color:var(--gold)}
+.hymn-player.fallback{background:var(--paper2);border-color:var(--line);gap:.55rem;padding:.65rem .8rem}
+.hymn-player.fallback .hp-ico{flex:none;display:grid;place-items:center;color:var(--ink-faint)}
+.hymn-player.fallback .hp-txt{flex:1;min-width:0;font-size:.82rem;line-height:1.45;font-weight:600;color:var(--ink-soft)}
+.hymn-player.fallback .hp-link{flex:none;display:inline-flex;align-items:center;gap:.2rem;min-height:2.2rem;padding:.4rem .65rem;border-radius:.7rem;border:1px solid var(--gold-line);background:var(--gold-soft);color:var(--gold);font-size:.79rem;font-weight:800;text-decoration:none;white-space:nowrap}
 
 .verse-quote{font-family:var(--font-serif);font-weight:600;font-size:1.3rem;line-height:1.72;letter-spacing:-.012em;
   margin:1.05rem 0 0;padding:.05rem 0 .05rem .9rem;border-left:3px solid var(--gold);color:var(--ink);
@@ -229,6 +253,7 @@ svg{display:block}
 
     __SP_CHIPS__
     <p class="godpia-hint">__SP_GODPIA_HINT__</p>
+    __SP_HYMN_PLAYERS__
 
     <blockquote class="verse-quote">__SP_VERSE__</blockquote>
     <p class="verse-ref">__SP_VERSE_REF__</p>
@@ -321,6 +346,247 @@ svg{display:block}
       copyLink('링크를 복사했습니다');
     }
   });
+
+  /* ===================================================================
+     찬송가 음원 플레이어 (새벽 말씀 배달의 찬송가 플레이어와 같은 방식)
+     – @BeecompanyCCM 유튜브 영상을 1×1px 숨김 영역에 띄워 두고,
+       교인 화면에는 재생·일시정지 버튼과 진행 바·시간만 보여 줍니다.
+     – 한 곡을 재생하면 다른 곡은 저절로 멈춥니다(두 곡이 겹쳐 울리지 않게).
+     =================================================================== */
+  var YT_URL_RE = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*?[?&])?v=|shorts\/|embed\/|live\/|v\/))([A-Za-z0-9_-]{11})/i;
+  var HYMN = { host: null, api: null, apiFailed: false, apiPromise: null, entries: [] };
+
+  function youtubeVideoId(url){
+    var s = String(url || '').trim();
+    if (!s) return '';
+    if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+    var m = s.match(YT_URL_RE);
+    return m ? m[1] : '';
+  }
+  function clockText(sec){
+    var t = Math.max(0, Math.floor(Number(sec) || 0));
+    return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+  }
+  function svgEl(d, filled){
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '20');
+    svg.setAttribute('height', '20');
+    svg.setAttribute('aria-hidden', 'true');
+    if (filled){ svg.setAttribute('fill', 'currentColor'); }
+    else {
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '1.75');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+    }
+    for (var i = 0; i < d.length; i++){
+      var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      p.setAttribute('d', d[i]);
+      svg.appendChild(p);
+    }
+    return svg;
+  }
+  function glyphPlay(){ return svgEl(['M8.8 5.9c0-.9 1-1.5 1.8-1l8.2 5.1c.7.5.7 1.6 0 2.1l-8.2 5.1c-.8.5-1.8-.1-1.8-1V5.9Z'], true); }
+  function glyphPause(){ return svgEl(['M8.2 5.6h2.6c.4 0 .7.3.7.7v11.4c0 .4-.3.7-.7.7H8.2a.7.7 0 0 1-.7-.7V6.3c0-.4.3-.7.7-.7Z', 'M13.2 5.6h2.6c.4 0 .7.3.7.7v11.4c0 .4-.3.7-.7.7h-2.6a.7.7 0 0 1-.7-.7V6.3c0-.4.3-.7.7-.7Z'], true); }
+  function glyphNote(size){
+    var svg = svgEl(['M9 18V5.6l10-2V16', 'M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z', 'M19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z']);
+    svg.setAttribute('width', size || 18);
+    svg.setAttribute('height', size || 18);
+    return svg;
+  }
+
+  function loadYouTubeApi(){
+    if (HYMN.api) return Promise.resolve(HYMN.api);
+    if (HYMN.apiFailed) return Promise.reject(new Error('yt_api_failed'));
+    if (!HYMN.apiPromise){
+      HYMN.apiPromise = new Promise(function(resolve, reject){
+        if (window.YT && window.YT.Player){ HYMN.api = window.YT; resolve(window.YT); return; }
+        var prev = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = function(){
+          if (typeof prev === 'function'){ try{ prev(); }catch(e){} }
+          HYMN.api = window.YT;
+          resolve(window.YT);
+        };
+        var tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        tag.async = true;
+        tag.addEventListener('error', function(){ HYMN.apiFailed = true; reject(new Error('yt_api_load')); });
+        document.head.appendChild(tag);
+        setTimeout(function(){
+          if (window.YT && window.YT.Player){ HYMN.api = window.YT; resolve(window.YT); }
+          else { HYMN.apiFailed = true; reject(new Error('yt_api_timeout')); }
+        }, 15000);
+      });
+    }
+    return HYMN.apiPromise;
+  }
+
+  function hymnHost(){
+    if (!HYMN.host || !HYMN.host.isConnected){
+      HYMN.host = document.createElement('div');
+      HYMN.host.id = 'hymn-audio-host';
+      HYMN.host.setAttribute('aria-hidden', 'true');
+      HYMN.host.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;z-index:-1';
+      document.body.appendChild(HYMN.host);
+    }
+    return HYMN.host;
+  }
+
+  function hymnPlaying(e){ return e.state === 1 || e.state === 3; }
+  function hymnStatusText(e){
+    if (!e.ready) return '찬송 준비 중…';
+    if (e.state === 1 || e.state === 3) return '재생 중';
+    if (e.state === 2) return '일시정지';
+    return '찬송 듣기';
+  }
+  function startPoll(e){
+    if (e.poll) return;
+    e.poll = setInterval(function(){ paintPlayer(e); }, 500);
+  }
+  function stopPoll(e){
+    if (e.poll){ clearInterval(e.poll); e.poll = null; }
+  }
+
+  /* 한 곡이 재생되면 다른 곡은 저절로 멈춥니다. */
+  function pauseOthers(cur){
+    for (var i = 0; i < HYMN.entries.length; i++){
+      var o = HYMN.entries[i];
+      if (o === cur) continue;
+      if (o.player && hymnPlaying(o)){
+        try{ o.player.pauseVideo(); }catch(err){}
+      }
+    }
+  }
+
+  function startPlayer(e){
+    if (e.initing || e.player || e.error || e.dead) return;
+    e.initing = true;
+    var slot = document.createElement('div');
+    slot.style.cssText = 'width:1px;height:1px;overflow:hidden';
+    hymnHost().appendChild(slot);
+    e.slot = slot;
+    loadYouTubeApi().then(function(YT){
+      e.player = new YT.Player(slot, {
+        videoId: e.vid,
+        width: 1,
+        height: 1,
+        playerVars: { autoplay:0, controls:0, disablekb:1, playsinline:1, rel:0, modestbranding:1, iv_load_policy:3, fs:0,
+          origin: location.origin, widget_referrer: location.href },
+        events: {
+          onReady: function(ev){
+            e.ready = true;
+            try{ e.duration = ev.target.getDuration() || 0; }catch(err){ e.duration = 0; }
+            paintPlayer(e);
+          },
+          onStateChange: function(ev){
+            e.state = ev.data;
+            if (ev.data === 1 || ev.data === 3){ pauseOthers(e); startPoll(e); }
+            else stopPoll(e);
+            if (ev.data === 0){ try{ ev.target.seekTo(0, true); }catch(err){} }
+            paintPlayer(e);
+          },
+          onError: function(ev){
+            e.error = (ev.data === 101 || ev.data === 150) ? 'restricted' : 'failed';
+            stopPoll(e);
+            try{ ev.target.destroy(); }catch(err){}
+            e.player = null;
+            if (e.slot && e.slot.parentNode) e.slot.parentNode.removeChild(e.slot);
+            e.slot = null;
+            paintPlayer(e);
+          },
+        },
+      });
+    }).catch(function(){
+      e.error = 'api';
+      if (e.slot && e.slot.parentNode) e.slot.parentNode.removeChild(e.slot);
+      e.slot = null;
+      paintPlayer(e);
+    });
+  }
+
+  function togglePlayer(e){
+    if (e.error || e.dead) return;
+    if (!e.ready || !e.player){
+      if (!e.initing) startPlayer(e);
+      toast('찬송을 준비하고 있어요');
+      return;
+    }
+    try{
+      if (hymnPlaying(e)) e.player.pauseVideo();
+      else e.player.playVideo();
+    }catch(err){ toast('잠시 후 다시 눌러 주세요'); }
+  }
+
+  function paintPlayer(e){
+    var el = e.el;
+    if (!el || e.dead) return;
+    if (e.error){
+      if (el.getAttribute('data-state') === 'error') return;
+      var msg = e.error === 'restricted' ? '외부 재생이 제한된 영상이에요'
+        : (e.error === 'api' ? '이 화면에서는 유튜브 재생이 열리지 않아요' : '지금은 영상을 불러오지 못했어요');
+      var fb = document.createElement('div');
+      fb.className = 'hymn-player fallback';
+      fb.setAttribute('data-state', 'error');
+      var ico = document.createElement('span');
+      ico.className = 'hp-ico'; ico.appendChild(glyphNote(18));
+      var txt = document.createElement('span');
+      txt.className = 'hp-txt'; txt.textContent = msg;
+      var link = document.createElement('a');
+      link.className = 'hp-link'; link.href = 'https://www.youtube.com/watch?v=' + e.vid;
+      link.target = '_blank'; link.rel = 'noopener'; link.textContent = '유튜브에서 듣기';
+      fb.appendChild(ico); fb.appendChild(txt); fb.appendChild(link);
+      if (el.parentNode) el.parentNode.replaceChild(fb, el);
+      e.el = fb; e.dead = true;
+      return;
+    }
+    var playing = hymnPlaying(e);
+    e.btn.textContent = '';
+    e.btn.appendChild(playing ? glyphPause() : glyphPlay());
+    e.btn.setAttribute('aria-label', (playing ? '찬송 일시정지' : '찬송 듣기') + (e.name ? ': ' + e.name : ''));
+    e.label.textContent = hymnStatusText(e);
+    el.setAttribute('data-state', playing ? 'playing' : (e.state === 2 ? 'paused' : 'idle'));
+    el.setAttribute('data-ready', e.ready ? '1' : '0');
+    var cur = 0, dur = e.duration || 0;
+    if (e.player && e.ready){
+      try{
+        cur = e.player.getCurrentTime() || 0;
+        dur = e.player.getDuration() || dur;
+        e.duration = dur;
+      }catch(err){}
+    }
+    if (dur > 0){
+      e.fill.style.width = Math.min(100, (cur / dur) * 100).toFixed(1) + '%';
+      e.time.textContent = clockText(cur) + ' / ' + clockText(dur);
+    } else {
+      e.fill.style.width = '0%';
+      e.time.textContent = '';
+    }
+  }
+
+  function initHymnPlayers(){
+    var nodes = document.querySelectorAll('.hymn-player[data-vid]');
+    for (var i = 0; i < nodes.length; i++){
+      (function(el){
+        var vid = el.getAttribute('data-vid') || youtubeVideoId(el.getAttribute('data-url') || '');
+        if (!vid) return;
+        var e = {
+          vid: vid, name: el.getAttribute('data-name') || '', el: el,
+          btn: el.querySelector('.hp-play'), label: el.querySelector('.hp-state'),
+          time: el.querySelector('.hp-time'), fill: el.querySelector('.hp-bar > i'),
+          player: null, slot: null, ready: false, state: -1, error: '', duration: 0, poll: null, initing: false, dead: false
+        };
+        if (!e.btn || !e.label) return;
+        HYMN.entries.push(e);
+        e.btn.addEventListener('click', function(){ togglePlayer(e); });
+        paintPlayer(e);
+        startPlayer(e);            /* 화면을 열 때 미리 준비해 두어 첫 클릭에 바로 재생 */
+      })(nodes[i]);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initHymnPlayers);
+  else initHymnPlayers();
 })();
 </script>
 </body>

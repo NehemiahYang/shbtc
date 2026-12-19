@@ -416,6 +416,18 @@ a.passage-lead{text-decoration:none}
 .past-bar.is-past>svg{opacity:1}
 @media (max-width:420px){ .past-bar select{font-size:.84rem} }
 
+/* ---------- 기간 한정 특별 예배 바로가기 (성탄 감사 예배 · 송구영신 예배 · 새벽 말씀 화면 맨 위) ---------- */
+.special-banner{display:flex;align-items:center;gap:.6rem;margin:0 0 .2rem;
+  background:linear-gradient(165deg,var(--gold-soft),var(--paper2));border:1px solid var(--gold-line);
+  border-radius:.95rem;padding:.6rem .75rem .6rem .65rem;text-decoration:none;color:var(--ink);
+  box-shadow:var(--shadow-sm);transition:transform .08s ease}
+.special-banner:active{transform:scale(.985)}
+.special-banner .sb-em{flex:none;width:2.25rem;height:2.25rem;border-radius:.7rem;background:var(--paper);
+  border:1px solid var(--gold-line);display:grid;place-items:center;font-size:1.12rem;line-height:1}
+.special-banner .sb-t{flex:1;min-width:0;font-size:.94rem;font-weight:800;letter-spacing:-.01em;line-height:1.4;
+  color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.special-banner .sb-go{flex:none;color:var(--gold);font-size:1.2rem;font-weight:800;line-height:1;opacity:.85}
+
 /* ---------- 말씀 묵상 카드 (3:4) ---------- */
 .med-card{margin-top:.95rem}
 .med-card .frame{position:relative;aspect-ratio:3/4;border-radius:1.05rem;overflow:hidden;isolation:isolate;
@@ -1814,6 +1826,9 @@ async function api(path, opts){
       // ?preview_day=sat 처럼 화면을 미리 확인할 때 서버도 같은 날 기준으로 답하게 합니다.
       const pv = (sp.get('preview_day') || '').trim();
       if (pv) extra.push('preview_day=' + encodeURIComponent(pv.slice(0, 12)));
+      // ?preview_date=2026-12-21 — 기간 한정 특별 예배 바로가기를 그 날짜 기준으로 미리 확인합니다.
+      const pvd = (sp.get('preview_date') || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(pvd)) extra.push('preview_date=' + encodeURIComponent(pvd));
       // /sermon/<날짜> 주소로 들어왔을 때는 그 날의 말씀을 받습니다.
       if (S.sermonDate) extra.push('date=' + encodeURIComponent(S.sermonDate));
     }catch(e){}
@@ -3374,6 +3389,10 @@ function renderSermon(){
     return;
   }
 
+  // 기간 한정 특별 예배 바로가기 (성탄 감사 예배 · 송구영신 예배) — 서버가 해당 기간에만 내려 줍니다.
+  const specialBanner = (!pinned) ? specialBannerNode(data.special_banner) : null;
+  if (specialBanner) wrap.append(specialBanner);
+
   // 오늘 순 방문자 — 같은 사람이 여러 번 들어와도 하루에 한 번만 셉니다.
   const todayVisits = (data.visits && data.visits.today) || 0;
   const visitChip = () => h('span', { class:'visit-today', text: T('Today {0}명', [num(todayVisits)]) });
@@ -3480,6 +3499,23 @@ function renderSermon(){
 
   pane.append(wrap);
   renderComposer();
+}
+
+/* ---------- 기간 한정 특별 예배 바로가기 (성탄 감사 예배 · 송구영신 예배) ----------
+   서버(/api/load)가 Asia/Seoul 날짜 기준 해당 기간에만 special_banner 를 내려 줍니다.
+   12/21~12/25: 성탄 감사 예배 말씀 & 순서지 보기 → /special/2026-12-25
+   12/28~12/31: 송구영신 예배 말씀 & 정보 보기 → /special/2026-12-31
+   그 밖의 날은 special_banner 가 없어 아무것도 그리지 않습니다. */
+function specialBannerNode(sb){
+  if (!sb || !sb.href) return null;
+  const text = String(sb.label || '').trim();
+  if (!text) return null;
+  return h('a', { class:'special-banner', id:'special-banner', href: sb.href,
+      'aria-label': ((sb.emoji || '') + ' ' + text).trim() },
+    h('span', { class:'sb-em', 'aria-hidden':'true', text: sb.emoji || '\u2726' }),
+    h('span', { class:'sb-t', text: text }),
+    h('span', { class:'sb-go', 'aria-hidden':'true', text: '\u203A' }),
+  );
 }
 
 /* ---------- 지난 새벽 말씀 배달 보기 (한 줄 드랍다운) ----------
