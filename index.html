@@ -3322,6 +3322,9 @@ async function submitSundayPrayer(ta, nameInput){
   if (S.busy) return;
   S.busy = true;
   const payload = { body };
+  // 화면에 보이던 주일(다가오는 주일)에 이 기도문을 남깁니다.
+  const shownSunday = (S.data && S.data.sunday_prep && S.data.sunday_prep.sunday) || '';
+  if (shownSunday) payload.sunday_date = shownSunday;
   if (nameInput){
     rememberGuestName(nameInput.value);
     if (guestName) payload.name = guestName;

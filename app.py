@@ -535,6 +535,28 @@ def now_kst_str():
     return now().strftime("%Y-%m-%dT%H:%M")
 
 
+def kst_date_of(ts):
+    """UTC ISO 시각 문자열(예: 2026-12-12T01:37:42Z)을 한국 날짜로 바꿉니다. 읽지 못하면 None."""
+    s = (ts or "").strip()
+    if not s:
+        return None
+    try:
+        dt = datetime.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=datetime.timezone.utc)
+    return dt.astimezone(KST).date()
+
+
+def sunday_of_date(day=None):
+    """그 날이 속한 주일(일요일) — 주일이면 그날, 그 밖의 날이면 다가오는 주일. 토요일이면 내일입니다."""
+    day = day or now().date()
+    if day.weekday() == 6:
+        return day
+    return day + datetime.timedelta(days=6 - day.weekday())
+
+
 def data_dir():
     d = os.environ.get("DATA_DIR") or "."
     try:
@@ -713,7 +735,9 @@ CREATE TABLE IF NOT EXISTS sunday_prayers(
   guest_name TEXT DEFAULT '',
   guest_key TEXT DEFAULT '',
   body TEXT NOT NULL,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  -- 이 기도문이 속한 주일(YYYY-MM-DD). 토요일에 남긴 기도문은 내일 주일, 주일에 남긴 기도문은 그날 주일에 속합니다.
+  sunday_date TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS sunday_prayer_amens(
   prayer_id INTEGER NOT NULL,
@@ -1013,6 +1037,21 @@ def ensure_db():
     bcols = {r["name"] for r in con.execute("PRAGMA table_info(sunday_bulletins)").fetchall()}
     if "image_urls_json" not in bcols:
         con.execute("ALTER TABLE sunday_bulletins ADD COLUMN image_urls_json TEXT NOT NULL DEFAULT '[]'")
+    # 주일을 준비하는 기도문 — 이제 해당 주일(sunday_date) 것만 보여 줍니다.
+    # 기존 기도문은 지우지 않고, 적은 때(한국 날짜)를 기준으로 그 주일을 빈칸에만 채워 넣습니다(한 번만, 멱등).
+    # 예: 2026-12-12(토) 10:37 에 적은 기도문 → 2026-12-13 주일 소속.
+    spcols = {r["name"] for r in con.execute("PRAGMA table_info(sunday_prayers)").fetchall()}
+    if "sunday_date" not in spcols:
+        con.execute("ALTER TABLE sunday_prayers ADD COLUMN sunday_date TEXT NOT NULL DEFAULT ''")
+    con.execute("CREATE INDEX IF NOT EXISTS idx_sunday_prayers_sunday ON sunday_prayers(sunday_date, created_at)")
+    for r in con.execute(
+        "SELECT id, created_at FROM sunday_prayers WHERE COALESCE(sunday_date,'')=''"
+    ).fetchall():
+        d_ = kst_date_of(r["created_at"]) or now().date()
+        con.execute(
+            "UPDATE sunday_prayers SET sunday_date=? WHERE id=? AND COALESCE(sunday_date,'')=''",
+            (sunday_of_date(d_).strftime("%Y-%m-%d"), r["id"]),
+        )
     con.commit()
     seed(con)
 
@@ -1954,13 +1993,33 @@ def weekly_sermons(con, u=None, gk="", lang="ko", day=None):
     return out
 
 
+def normalize_sunday_date(raw):
+    """화면이 보낸 sunday_date(YYYY-MM-DD)가 다가오는 주일 기준 한 주 안의 진짜 주일 날짜일 때만 받습니다.
+    아니면 빈 값을 돌려주고, 부르는 쪽에서 this_sunday() 로 정합니다."""
+    raw = (raw or "").strip()
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", raw):
+        return ""
+    try:
+        d_ = datetime.datetime.strptime(raw, "%Y-%m-%d").date()
+    except ValueError:
+        return ""
+    if d_.weekday() != 6:
+        return ""
+    if abs((d_ - this_sunday()).days) > 7:
+        return ""
+    return raw
+
+
 def sunday_prep_payload(con, u=None, gk="", lang="ko", limit=60):
-    """주일을 준비하는 기도문 목록 — 비로그인 방문자도 이름(또는 익명)으로 남길 수 있습니다."""
+    """주일을 준비하는 기도문 목록 — 다가오는 주일(sunday_date)에 속한 기도문만 보여 줍니다.
+    지난 주일 기도문은 지워지지 않고 DB에 그 주일 소속으로 남아 있습니다."""
+    sunday = this_sunday().strftime("%Y-%m-%d")
     rows = con.execute(
         "SELECT p.*, u.name AS name, u.position AS position, u.role AS role"
         " FROM sunday_prayers p LEFT JOIN users u ON u.id = p.author_id"
+        " WHERE p.sunday_date=?"
         " ORDER BY p.created_at DESC, p.id DESC LIMIT ?",
-        (limit,),
+        (sunday, limit),
     ).fetchall()
     ids = [r["id"] for r in rows]
     amens = {}
@@ -1997,10 +2056,14 @@ def sunday_prep_payload(con, u=None, gk="", lang="ko", limit=60):
                 "mine": r["id"] in mine,
             }
         )
-    total = con.execute("SELECT COUNT(*) c FROM sunday_prayers").fetchone()["c"]
-    amen_total = con.execute("SELECT COUNT(*) c FROM sunday_prayer_amens").fetchone()["c"]
+    total = con.execute("SELECT COUNT(*) c FROM sunday_prayers WHERE sunday_date=?", (sunday,)).fetchone()["c"]
+    amen_total = con.execute(
+        "SELECT COUNT(*) c FROM sunday_prayer_amens a JOIN sunday_prayers p ON p.id = a.prayer_id"
+        " WHERE p.sunday_date=?",
+        (sunday,),
+    ).fetchone()["c"]
     return {
-        "sunday": this_sunday().strftime("%Y-%m-%d"),
+        "sunday": sunday,
         "prayers": out,
         "count": total,
         "amen_total": amen_total,
@@ -2328,10 +2391,7 @@ def bulletin_active():
 
 def this_sunday(day=None):
     """이번 주 일요일 — 주일이면 오늘, 그 밖의 날이면 다가오는 일요일."""
-    day = day or now().date()
-    if day.weekday() == 6:
-        return day
-    return day + datetime.timedelta(days=6 - day.weekday())
+    return sunday_of_date(day or now().date())
 
 
 def sunday_bulletin_row_payload(con, row, lang="ko", u=None, gk="", include_days=True):
@@ -3815,12 +3875,14 @@ def api_sunday_prayer():
     name = (d_.get("name") or "").strip()[:20]
     if not body:
         return jsonify(ok=False, code="empty", message="기도문을 적어 주세요."), 400
+    # 화면에 보이던 주일(sunday_date)을 그대로 저장합니다. 토요일 밤이 지나 주일이 되어도 같은 주일에 남습니다.
+    sunday_date = normalize_sunday_date(d_.get("sunday_date")) or this_sunday().strftime("%Y-%m-%d")
     gk = "" if u else guest_key(create=True)
     if not u and gk and guest_recent(con, "sunday_prayers", gk) >= 10:
         return jsonify(ok=False, code="too_many", message="잠시 뒤에 다시 남겨 주세요."), 429
     con.execute(
-        "INSERT INTO sunday_prayers(author_id,guest_name,guest_key,body,created_at) VALUES(?,?,?,?,?)",
-        (u["id"] if u else None, name, gk, body, iso()),
+        "INSERT INTO sunday_prayers(author_id,guest_name,guest_key,body,created_at,sunday_date) VALUES(?,?,?,?,?,?)",
+        (u["id"] if u else None, name, gk, body, iso(), sunday_date),
     )
     gained = 0
     if u:
