@@ -2414,6 +2414,41 @@ JUBO_MAX_ISSUES = 12
 JUBO_TEMPLATE_FILE = "jubo.html"
 _JUBO_CACHE = {"mtime": None, "text": ""}
 
+# ---------------------------------------------------------------- 특별 절기 예배 순서지
+# 성탄 감사 예배 · 송구영신 예배처럼 절기에만 드리는 특별 예배 순서지는 스마트처치 주일 주보와 따로,
+# 앱에 함께 담은 그림 파일(assets/bulletins/<날짜>/page1.webp·page2.webp)로 /jubo 웹진에 올립니다.
+# 그 폴더에 그림이 들어오는 순간 /jubo 목록과 특별 말씀 화면의 「순서지 보기」 버튼이 저절로 켜집니다.
+SPECIAL_BULLETINS = {
+    "2026-12-25": {
+        "title": "2026년 성탄 감사 예배 순서지",
+        "pick": "2026년 12월 25일 (성탄 감사 예배)",
+        "og_title": "성탄 감사 예배 순서지 · 성현벧엘교회",
+        "og_desc": "2026년 12월 25일(금) 오전 11시 성탄 감사 예배 순서지를 웹진으로 만나보세요.",
+        "h1": "성현벧엘교회 2026년 성탄 감사 예배 순서지",
+        "passage": "누가복음 2장 25~32절",
+        "sermon_title": "내 눈이 주의 구원을 보았사오니",
+    },
+    "2026-12-31": {
+        "title": "2026년 송구영신 예배 순서지",
+        "pick": "2026년 12월 31일 (송구영신 예배)",
+        "og_title": "송구영신 예배 순서지 · 성현벧엘교회",
+        "og_desc": "2026년 12월 31일(목) 오후 9시 송구영신 예배 순서지를 웹진으로 만나보세요.",
+        "h1": "성현벧엘교회 2026년 송구영신 예배 순서지",
+        "passage": "누가복음 2장 36~38절",
+        "sermon_title": "감사와 기도의 자리로 여는 새해",
+    },
+}
+BULLETIN_ASSET_DIR = os.path.join("assets", "bulletins")
+
+
+def special_bulletin_images(day_str):
+    """특별 절기 순서지 그림 주소 — assets/bulletins/<날짜>/page1.webp(·page2.webp) 가 있을 때만."""
+    urls = []
+    for name in ("page1.webp", "page2.webp"):
+        if os.path.isfile(os.path.join(BASE_DIR, BULLETIN_ASSET_DIR, str(day_str), name)):
+            urls.append("/assets/bulletins/%s/%s" % (day_str, name))
+    return urls
+
 
 def jubo_weekday_ko(day):
     """주보 날짜의 요일 — 주일(일요일)은 「일」이 아니라 「주일」로 적습니다."""
@@ -2445,7 +2480,11 @@ def jubo_long_date(day_str):
 
 
 def jubo_bulletins(con, limit=JUBO_MAX_ISSUES):
-    """웹진으로 보여 줄 수 있는 주보 목록 — 사진 주소가 있는 것만, 최신 주일부터."""
+    """웹진으로 보여 줄 수 있는 주보 목록 — 사진 주소가 있는 것만, 최신 날짜부터.
+
+    주일 주보(sunday_bulletins)와 특별 절기 예배 순서지(SPECIAL_BULLETINS)를 날짜 순으로 함께 담습니다.
+    특별 절기 항목은 special=True 이고, 기본 /jubo 화면은 주일 주보 중 가장 최근 것을 엽니다.
+    """
     rows = con.execute(
         "SELECT * FROM sunday_bulletins ORDER BY sunday_date DESC LIMIT ?", (max(1, limit) * 2,)
     ).fetchall()
@@ -2458,15 +2497,44 @@ def jubo_bulletins(con, limit=JUBO_MAX_ISSUES):
             "date": row["sunday_date"],
             "title": jubo_title_for(row["sunday_date"]),
             "label": jubo_short_label(row["sunday_date"]),
+            "pick": jubo_short_label(row["sunday_date"]) + " 주보",
             "sermon_title": row["sermon_title"] or "",
             "passage": row["passage"] or "",
             "source_url": row["source_url"] or "",
             "updated_at": row["updated_at"] or "",
             "image_urls": urls,
+            "special": False,
         })
         if len(out) >= limit:
             break
-    return out
+    for day, meta in SPECIAL_BULLETINS.items():
+        urls = special_bulletin_images(day)
+        if not urls:
+            continue
+        out.append({
+            "date": day,
+            "title": meta["title"],
+            "label": jubo_short_label(day),
+            "pick": meta["pick"],
+            "sermon_title": meta.get("sermon_title", ""),
+            "passage": meta.get("passage", ""),
+            "source_url": "",
+            "updated_at": "",
+            "image_urls": urls,
+            "special": True,
+            "og_title": meta["og_title"],
+            "og_desc": meta["og_desc"],
+            "h1": meta["h1"],
+        })
+    out.sort(key=lambda it: it["date"], reverse=True)
+    return out[:limit]
+
+
+def jubo_default_issue(issues):
+    """기본 /jubo 화면에 열 주보 — 특별 절기 순서지보다 주일 주보 중 가장 최근 것을 먼저 엽니다."""
+    if not issues:
+        return None
+    return next((it for it in issues if not it.get("special")), issues[0])
 
 
 def _jubo_template():
@@ -2490,7 +2558,9 @@ def _jubo_picker_html(issues, current):
     opts = []
     for it in issues:
         sel = " selected" if it["date"] == current else ""
-        opts.append('<option value="%s"%s>%s 주보</option>' % (_seo_escape(it["date"]), sel, _seo_escape(it["label"])))
+        opts.append('<option value="%s"%s>%s</option>' % (
+            _seo_escape(it["date"]), sel, _seo_escape(it.get("pick") or (it["label"] + " 주보"))
+        ))
     return (
         '<div class="pick">'
         '<label class="visually-hidden" for="pickDate">주보 날짜 고르기</label>'
@@ -2514,6 +2584,17 @@ def _jubo_seo_meta(issue, is_latest, requested):
     가장 최근 주보(기본 /jubo)와 지난 날짜 주보(/jubo/<날짜>)의 문구를 나눕니다.
     """
     day = (issue or {}).get("date") or ""
+    if day and (issue or {}).get("special"):
+        # 특별 절기 예배 순서지 — 그 절기에 맞춘 제목과 설명
+        return {
+            "title": issue.get("og_title") or ("%s · 성현벧엘교회" % issue.get("title", "예배 순서지")),
+            "description": issue.get("og_desc") or "예배 순서지를 웹진으로 만나보세요.",
+            "h1": issue.get("h1") or ("성현벧엘교회 " + issue.get("title", "")),
+            "canonical": "%s/jubo/%s" % (SITE_URL, day),
+            "noindex": False,
+            "date": day,
+            "keywords": ", ".join(SEO_KEYWORDS),
+        }
     title_txt = jubo_title_for(day) if day else "주일 주보"
     if day and not is_latest:
         # 지난 날짜 주보 — 「12월 6일 주보 · 성현벧엘교회」
@@ -2541,14 +2622,15 @@ def _jubo_seo_meta(issue, is_latest, requested):
 def _jubo_render(issue, issues, requested=""):
     page = _jubo_template()
     day = (issue or {}).get("date") or ""
-    title_txt = jubo_title_for(day) if day else "주일 주보"
+    title_txt = (issue or {}).get("title") or (jubo_title_for(day) if day else "주일 주보")
     urls = (issue or {}).get("image_urls") or []
     data = {
         "title": title_txt,
         "date": day,
         "pages": [{"url": u} for u in urls],
     }
-    is_latest = bool(issues) and day == issues[0]["date"]
+    default_issue = jubo_default_issue(issues)
+    is_latest = bool(default_issue) and day == default_issue["date"]
     meta = _jubo_seo_meta(issue, is_latest, requested)
     # 검색 로봇이 읽을 본문 — 화면 위 설명과 같은 내용을 머리말 옆에 조용히 둡니다.
     ctx = {
@@ -2595,7 +2677,7 @@ def api_jubo():
     con = get_db()
     issues = jubo_bulletins(con)
     return jsonify(ok=True, data={
-        "latest": issues[0] if issues else None,
+        "latest": jubo_default_issue(issues),
         "bulletins": issues,
         "count": len(issues),
         "viewer": "%s/jubo" % SITE_URL,
@@ -2619,7 +2701,8 @@ def jubo_page(sunday_date=None):
         # 그 날짜 주보가 사진과 함께 저장되어 있지 않으면 최신 주보로 보냅니다.
         return redirect("/jubo", code=302)
     if issues:
-        return _jubo_render(issues[0], issues)
+        # 날짜를 비우면 주일 주보 중 가장 최근 것(예: 2026-12-20 주일) — 특별 절기 순서지는 날짜로 엽니다.
+        return _jubo_render(jubo_default_issue(issues), issues)
     # 아직 사진이 담긴 주보가 없음 — 빈 화면 대신 안내를 보여 줍니다.
     row = con.execute("SELECT * FROM sunday_bulletins ORDER BY sunday_date DESC LIMIT 1").fetchone()
     empty = {
@@ -2629,6 +2712,302 @@ def jubo_page(sunday_date=None):
         "image_urls": [],
     }
     return _jubo_render(empty, issues)
+
+
+# ---------------------------------------------------------------- 특별 절기 말씀 배달 (/special/<날짜>)
+#
+# 성탄 감사 예배(12/25) · 송구영신 예배(12/31)처럼 절기에만 드리는 특별 예배의 말씀을
+# 평일 새벽 말씀 배달과 같은 다섯 영역(본문·찬송·핵심 구절 / 도입 인사 / 묵상 포인트 1·2 /
+# 함께 드리는 기도 / 마무리 축복·서명)으로 전하는 전용 화면입니다.
+# sermons · sunday_bulletins 표는 건드리지 않으므로 평일 새벽 말씀 화면과 예약 말씀은 그대로입니다.
+# 상단·중간의 「📄 … 순서지 보기」 버튼은 assets/bulletins/<날짜>/ 파일이 있을 때만 켜집니다.
+
+SPECIAL_TEMPLATE_FILE = "special.html"
+_SPECIAL_CACHE = {"mtime": None, "text": ""}
+
+
+def _special_godpia_url(book_code, chap, sec):
+    """본문 장절 → 갓피아 성경 읽기 주소 (index.html 의 godpiaUrl 과 같은 규칙)."""
+    return (
+        "https://www.godpia.com/read/reading.asp?ver=gae&vol=%s&chap=%d&sec=%d&goSec=gae_%s_%d_%d"
+        % (book_code, chap, sec, book_code, chap, sec)
+    )
+
+
+SPECIAL_SERVICES = {
+    "2026-12-25": {
+        "kind": "christmas",
+        "badge": "성탄 감사 예배 · 오전 11시",
+        "h1": "성탄 감사 예배 말씀 배달",
+        "date": "2026년 12월 25일(금) · 성현벧엘교회",
+        "lede": "함께 드리는 모든 교회와 성도님께 전합니다",
+        "head_title": "2026 성탄 감사 예배 말씀 배달 · 성현벧엘교회",
+        "desc": "누가복음 2:25~32 「내 눈이 주의 구원을 보았사오니」 — 순서지와 함께 나누는 성탄 말씀",
+        "passage": "누가복음 2장 25~32절",
+        "godpia": _special_godpia_url("luk", 2, 25),
+        "sermon_title": "내 눈이 주의 구원을 보았사오니",
+        "who_sub": "성탄 감사 예배 · 담임목사",
+        "datestamp": "12/25",
+        "hymns": ["110장 고요한 밤 거룩한 밤", "115장 기쁘다 구주 오셨네"],
+        "verse": "주재여 이제는 말씀하신 대로\n종을 평안히 놓아주시는도다\n내 눈이 주의 구원을 보았사오니",
+        "verse_ref": "누가복음 2장 29~30절",
+        "bulletin_day": "2026-12-25",
+        "bulletin_label": "성탄 감사 예배 순서지",
+        "bulletin_pending": "",
+        "intro": (
+            "할렐루야! 우리를 죄와 절망에서 건지시기 위해 이 땅에 오신 예수 그리스도의 은혜와 평강이 "
+            "이 말씀을 함께 나누는 모든 교회와 가정 위에 충만하시기를 축복합니다. 오늘은 온 교회가 함께 모여 "
+            "예수 그리스도의 오심을 기뻐하고 감사로 예배드리는 복된 성탄 감사 예배의 날입니다.\n\n"
+            "오늘 말씀은 12월 31일 송구영신 예배까지 한 호흡으로 이어지는 연말 말씀의 첫 자리입니다. "
+            "2026년 한 해 우리는 ‘구원의 시작, 하나님의 부르심’이라는 주제와 ‘돌아오라 주께로’라는 표어를 "
+            "붙들고 걸어왔습니다. 구원은 우리의 공로나 경건한 노력이 아니라, 하나님께서 먼저 우리를 부르시고 "
+            "구원 서정의 9단계를 따라 친히 이끌어 가시는 전적인 은혜이자 사랑입니다.\n\n"
+            "성탄에 오신 구원자를 고백하는 오늘, 그 은혜와 사랑 앞에 함께 서시기를 바랍니다."
+        ),
+        "points": [
+            {
+                "head": "은혜로 소망을 기다리는 자에게 구원을 주십니다",
+                "body": (
+                    "성전에 올라온 시므온은 ‘의롭고 경건하여 이스라엘의 위로를 기다리는 자’였습니다(눅 2:25). "
+                    "그러나 그의 경건과 기다림은 스스로 만든 공로가 아니라, ‘성령이 그 위에 계시더라’, "
+                    "‘성령의 지시를 받았더니’라는 말씀처럼 성령께서 먼저 역사하시고 약속을 붙들게 하신 은혜의 열매였습니다. "
+                    "시므온이 붙든 것은 자신의 의로움이 아니라 약속하신 구원자 메시아였습니다.\n\n"
+                    "2026년 한 해에도 우리의 힘과 계산으로는 감당할 수 없었던 삶의 무게와 염려, 아픔의 순간들이 있었습니다. "
+                    "그러나 성탄은 바로 그 자리에 하나님께서 먼저 찾아오셔서 ‘위로와 소망’이 되어 주셨음을 알려 줍니다. "
+                    "성령 안에서 소망의 약속을 붙드는 자에게 하나님께서는 구원의 은혜를 베풀어 주십니다."
+                ),
+            },
+            {
+                "head": "예수 그리스도의 구원을 구주와 소망으로 고백합니다",
+                "body": (
+                    "시므온은 아기 예수를 품에 안고 하나님을 ‘주재여’라고 부르며 “내 눈이 주의 구원을 보았사오니”라고 "
+                    "고백했습니다(눅 2:29~30). 연약한 아기로 오셨지만, 그분은 장차 십자가에서 우리의 죄값을 대신 치르시고 "
+                    "우리를 구속하실 구원자이셨습니다. 예수 그리스도를 고백한다는 것은 내 의지로 무언가를 만들어 내는 것이 "
+                    "아니라, 하나님께서 우리를 구원하시기로 작정하신 그 크신 은혜 아래 이미 붙들린 존재임을 믿음으로 "
+                    "시인하는 것입니다.\n\n"
+                    "시므온은 그분을 ‘이방을 비추는 빛’이요 ‘이스라엘의 영광’이라고 고백했습니다(눅 2:32). "
+                    "구원의 약속과 길은 이미 열렸고, 그 영광의 완성은 주님께서 다시 오실 그날에 남아 있습니다. "
+                    "이미 주신 구원의 은혜를 고백하며 다시 오실 주님을 기다리는 소망의 빛을 비추며 살아갑시다. "
+                    "12월 ‘고백’의 말씀을 붙든 우리는 이제 2027년 ‘구원의 확신, 믿음으로 사는 삶’의 새해를 향해 나아갑니다."
+                ),
+            },
+        ],
+        "prayer": [
+            ("[은혜의 소망]", "성령의 인도하심 속에서 구원의 위로를 바라보게 하옵소서."),
+            ("[구주의 고백]", "예수 그리스도의 구원을 나의 구주와 소망으로 고백하게 하옵소서."),
+        ],
+        "blessing": (
+            "“여호와는 네게 복을 주시고 너를 지키시기를 원하며, 여호와는 그의 얼굴을 네게 비추사 은혜 베푸시기를 원하며, "
+            "여호와는 그 얼굴을 네게로 향하여 드사 평강 주시기를 원하노라.”"
+        ),
+        "closing": (
+            "오늘 성탄 감사 예배에서 시작된 고백이 12월 31일 송구영신 예배까지 이어지는 은혜로운 호흡이 되기를 바랍니다. "
+            "십자가의 구속과 은혜를 믿음으로 고백할 때, 우리의 삶은 흔들리지 않는 소망 위에 서게 될 것입니다."
+        ),
+        "sign": "성현벧엘교회 담임목사 양희원",
+        "series": {
+            "href": "/special/2026-12-31",
+            "kicker": "이어지는 말씀",
+            "title": "▶ 이어지는 송구영신 예배 말씀 보기",
+            "sub": "감사와 기도의 자리로 여는 새해 · 2026년 12월 31일(목) 오후 9시",
+        },
+    },
+    "2026-12-31": {
+        "kind": "newyear",
+        "badge": "송구영신 예배 · 오후 9시",
+        "h1": "송구영신 예배 말씀 배달",
+        "date": "2026년 12월 31일(목) · 성현벧엘교회",
+        "lede": "한 해를 감사로 닫고 새해를 기도와 예배로 여는 모든 교회와 성도님께 전합니다",
+        "head_title": "2026 송구영신 예배 말씀 배달 · 성현벧엘교회",
+        "desc": "누가복음 2:36~38 「감사와 기도의 자리로 여는 새해」 — 한 해의 감사와 새해의 기도로 나누는 말씀",
+        "passage": "누가복음 2장 36~38절",
+        "godpia": _special_godpia_url("luk", 2, 36),
+        "sermon_title": "감사와 기도의 자리로 여는 새해",
+        "who_sub": "송구영신 예배 · 담임목사",
+        "datestamp": "12/31",
+        "hymns": [],
+        "verse": "마침 이 때에 나아와서\n하나님께 감사하고\n예루살렘의 속량을 바라는\n모든 사람에게 그에 대하여 말하니라",
+        "verse_ref": "누가복음 2장 38절",
+        "bulletin_day": "2026-12-31",
+        "bulletin_label": "송구영신 예배 순서지",
+        "bulletin_pending": "순서지는 준비 중입니다. 순서지가 올라오면 이 자리에서 바로 보실 수 있습니다.",
+        "intro": (
+            "할렐루야! 2026년의 마지막 날, 한 해를 감사로 마무리하고 2027년 새해를 맞이하는 송구영신 예배의 자리에 "
+            "함께하신 모든 교회와 성도님을 주님의 이름으로 환영하고 축복합니다.\n\n"
+            "오늘 말씀은 지난 12월 25일 성탄 감사 예배에 이어지는 연말 연속 시리즈의 두 번째 말씀입니다. "
+            "성탄절에 우리는 소망으로 오신 아기 예수님을 품에 안고 “내 눈이 주의 구원을 보았사오니”라고 고백했던 "
+            "시므온을 만났습니다. 성탄에 고백한 소망이 한 해의 감사로 이어지고, 그 감사가 새해의 기도와 예배로 "
+            "깊어지기를 바랍니다.\n\n"
+            "우리는 2026년 한 해 동안 ‘구원의 시작, 하나님의 부르심’이라는 주제와 ‘돌아오라 주께로’라는 표어를 "
+            "붙들고 걸어왔습니다. 이제 12월 ‘고백’의 여정을 지나 2027년 ‘구원의 확신’, 표어 ‘믿음으로 사는 삶’의 "
+            "새해를 바라보고 있습니다. 오늘 이 자리에서 지나온 한 해를 감사로 고백하고, 기도와 예배의 자리를 새롭게 "
+            "세우는 은혜를 함께 나누시기를 바랍니다."
+        ),
+        "points": [
+            {
+                "head": "성탄의 소망으로 한 해를 감사로 고백합니다",
+                "body": (
+                    "오늘 본문에는 시므온과 함께 성전에서 아기 예수님을 만난 여선지자 안나가 나옵니다. 안나는 결혼한 지 "
+                    "일곱 해 만에 남편을 잃고 팔십사 세가 되도록 홀로 살았지만, 성전을 떠나지 않고 주야로 금식하며 기도함으로 "
+                    "하나님을 섬겼습니다(눅 2:36~37). 그러나 아기 예수님을 마주한 그녀는 원망이나 한탄이 아니라 "
+                    "“하나님께 감사하고”라고 반응했습니다(눅 2:38). 자신의 인생 한복판에 구원의 소망이신 예수님께서 "
+                    "찾아오셨음을 깨달았기 때문입니다.\n\n"
+                    "우리의 2026년 한 해도 마찬가지입니다. 염려가 찾아오고 힘에 부치는 순간이 있었지만, 여기까지 올 수 있었던 "
+                    "것은 우리의 힘이나 완벽한 조건 때문이 아니라, 소망의 하나님께서 우리를 부르시고 돌이키시며 끝까지 "
+                    "동행해 주신 은혜 때문입니다. 후회와 자책보다 “모든 것이 하나님의 은혜였습니다”라고 고백하며 2026년을 "
+                    "감사로 마무리하시기를 축복합니다."
+                ),
+            },
+            {
+                "head": "은혜 안에서 기도와 예배의 자리를 세워 새해를 엽니다",
+                "body": (
+                    "본문의 ‘주야로 금식하며 기도함으로 섬김’은 구원을 끌어낸 공로나 조건이 아니라, 성령께서 깨우치시고 "
+                    "약속을 붙들게 하신 은혜 안에서 구속주를 기다린 믿음의 반응이었습니다. 2027년 ‘구원의 확신, "
+                    "믿음으로 사는 삶’의 새해를 맞으며, 흔들리지 않는 믿음과 구원의 확신을 누리는 통로가 바로 기도와 "
+                    "예배입니다.\n\n"
+                    "거창한 결심만이 아니라 새해 첫날부터 시작할 수 있는 작은 첫걸음을 내디뎌 봅시다. 하루에 단 10분이라도 "
+                    "말씀을 펴고 기도하는 나만의 시간을 정해 보시고, 주일 예배와 수요예배, 금요기도회, 새벽기도회 등 "
+                    "공 예배 자리에 10분 일찍 도착해 마음을 가다듬으며 예배를 준비하고 실천하시기를 권합니다. 그 작은 "
+                    "기도와 예배의 실천이 우리 교회의 공 예배를 살리고, 안나처럼 속량을 바라는 이웃에게 복음의 소망을 "
+                    "전하는 공동체가 될 것입니다."
+                ),
+            },
+        ],
+        "prayer": [
+            ("[감사의 고백]", "지난 한 해를 지켜주신 구원의 은혜를 감사로 고백하게 하옵소서."),
+            ("[기도와 예배]", "새해에는 기도의 자리를 구별하고 공 예배를 철저히 지키게 하옵소서."),
+        ],
+        "blessing": (
+            "“여호와는 네게 복을 주시고 너를 지키시기를 원하며, 여호와는 그의 얼굴을 네게 비추사 은혜 베푸시기를 원하며, "
+            "여호와는 그 얼굴을 네게로 향하여 드사 평강 주시기를 원하노라.”"
+        ),
+        "closing": (
+            "성탄의 소망으로 지나온 한 해를 감사로 고백합시다. 그리고 은혜 안에서 기도와 예배의 자리를 세워, "
+            "2027년 ‘구원의 확신, 믿음으로 사는 삶’의 새해를 은혜로 열어갑시다. 새해의 모든 날과 예배와 기도의 자리 위에 "
+            "하나님의 크신 은혜와 평강이 넘치기를 주님의 이름으로 축원합니다."
+        ),
+        "sign": "성현벧엘교회 담임목사 양희원",
+        "series": {
+            "href": "/special/2026-12-25",
+            "kicker": "지난 말씀",
+            "title": "◀ 지난 성탄 감사 예배 말씀 보기",
+            "sub": "내 눈이 주의 구원을 보았사오니 · 2026년 12월 25일(금) 성탄 감사 예배",
+        },
+    },
+}
+
+
+def _special_template():
+    """special.html 원본 — 파일이 바뀌면 다시 읽습니다."""
+    path = os.path.join(BASE_DIR, SPECIAL_TEMPLATE_FILE)
+    try:
+        mtime = os.path.getmtime(path)
+    except OSError:
+        mtime = None
+    if _SPECIAL_CACHE["mtime"] != mtime or not _SPECIAL_CACHE["text"]:
+        with open(path, "r", encoding="utf-8") as fh:
+            _SPECIAL_CACHE["text"] = fh.read()
+        _SPECIAL_CACHE["mtime"] = mtime
+    return _SPECIAL_CACHE["text"]
+
+
+def _special_bulletin_html(spec, mid=False):
+    """순서지 버튼(그림이 있으면) 또는 준비 중 안내 — 상단과 카드 중간에 한 번씩."""
+    day = spec.get("bulletin_day") or ""
+    label = spec.get("bulletin_label") or "예배 순서지"
+    if day and special_bulletin_images(day):
+        cls = "btn primary bulletin-btn" + (" mid-bulletin" if mid else "")
+        return '<a class="%s" href="/jubo/%s">📄 %s 보기</a>' % (cls, _seo_escape(day), _seo_escape(label))
+    pending = spec.get("bulletin_pending") or ""
+    if pending and not mid:
+        return (
+            '<div class="bulletin-note" role="note"><span class="bn-ic" aria-hidden="true">📄</span>'
+            '<div><strong>%s 준비 중</strong><span class="bn-t">%s</span></div></div>'
+            % (_seo_escape(label), _seo_escape(pending))
+        )
+    return ""
+
+
+def _special_render(day_str, spec):
+    page = _special_template()
+    canonical = "%s/special/%s" % (SITE_URL, day_str)
+    chips = [
+        '<a class="sm-chip passage" href="%s" target="_blank" rel="noopener noreferrer" '
+        'aria-label="%s — 갓피아에서 본문 전체 읽기"><span class="k">본문</span><span class="v">%s</span>'
+        '<span class="gp">↗</span></a>'
+        % (_seo_escape(spec["godpia"]), _seo_escape(spec["passage"]), _seo_escape(spec["passage"]))
+    ]
+    for hymn in spec.get("hymns") or []:
+        chips.append('<span class="sm-chip hymn"><span class="k">찬송</span><span class="v">%s</span></span>' % _seo_escape(hymn))
+    points = []
+    for i, p in enumerate(spec.get("points") or [], 1):
+        points.append(
+            '<div class="point-card"><div class="point-no">%d</div><div class="pc"><h3>%s</h3><p>%s</p></div></div>'
+            % (i, _seo_escape(p["head"]), _seo_escape(p["body"]))
+        )
+    prayer = "".join(
+        '<p><strong>%s</strong> %s</p>' % (_seo_escape(k), _seo_escape(v)) for k, v in (spec.get("prayer") or [])
+    )
+    series = spec.get("series") or {}
+    series_html = ""
+    if series.get("href"):
+        series_html = (
+            '<a class="series-link" href="%s"><span class="sl-k">%s</span>'
+            '<span class="sl-t">%s</span><span class="sl-s">%s</span></a>'
+            % (
+                _seo_escape(series["href"]),
+                _seo_escape(series.get("kicker", "")),
+                _seo_escape(series.get("title", "")),
+                _seo_escape(series.get("sub", "")),
+            )
+        )
+    share = {"title": spec["head_title"], "text": spec["desc"], "url": canonical}
+    js = json.dumps(share, ensure_ascii=False)
+    js = js.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    repl = {
+        "__SP_HEAD_TITLE__": _seo_escape(spec["head_title"]),
+        "__SP_OG_TITLE__": _seo_escape(spec["head_title"]),
+        "__SP_DESC__": _seo_escape(spec["desc"]),
+        "__SP_CANONICAL__": _seo_escape(canonical),
+        "__SP_SITE__": _seo_escape(SITE_URL),
+        "__SP_BADGE__": _seo_escape(spec["badge"]),
+        "__SP_H1__": _seo_escape(spec["h1"]),
+        "__SP_DATE__": _seo_escape(spec["date"]),
+        "__SP_LEDE__": _seo_escape(spec["lede"]),
+        "__SP_PASSAGE__": _seo_escape(spec["passage"]),
+        "__SP_SERMON_TITLE__": _seo_escape(spec["sermon_title"]),
+        "__SP_WHO_SUB__": _seo_escape(spec["who_sub"]),
+        "__SP_DATESTAMP__": _seo_escape(spec["datestamp"]),
+        "__SP_CHIPS__": '<div class="sm-chips">%s</div>' % "".join(chips),
+        "__SP_GODPIA_HINT__": "본문 장절을 누르시면 ‘갓피아 성경’에서 본문 전체를 읽으실 수 있습니다.",
+        "__SP_VERSE__": _seo_escape("“" + spec["verse"] + "”"),
+        "__SP_VERSE_REF__": _seo_escape(spec["verse_ref"]),
+        "__SP_INTRO__": _seo_escape(spec["intro"]),
+        "__SP_POINTS__": "".join(points),
+        "__SP_PRAYER__": prayer,
+        "__SP_BLESSING__": _seo_escape(spec["blessing"]),
+        "__SP_CLOSING__": _seo_escape(spec["closing"]),
+        "__SP_SIGN__": _seo_escape(spec["sign"]),
+        "__SP_BULLETIN_TOP__": _special_bulletin_html(spec, mid=False),
+        "__SP_BULLETIN_MID__": _special_bulletin_html(spec, mid=True),
+        "__SP_SERIES__": series_html,
+        "__SP_DATA__": js,
+    }
+    for key, value in repl.items():
+        page = page.replace(key, value)
+    resp = Response(page, mimetype="text/html")
+    resp.headers["Content-Type"] = "text/html; charset=utf-8"
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@app.get("/special/<day_str>", strict_slashes=False)
+def special_page(day_str):
+    """특별 절기 예배 말씀 배달 — 성탄 감사 예배(2026-12-25) · 송구영신 예배(2026-12-31)."""
+    spec = SPECIAL_SERVICES.get((day_str or "").strip())
+    if not spec:
+        return redirect("/", code=302)
+    return _special_render(day_str.strip(), spec)
 
 
 def post_payload(con, r, with_comments=2, reveal=None, lang="ko"):
@@ -4455,6 +4834,12 @@ def sitemap_xml():
             "  <url><loc>%s/jubo/%s</loc><lastmod>%s</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>"
             % (SITE_URL, it["date"], it["date"])
         )
+    # 특별 절기 예배 말씀 배달(/special/<날짜>)
+    for day in SPECIAL_SERVICES:
+        xml.append(
+            "  <url><loc>%s/special/%s</loc><lastmod>%s</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>"
+            % (SITE_URL, day, day)
+        )
     for r in rows:
         xml.append(
             "  <url><loc>%s/sermon/%s</loc><lastmod>%s</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>"
@@ -4507,6 +4892,19 @@ def static_asset(filename):
     if filename not in STATIC_FILES:
         return jsonify(ok=False, code="not_found", message="파일을 찾지 못했습니다."), 404
     return send_from_directory(BASE_DIR, filename)
+
+
+@app.get("/assets/bulletins/<day_str>/<filename>")
+def bulletin_asset(day_str, filename):
+    """특별 절기 예배 순서지 그림 — assets/bulletins/<날짜>/page1.webp · page2.webp."""
+    if not SEO_DATE_RE.match(day_str or "") or filename not in ("page1.webp", "page2.webp"):
+        return jsonify(ok=False, code="not_found", message="파일을 찾지 못했습니다."), 404
+    folder = os.path.join(BASE_DIR, BULLETIN_ASSET_DIR, day_str)
+    if not os.path.isfile(os.path.join(folder, filename)):
+        return jsonify(ok=False, code="not_found", message="파일을 찾지 못했습니다."), 404
+    resp = send_from_directory(folder, filename, mimetype="image/webp")
+    resp.headers["Cache-Control"] = "public, max-age=2592000"
+    return resp
 
 
 # ---------------------------------------------------------------- 주보 사진 주소 자동 보강
