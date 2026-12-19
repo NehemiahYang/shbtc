@@ -575,8 +575,6 @@ a.passage-lead{text-decoration:none}
   display:grid;place-items:center;font-weight:800;font-size:.74rem;margin-top:.1rem}
 .bul-item .t{font-weight:800;font-size:.95rem;color:var(--ink);line-height:1.5;word-break:keep-all;flex:1;min-width:0}
 .bul-item .b{margin:.5rem 0 0;font-size:.9rem;line-height:1.7;color:var(--ink-soft);white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
-.bul-item .b.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.bul-item .bul-more{margin-top:.45rem}
 /* 담임목사님 전용 — 주일 예배 준비 항목별 「수정」 버튼과 그 자리 편집칸 */
 .bul-field-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
 .bul-field-head .k{flex:1;min-width:0}
@@ -2906,7 +2904,7 @@ function renderSaturday(wrap, data){
      ④ 🙏 주일을 준비하는 기도문 남기기 (기존 섹션 그대로)
      ⑤ 📖 이번 주 새벽 말씀 다시보기 (접었다 펴는 월~금 슬라이드)
    ======================================================================= */
-const BUL = { date:'', open:{}, news:{}, review:false, edit:null };
+const BUL = { date:'', open:{}, review:false, edit:null };
 
 function bulBadgeLabel(dateStr){
   const p = String(dateStr || '').split('-');
@@ -3066,17 +3064,6 @@ function renderSundayBulletin(wrap, data, bull){
   }
 }
 
-/* 주보의 번호별 소식 중 [더보기] 없이 처음부터 끝까지 모두 펼쳐 보여 줄 소식.
-   담임목사님 지시(2026-12-19): ① 「합심기도」(1) 2) 3) 4) 기도제목) ② 「새벽예배 및 새벽 말씀 묵상 웹앱 안내」.
-   번호(1번·8번)가 아니라 제목·내용의 낱말로 찾으므로, 주보마다 소식 순서가 바뀌거나
-   다음 주보가 올라와도 같은 규칙이 그대로 적용됩니다. (서버도 같은 규칙을 always_full 로 함께 내려 줍니다) */
-function bulletinNewsAlwaysFull(item){
-  const text = String((item && item.title) || '') + '\n' + String((item && item.body) || '');
-  if (/합심\s*기도/.test(text)) return true;
-  if (/(새벽\s*예배|새벽\s*말씀)/.test(text) && /(묵상|웹앱)/.test(text)) return true;
-  return false;
-}
-
 /* 담임목사님 전용 — 주일 예배 준비 화면 항목별 「수정」 버튼과 그 자리 편집칸.
    영어 화면에서는 원문(한국어) 주보를 번역해 보여 주므로 편집 버튼을 숨깁니다(번역문이 원문을 덮어쓰지 않게). */
 function bulCanEdit(){
@@ -3167,8 +3154,7 @@ async function saveSundayBulletinEdit(editKey, vals){
   toast('수정한 내용을 저장했습니다');
 }
 
-/* 주보의 번호별 소식 한 줄 — 긴 소식은 세 줄까지만 보이고 [더보기]로 펼칩니다.
-   단, 「합심기도」와 「새벽예배 및 새벽 말씀 묵상 웹앱 안내」 소식은 처음부터 끝까지 그대로 보여 줍니다. */
+/* 주보의 번호별 소식 한 줄 — 길이와 상관없이 언제나 처음부터 끝까지 전문 그대로 보여 줍니다. */
 function bulletinNewsItem(item, i){
   const editKey = 'news:' + i;
   const canEdit = bulCanEdit();
@@ -3189,25 +3175,7 @@ function bulletinNewsItem(item, i){
   }
   const body = (item.body || '').trim();
   if (!body) return card;
-  const lines = body.split('\n').filter(x => x.trim());
-  const alwaysFull = item.always_full === true || bulletinNewsAlwaysFull(item);
-  const long = lines.length > 3 && !alwaysFull;
-  const opened = !!BUL.news[i];
-  const p = h('p', { class:'b' + (long && !opened ? ' clamp' : ''), text: body });
-  card.append(p);
-  if (long){
-    const more = h('button', { class:'mini bul-more', type:'button', 'aria-expanded': String(opened) });
-    more.append(h('span', { text: opened ? '접기' : '더보기' }));
-    more.addEventListener('click', () => {
-      BUL.news[i] = !BUL.news[i];
-      const nowOpen = !!BUL.news[i];
-      p.classList.toggle('clamp', !nowOpen);
-      more.setAttribute('aria-expanded', String(nowOpen));
-      more.textContent = '';
-      more.append(h('span', { text: nowOpen ? '접기' : '더보기' }));
-    });
-    card.append(more);
-  }
+  card.append(h('p', { class:'b', text: body }));
   return card;
 }
 
