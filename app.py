@@ -5177,8 +5177,9 @@ def sermon_page(date_str):
 
 STATIC_FILES = {
     "index.html", "church.jpg", "logo.jpg", "favicon.ico", "manifest.json",
-    # 2026-12-11 말씀 묵상 카드(3:4) 기본 그림 · 카드 아래에 얹는 교회 로고(투명 PNG)
-    "sermon-card-20261211.jpg", "church-wordmark.png",
+    # 2026-12-11 말씀 묵상 카드 기본 그림 · 카드 아래에 얹는 교회 로고(투명 PNG)
+    # card-logo.png: 말씀 묵상 카드용 공식 로고(태그라인 포함 가로형) — 2026-12-24 4:5 카드 개선 때 추가
+    "sermon-card-20261211.jpg", "church-wordmark.png", "card-logo.png",
     # 큰 제목·말씀 본문용 웹폰트(마루 부리). 폰트 CDN이 막힌 환경에서도 같은 모양이 나오도록 직접 내려 줍니다.
     "fonts/MaruBuri-Regular.woff2", "fonts/MaruBuri-SemiBold.woff2", "fonts/MaruBuri-Bold.woff2",
 }

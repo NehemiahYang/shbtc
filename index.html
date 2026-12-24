@@ -428,30 +428,11 @@ a.passage-lead{text-decoration:none}
   color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
 .special-banner .sb-go{flex:none;color:var(--gold);font-size:1.2rem;font-weight:800;line-height:1;opacity:.85}
 
-/* ---------- 말씀 묵상 카드 (3:4) ---------- */
+/* ---------- 말씀 묵상 카드 (4:5 · 1080×1350) ---------- */
 .med-card{margin-top:.95rem}
-.med-card .frame{position:relative;aspect-ratio:3/4;border-radius:1.05rem;overflow:hidden;isolation:isolate;
-  background:#F0E4C8;box-shadow:0 12px 26px rgba(72,58,28,.16);container-type:inline-size}
-.med-card .frame>.bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.med-card .frame>.veil{position:absolute;inset:0;z-index:1;
-  background:linear-gradient(180deg,rgba(255,251,242,.86) 0%,rgba(255,251,242,.56) 20%,rgba(255,251,242,0) 46%),
-             linear-gradient(0deg,rgba(255,250,240,.6) 0%,rgba(255,250,240,.3) 7%,rgba(255,250,240,0) 15%)}
-.med-card .txt{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;padding:11.1% 10.4% 4.9%}
-.med-card .mc-date{font-family:var(--font-sans);font-weight:800;font-size:.7rem;font-size:3.11cqw;letter-spacing:.1em;color:#6B6C4C}
-.med-card .mc-rule{width:6.7%;max-width:60px;height:2px;border-radius:2px;background:rgba(178,152,88,.9);margin-top:1.8cqw}
-.med-card .mc-title{font-family:var(--font-display);font-weight:600;font-size:3.9cqw;line-height:1.3;letter-spacing:-.005em;color:#5B6650;margin-top:2.7cqw}
-.med-card .mc-quote{font-family:var(--font-display);font-weight:700;font-size:5cqw;line-height:1.5;letter-spacing:-.015em;color:#39462F;
-  margin-top:1.7cqw;word-break:keep-all;overflow-wrap:anywhere;white-space:pre-line;
-  display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
-.med-card .mc-ref{font-family:var(--font-sans);font-weight:700;font-size:3cqw;line-height:1.4;letter-spacing:.02em;color:#6B6C4C;margin-top:2cqw}
-.med-card .mc-main{font-family:var(--font-display);font-weight:700;font-size:1.42rem;font-size:7.11cqw;line-height:1.4;letter-spacing:-.015em;
-  color:#39462F;margin-top:2.9cqw;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.med-card .logo-wrap{position:relative;margin:auto -13.13% 0;display:flex;justify-content:center;align-items:flex-end}
-.med-card .logo-wrap::before{content:'';position:absolute;left:50%;bottom:-14%;transform:translateX(-50%);
-  width:142%;height:250%;pointer-events:none;
-  background:radial-gradient(ellipse at center,rgba(255,252,246,.97) 0%,rgba(255,252,246,.92) 34%,rgba(255,252,246,.6) 55%,rgba(255,252,246,.2) 68%,rgba(255,252,246,0) 78%)}
-.med-card .mc-logo{position:relative;display:block;width:48%;height:auto;
-  filter:drop-shadow(0 1px 2px rgba(52,44,20,.10))}
+.med-card .frame{position:relative;aspect-ratio:4/5;border-radius:1.05rem;overflow:hidden;isolation:isolate;
+  background:#F0E4C8;box-shadow:0 12px 26px rgba(72,58,28,.16)}
+.med-card .frame>.cardimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .med-card .card-acts{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.65rem}
 .med-card .card-acts .btn{min-height:2.9rem;border-radius:.8rem;font-size:.88rem;gap:.4rem}
 @media (max-width:360px){ .med-card .card-acts{grid-template-columns:1fr} }
@@ -601,7 +582,7 @@ textarea.bul-edit-input{resize:vertical;min-height:4.2rem}
 .bul-acc-panel{margin-top:.75rem}
 .bul-week{margin-top:.2rem}
 /* 말씀 등록 화면의 카드 이미지 미리보기 */
-.cardimg-preview{width:56%;max-width:210px;aspect-ratio:3/4;border-radius:.9rem;overflow:hidden;border:1px solid var(--line);
+.cardimg-preview{width:56%;max-width:210px;aspect-ratio:4/5;border-radius:.9rem;overflow:hidden;border:1px solid var(--line);
   background:var(--line-soft);margin:.1rem 0 .7rem}
 .cardimg-preview img{width:100%;height:100%;object-fit:cover;display:block}
 
@@ -1341,7 +1322,7 @@ const I18N = {
   '찬송 일시정지': 'Pause the hymn',
   '찬송 재생': 'Play the hymn',
 
-  /* ---- 말씀 묵상 카드 (3:4) ---- */
+  /* ---- 말씀 묵상 카드 (4:5) ---- */
   '이미지 저장': 'Save Image',
   '카드 공유': 'Share Card',
   '말씀 묵상 카드 그림': 'Meditation card image',
@@ -1417,14 +1398,15 @@ const I18N = {
   '찬송가 유튜브 링크 (선택)': 'Hymn YouTube link (optional)',
   '링크를 넣으면 찬송 배지 아래에 음원 플레이어가 생깁니다. (영상은 숨기고 소리만 재생) · 위 버튼을 누르면 BeecompanyCCM 채널에서 그 장수를 찾아 채워 줍니다.': 'With a link, an audio player appears under the hymn badge (video hidden, sound only). The button above finds that hymn number on the BeecompanyCCM channel.',
   '핵심 말씀 구절 (선택 · 줄을 바꾼 그대로 카드에 담깁니다)': 'Key verse (optional · line breaks appear on the card)',
-  '끝에 (2절)처럼 절을 적으면 카드의 본문 제목이 「고린도후서 11장 2절」처럼 그 절로 바뀌고, 아래 (2절) 줄은 따로 붙지 않습니다.': 'End it with a verse such as (2절) and the card title becomes that verse, e.g. 2 Corinthians 11:2, without a separate verse line.',
+  '끝에 (2절)처럼 절을 적으면 카드 아래 출처가 「고린도후서 11:2 (개역개정)」처럼 그 절로 바뀝니다.': 'End it with a verse such as (2절) and the card source line becomes that verse, e.g. 2 Corinthians 11:2 (NIV).',
+  '강조할 단어는 **단어** 처럼 두 별표로 감싸면 딥 슬레이트 인디고로 강조됩니다.': 'Wrap a key word in two asterisks (**word**) to highlight it in deep slate indigo.',
   '도입 인사': 'Opening greeting',
   '묵상 포인트 (1·2번)': 'Reflection points (1–2)',
   '1., 2. 번호로 나누어 적으면 교인 화면에서 각 포인트가 카드로 구분됩니다.': 'Number them 1., 2. so each point appears as its own card for members.',
   '마무리 인사 · 서명': 'Closing greeting · signature',
   '새 글에는 기본 인사말이 미리 채워져 있습니다. 필요하면 고쳐 주세요.': 'A default greeting is filled in for a new message. Edit it as you like.',
-  '말씀 묵상 이미지 (3:4 · 선택)': 'Meditation image (3:4 · optional)',
-  '교인 화면의 은혜 · 아멘 버튼 아래에 3:4 카드로 들어갑니다. 세로로 긴 사진을 고르면 가운데를 기준으로 3:4 로 잘라 담습니다.': 'It appears as a 3:4 card below the Grace · Amen buttons. A tall photo is cropped to 3:4 from the centre.',
+  '말씀 묵상 이미지 (세로 사진 · 선택)': 'Meditation image (portrait · optional)',
+  '교인 화면의 은혜 · 아멘 버튼 아래에 4:5 카드로 들어갑니다. 세로로 긴 사진을 고르면 가운데를 기준으로 3:4로 잘라 담고, 카드에서는 4:5로 넓혀 담습니다.': 'It appears as a 4:5 card below the Grace · Amen buttons. A tall photo is cropped to 3:4 from the centre and widened to 4:5 on the card.',
   '사진 고르기': 'Choose photo',
   '카드 지우기': 'Remove card',
   '카드 이미지를 뺐습니다. 저장을 누르면 교인 화면에서도 빠집니다.': 'Card image removed. Press save and it disappears for members too.',
@@ -1455,7 +1437,7 @@ const I18N = {
   '찬송가 유튜브 링크가 유튜브 주소가 아닌 것 같습니다. youtu.be/… 또는 youtube.com/watch?v=… 형태로 넣어 주세요. (플레이어가 필요 없으면 칸을 비우세요)': 'That hymn link does not look like YouTube. Use youtu.be/… or youtube.com/watch?v=… (leave it empty if you do not need a player).',
   '등록하지 못했습니다.': 'Could not save it.',
   '말씀을 저장했습니다': 'Message saved',
-  '교인 화면의 은혜 · 아멘 버튼 아래에 3:4 카드로 들어갑니다.': 'It appears as a 3:4 card below the Grace · Amen buttons.',
+  '교인 화면의 은혜 · 아멘 버튼 아래에 4:5 카드로 들어갑니다.': 'It appears as a 4:5 card below the Grace · Amen buttons.',
 
   /* ---- 교인 게시판 ---- */
   '함께 나누고 서로를 세우는 공간입니다': 'A place to share and build one another up',
@@ -2703,7 +2685,7 @@ function renderSaturday(wrap, data){
     const verse = (s.verse || '').trim();
     if (verse) card.append(h('blockquote', { class:'verse-quote', text: '“' + verse + '”' }));
 
-    // 3:4 말씀 카드 (있으면) — 저장·공유 버튼 없이 그림만
+    // 4:5 말씀 카드 (있으면) — 저장·공유 버튼 없이 그림만
     if ((s.card_image_url || '').trim()) card.append(medCardNode(s, { compact:true }));
 
     const open = !!SAT.open[day.date];
@@ -4299,25 +4281,30 @@ function sermonCard(s){
     icon('chat', 17), h('span', { text: T('댓글 {0}', [num(s.comment_count)]) }));
   reacts.append(graceBtn, amenBtn, cmtBtn);
   card.append(reacts);
-  // 말씀 묵상 카드(3:4) — 은혜 · 아멘 · 댓글 버튼 바로 아래
+  // 말씀 묵상 카드(4:5) — 은혜 · 아멘 · 댓글 버튼 바로 아래
   if ((s.card_image_url || '').trim()) card.append(medCardNode(s));
   return card;
 }
 
 /* =======================================================================
-   말씀 묵상 카드 (3:4)
-   – 은혜/아멘/댓글 버튼 아래에 배경 그림 위로 날짜 · 본문 · 서명을 얹어 보여 주고,
-   – [이미지 저장] / [카드 공유] 는 같은 글·같은 자리로 900×1200 PNG 를 만들어 씁니다.
-     (화면의 미리보기와 저장되는 그림이 같도록 글자 크기·자리를 화면(cqw)과 캔버스(px)에 같게 적었습니다)
+   말씀 묵상 카드 (4:5 · 1080×1350)
+   – 은혜/아멘/댓글 버튼 아래에 4:5 묵상 카드를 보여 주고,
+   – [이미지 저장] / [카드 공유] 도 같은 그림 그대로 1080×1350 PNG 를 만듭니다.
+     (화면 미리보기도 이 캔버스 그림을 그대로 띄워 저장 이미지와 같습니다)
    ======================================================================= */
-const MED_W = 900, MED_H = 1200;
-const MED_PAD = 94;            // 좌우 여백 (10.4%)
-const MED_MAIN_SIZE = 64, MED_SUB_SIZE = 30, MED_DATE_SIZE = 28, MED_SIGN_SIZE = 28;
-const MED_TITLE_SIZE = 35, MED_REF_SIZE = 27;   // 본문 제목 · (2절) 표기
-const MED_QUOTE_LH = 1.5;                       // 구절 줄간격
-const MED_QUOTE_MAX_LINES = 6;                  // 구절은 최대 6줄까지 (그 안에 들어오게 글자 크기를 줄입니다)
-const MED_QUOTE_BOX = 300;                      // 구절이 차지할 수 있는 세로 높이 (5줄 · 40px, 6줄 · 32px 까지 — 백합 봉오리와 겹치지 않는 선)
+const MED_W = 1080, MED_H = 1350;               // 4:5 세로형
+const MED_UPLOAD_W = 900, MED_UPLOAD_H = 1200;  // 저장해 둔 배경 원본 규격(3:4) — 기존 그림 그대로 호환
+const MED_ML = 96, MED_MR = 96, MED_MT = 88, MED_MB = 76;   // 좌우 96 · 상단 88 · 하단 76
+const MED_PAD = MED_ML;
+const MED_MAIN_SIZE = 64, MED_SUB_SIZE = 30, MED_SIGN_SIZE = 28;
+const MED_DATE_SIZE = 34, MED_TITLE_SIZE = 38, MED_REF_SIZE = 32;   // 날짜 헤더 · 본문 표제 · 출처
+const MED_QUOTE_SIZE = 54;                      // 핵심 구절 54px (6줄 이상·폭 초과 시 자동 축소)
+const MED_QUOTE_LH = 1.56;                      // 구절 줄간격
+const MED_QUOTE_MAX_LINES = 6;                  // 구절은 최대 6줄까지
+const MED_QUOTE_BOX = 460;                      // 구절이 차지할 수 있는 세로 높이
+const MED_LOGO_W = 300;                         // 공식 로고 가로 300px (28%), 하단 중앙
 const MED_CACHE = {};
+const MED_SANS = '"Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
 
 /* 서버가 주는 주소(/api/image/.., sermon-card-..jpg)를 이 화면 기준 상대 주소로 */
 function assetUrl(u){ return String(u || '').trim().replace(/^\/+/, ''); }
@@ -4395,19 +4382,41 @@ function medVerseHeading(passage, ref){
   if (tail && (tail[1].replace(/\s+/g, '') + '절') === r) return { title:p, folded:true };
   return { title:p, folded:false };
 }
+/* 구절 아래 출처 — '요한일서 4장 9~15절' + '10절' → '요한일서 4:10 (개역개정)' */
+function medSourceLine(passage, ref){
+  const p = String(passage || '').trim();
+  const r = String(ref || '').trim();
+  if (LANG === 'en'){
+    const v = r.replace(/^verse\s*/i, '').trim();
+    if (p && v){
+      const m = p.match(/^(.*?):\s*\d+(?:\s*[-–~]\s*\d+)?$/);
+      if (m) return m[1].trim() + ':' + v + ' (NIV)';
+    }
+    return p ? p + ' (NIV)' : '';
+  }
+  const v = r.replace(/\s*절\s*$/, '').trim();
+  if (p && v){
+    const m = p.match(/^(.*?)\s*(\d+)\s*장/);
+    if (m) return m[1].trim() + ' ' + m[2] + ':' + v + ' (개역개정)';
+  }
+  if (!p) return v ? v + ' (개역개정)' : '';
+  const range = p.match(/^(.*?)\s*(\d+)\s*장\s*(\d+)\s*[~～\-–]\s*(\d+)\s*절\s*$/);
+  if (range) return range[1].trim() + ' ' + range[2] + ':' + range[3] + '~' + range[4] + ' (개역개정)';
+  return p + ' (개역개정)';
+}
 function medCardData(s){
   const passageRaw = (s.passage || s.reference || '').trim();
   let v = medVerseSplit(s.verse || '');
   const def = LANG === 'en' ? MED_DEFAULT_VERSE_EN : MED_DEFAULT_VERSE;
   if (!v.text && s.date === def.date) v = { text: def.text, ref: def.ref };
   const quote = v.text ? '“' + medClean(v.text) + '”' : '';
-  const head = medVerseHeading(passageRaw, quote ? v.ref : '');
   return {
     date: medDateLine(s),
-    passage: head.title,
+    passage: passageRaw,
     quote,
-    ref: (quote && !head.folded) ? v.ref : '',
-    logo: assetUrl(s.card_logo_url || 'church-wordmark.png'),
+    ref: v.ref,
+    source: quote ? medSourceLine(passageRaw, v.ref) : '',
+    logo: assetUrl(s.card_logo_url || 'card-logo.png'),
     src: assetUrl(s.card_image_url),
   };
 }
@@ -4417,59 +4426,114 @@ function medMeasure(){
   if (!MED_MEASURE){ const c = document.createElement('canvas'); MED_MEASURE = c.getContext('2d'); }
   return MED_MEASURE;
 }
+/* **단어** 처럼 별표 두 개로 감싼 말은 딥 슬레이트 인디고(#233A54)로 강조합니다.
+   별표가 없거나 짝이 맞지 않으면 글자 그대로 올리브(#2F3C26)로 그립니다. */
+function medVerseParsed(text){
+  return String(text || '').split('\n').map(par => {
+    const marks = (par.match(/\*\*/g) || []).length;
+    if (!marks || marks % 2) return [{ t: par, e: false }];
+    const segs = [];
+    par.split('**').forEach((p, i) => { if (p) segs.push({ t: p, e: (i % 2) === 1 }); });
+    return segs;
+  });
+}
+/* 어절 단위 줄바꿈(사용자가 넣은 줄바꿈 유지) + 강조 조각 — 줄마다 {segs:[{t,e}], width} */
+function medVerseLines(ctx, text, maxW){
+  const spaceW = ctx.measureText(' ').width;
+  const lines = [];
+  medVerseParsed(text).forEach(segs => {
+    const tokens = [];
+    let cur = null;
+    segs.forEach(seg => {
+      seg.t.split(/(\s+)/).forEach(p => {
+        if (!p) return;
+        if (/^\s+$/.test(p)){ if (cur){ tokens.push(cur); cur = null; } return; }
+        if (!cur) cur = { segs: [], width: 0 };
+        const last = cur.segs[cur.segs.length - 1];
+        if (last && last.e === seg.e) last.t += p;
+        else cur.segs.push({ t: p, e: seg.e });
+        cur.width += ctx.measureText(p).width;
+      });
+    });
+    if (cur) tokens.push(cur);
+    if (!tokens.length) return;
+    let line = { segs: [], width: 0 };
+    const copy = s => ({ t: s.t, e: s.e });
+    const push = () => { if (line.segs.length){ lines.push(line); line = { segs: [], width: 0 }; } };
+    const put = tk => {
+      if (line.segs.length){ line.segs.push({ t:' ', e:false }); line.width += spaceW; }
+      tk.segs.forEach(s => line.segs.push(copy(s)));
+      line.width += tk.width;
+    };
+    tokens.forEach(tk => {
+      const need = (line.segs.length ? spaceW : 0) + tk.width;
+      if (line.width + need <= maxW + 0.01) return put(tk);
+      push();
+      if (tk.width <= maxW + 0.01) return put(tk);
+      // 한 어절이 가용 폭을 넘으면 글자 단위로 나눠 담습니다 (96px 여백을 넘지 않게)
+      let piece = { segs: [], width: 0 };
+      tk.segs.forEach(s => {
+        Array.from(s.t).forEach(ch => {
+          const cw = ctx.measureText(ch).width;
+          if (piece.width + cw > maxW + 0.01 && piece.segs.length){
+            line = { segs: piece.segs.map(copy), width: piece.width }; push();
+            piece = { segs: [], width: 0 };
+          }
+          const last = piece.segs[piece.segs.length - 1];
+          if (last && last.e === s.e) last.t += ch;
+          else piece.segs.push({ t: ch, e: s.e });
+          piece.width += cw;
+        });
+      });
+      if (piece.segs.length) line = { segs: piece.segs.map(copy), width: piece.width };
+    });
+    push();
+  });
+  return lines;
+}
 function medQuoteFit(text){
   const ctx = medMeasure();
-  const maxW = MED_W - MED_PAD * 2;
-  if (!ctx) return { size: 42, lines: String(text || '').split('\n') };
-  for (let size = 52; size >= 32; size -= 2){
+  const maxW = MED_W - MED_ML - MED_MR;
+  if (!ctx) return { size: MED_QUOTE_SIZE, lines: String(text || '').split('\n').map(t => ({ segs:[{ t, e:false }], width:0 })) };
+  // 54px → 6줄 이상이거나 가용 폭을 넘으면 48px 이하로 자동 축소
+  for (const size of [MED_QUOTE_SIZE, 48, 46, 44, 42, 40, 38, 36, 34, 32]){
     ctx.font = '700 ' + size + 'px ' + medSerifFamily();
-    const lines = medWrapLines(ctx, text, maxW);
-    if (lines.length <= MED_QUOTE_MAX_LINES && lines.length * size * MED_QUOTE_LH <= MED_QUOTE_BOX) return { size, lines };
+    const lines = medVerseLines(ctx, text, maxW);
+    if (!lines.length) continue;
+    const tooMany = size === MED_QUOTE_SIZE ? lines.length > 5 : lines.length > MED_QUOTE_MAX_LINES;
+    const tooWide = lines.some(l => l.width > maxW + 0.5);
+    if (!tooMany && !tooWide && lines.length * size * MED_QUOTE_LH <= MED_QUOTE_BOX) return { size, lines };
   }
   ctx.font = '700 32px ' + medSerifFamily();
-  const all = medWrapLines(ctx, text, maxW);
+  const all = medVerseLines(ctx, text, maxW);
   const lines = all.slice(0, MED_QUOTE_MAX_LINES);
-  if (all.length > MED_QUOTE_MAX_LINES){
-    const last = lines.length - 1;
-    let t = lines[last];
-    while (t.length && ctx.measureText(t + '…”').width > maxW) t = t.slice(0, -1);
-    lines[last] = t + '…”';
+  if (all.length > MED_QUOTE_MAX_LINES && lines.length){
+    const last = lines[lines.length - 1];
+    const segs = last.segs.map(s => ({ t:s.t, e:s.e }));
+    const wid = () => segs.reduce((a, s) => a + ctx.measureText(s.t).width, 0);
+    while (segs.length && wid() + ctx.measureText('…').width > maxW){
+      const tail = segs[segs.length - 1];
+      const arr = Array.from(tail.t);
+      if (arr.length <= 1) segs.pop(); else tail.t = arr.slice(0, -1).join('');
+    }
+    if (segs.length) segs[segs.length - 1].t += '…';
+    lines[lines.length - 1] = { segs, width: wid() };
   }
   return { size: 32, lines };
 }
 function medCardNode(s, opts){
   opts = opts || {};
-  const d = medCardData(s);
   const fig = h('div', { class:'med-card' });
   const frame = h('div', { class:'frame' });
-  frame.append(h('img', { class:'bgimg', src:d.src, alt:'말씀 묵상 카드 그림', loading:'lazy', decoding:'async' }));
-  frame.append(h('div', { class:'veil' }));
-  const txt = h('div', { class:'txt' },
-    h('div', { class:'mc-date', text:d.date }),
-    h('div', { class:'mc-rule' }),
-    d.quote
-      ? h('div', { class:'mc-verse' },
-          d.passage ? h('div', { class:'mc-title', text:d.passage }) : null,
-          h('p', { class:'mc-quote', text:d.quote }),
-          d.ref ? h('div', { class:'mc-ref', text:'(' + d.ref + ')' }) : null,
-        )
-      : h('p', { class:'mc-main', text:d.passage }),
-    h('div', { class:'logo-wrap' },
-      h('img', { class:'mc-logo', src:d.logo, alt:'성현벧엘교회', loading:'lazy', decoding:'async' })),
-  );
-  if (d.quote){
-    // 캔버스와 같은 크기로 — 마루 부리가 준비된 뒤 한 번 맞춥니다.
-    const q = txt.querySelector('.mc-quote');
-    medFonts().then(() => { q.style.fontSize = (medQuoteFit(d.quote).size / (MED_W / 100)) + 'cqw'; }).catch(() => {});
-  }
-  frame.append(txt);
+  const img = h('img', { class:'cardimg', alt: T('말씀 묵상 카드 그림'), decoding:'async' });
+  frame.append(img);
   fig.append(frame);
+  medBuildCached(s).then(info => { if (info && info.url) img.src = info.url; }).catch(() => {});
   if (!opts.compact){
     fig.append(h('div', { class:'card-acts' },
       h('button', { class:'btn soft', type:'button', on:{ click: () => saveMedCard(s, 'save') } }, icon('download', 18), '이미지 저장'),
       h('button', { class:'btn soft', type:'button', on:{ click: () => saveMedCard(s, 'share') } }, icon('share', 18), '카드 공유'),
     ));
-    warmMedCard(s);
   }
   return fig;
 }
@@ -4519,19 +4583,39 @@ function medEllipsis(ctx, text, maxW){
   while (t.length && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
   return t ? t + '…' : '…';
 }
-async function medFonts(){
+async function medFonts(sample){
   try{
     if (document.fonts){
+      const txt = sample || '오늘의 말씀 묵상 0123456789 · (목) 개역개정';
       await Promise.all([
-        document.fonts.load('700 ' + MED_MAIN_SIZE + 'px "Maru Buri"'),
-        document.fonts.load('600 ' + MED_SUB_SIZE + 'px "Maru Buri"'),
-        document.fonts.load('600 ' + MED_TITLE_SIZE + 'px "Maru Buri"'),
-        document.fonts.load('600 ' + MED_SIGN_SIZE + 'px "Maru Buri"'),
-        document.fonts.load('700 ' + MED_REF_SIZE + 'px Pretendard'),
+        document.fonts.load('700 ' + MED_QUOTE_SIZE + 'px "Maru Buri"', txt),
+        document.fonts.load('600 ' + MED_TITLE_SIZE + 'px "Maru Buri"', txt),
+        document.fonts.load('800 ' + MED_DATE_SIZE + 'px "Pretendard Variable"', txt),
+        document.fonts.load('600 ' + MED_REF_SIZE + 'px "Pretendard Variable"', txt),
       ]);
       await document.fonts.ready;
     }
   }catch(e){}
+}
+/* 4:5 묵상 카드의 소프트 페이드·테두리 계산에 쓰는 작은 수학 도우미 */
+function medClamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+function medInterp(v, xs, ys){
+  if (v <= xs[0]) return ys[0];
+  for (let i = 1; i < xs.length; i++){
+    if (v <= xs[i]){
+      const t = (v - xs[i-1]) / (xs[i] - xs[i-1]);
+      return ys[i-1] + (ys[i] - ys[i-1]) * t;
+    }
+  }
+  return ys[ys.length - 1];
+}
+function medErf(x){
+  // Abramowitz–Stegun 7.1.26 (가우시안 블러 가장자리 근사)
+  const s = x < 0 ? -1 : 1;
+  x = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * x);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+  return s * y;
 }
 async function medCanvas(s){
   const d = medCardData(s);
@@ -4539,102 +4623,160 @@ async function medCanvas(s){
   cv.width = MED_W; cv.height = MED_H;
   const ctx = cv.getContext('2d');
   if (!ctx) throw new Error('canvas');
-  await medFonts();
+  await medFonts(d.date + ' ' + (d.source || '') + ' ' + (d.passage || ''));
 
   ctx.fillStyle = '#F2E7CC';
   ctx.fillRect(0, 0, MED_W, MED_H);
+
+  // 1) 배경 — 저장된 3:4(900×1200) 그림을 높이에 맞춰 키우고(1.125배) 남는 왼쪽은 수채 크림을 거울 확장
   try{
     const im = await medLoadImage(d.src);
     if (im.width && im.height){
-      const sc = Math.max(MED_W / im.width, MED_H / im.height);
-      ctx.drawImage(im, (MED_W - im.width * sc) / 2, (MED_H - im.height * sc) / 2, im.width * sc, im.height * sc);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      const sc = MED_H / im.height;
+      const dw = im.width * sc, dh = MED_H;
+      if (dw >= MED_W){
+        // 4:5 보다 가로로 긴 그림은 가운데를 기준으로 잘라 담습니다
+        ctx.drawImage(im, (MED_W - dw) / 2, 0, dw, dh);
+      } else {
+        const dx = MED_W - dw;    // 3:4 그림: 오른쪽 아래 일러스트를 지키고 왼쪽을 채웁니다
+        ctx.drawImage(im, dx, 0, dw, dh);
+        ctx.save();
+        ctx.beginPath(); ctx.rect(0, 0, dx, MED_H); ctx.clip();
+        ctx.translate(2 * dx, 0); ctx.scale(-1, 1);   // 왼쪽 가장자리를 거울처럼 이어 붙임
+        ctx.drawImage(im, dx, 0, dw, dh);
+        ctx.restore();
+      }
     }
   }catch(e){}
 
-  // 위쪽은 글자가 잘 읽히도록 밝게, 아래쪽은 서명 자리를 부드럽게
-  let g = ctx.createLinearGradient(0, 0, 0, 620);
-  g.addColorStop(0, 'rgba(255,251,242,.86)');
-  g.addColorStop(.42, 'rgba(255,251,242,.56)');
-  g.addColorStop(1, 'rgba(255,251,242,0)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, MED_W, 620);
-  g = ctx.createLinearGradient(0, 1020, 0, MED_H);
-  g.addColorStop(0, 'rgba(255,250,240,0)');
-  g.addColorStop(.5, 'rgba(255,250,240,.3)');
-  g.addColorStop(1, 'rgba(255,250,240,.6)');
-  ctx.fillStyle = g; ctx.fillRect(0, 1020, MED_W, MED_H - 1020);
+  // 1-2) 글자 영역은 크림빛으로 부드럽게 — 상단 워시 · 일러스트 상·좌측 페이드 · 마지막 구절 줄 뒤 정리 · 로고 자리 글로우
+  try{
+    const imgd = ctx.getImageData(0, 0, MED_W, MED_H);
+    const px = imgd.data;
+    const CR = 255, CG = 251, CB = 242;
+    const bx0 = -120, bx1 = 978, by0 = 470, by1 = 634, br = 70, sigma = 30;
+    const bcx = (bx0 + bx1) / 2, bcy = (by0 + by1) / 2, bhx = (bx1 - bx0) / 2 - br, bhy = (by1 - by0) / 2 - br;
+    const inv = 1 / (sigma * Math.SQRT2);
+    const xs = [500, 540, 560, 580, 700, 1000], xbs = [1080, 960, 840, 780, 753, 753];
+    for (let y = 0; y < MED_H; y++){
+      const xb = medInterp(y, xs, xbs);
+      const vy = medClamp((660 - y) / 60, 0, 1);
+      const lowcut = medClamp((780 - y) / 80, 0, 1);
+      const topA = y <= 560 ? 0.62 * (1 - y / 560) : 0;
+      const gy = (y - 1222) / 150;
+      const bandNear = y >= by0 - 100 && y <= by1 + 100;
+      let qy = 0, ay = 0;
+      if (bandNear){ qy = Math.abs(y - bcy) - bhy; ay = Math.max(qy, 0); }
+      for (let x = 0; x < MED_W; x++){
+        let a = topA;
+        const fade = medClamp(1 - (x - xb) / 170, 0, 1);
+        if (fade > 0){
+          const hx = medClamp((885 - x) / 50, 0, 1);
+          const f = 0.88 * fade * (vy + (1 - vy) * hx) * lowcut;
+          if (f > a) a = f;
+        }
+        if (bandNear){
+          const qx = Math.abs(x - bcx) - bhx;
+          const ax = Math.max(qx, 0);
+          const sdf = -(Math.sqrt(ax * ax + ay * ay) + Math.min(Math.max(qx, qy), 0) - br);
+          if (sdf > -90){
+            const sz = 0.5 * (1 + medErf(sdf * inv));
+            if (sz > 0.0005){
+              const sdx = x - 952, sdy = y - 712;
+              const sh = medClamp((Math.sqrt(sdx * sdx + sdy * sdy) - 88) / 32, 0, 1);
+              const bA = 0.94 * sz * sh;
+              if (bA > a) a = bA;
+            }
+          }
+        }
+        const r = Math.sqrt(((x - 540) / 400) * ((x - 540) / 400) + gy * gy);
+        let gl;
+        if (r >= 1) gl = 0;
+        else if (r <= 0) gl = 0.80;
+        else if (r < 0.42) gl = 0.80 + (0.62 - 0.80) * (r / 0.42);
+        else if (r < 0.68) gl = 0.62 + (0.36 - 0.62) * ((r - 0.42) / 0.26);
+        else if (r < 0.86) gl = 0.36 + (0.12 - 0.36) * ((r - 0.68) / 0.18);
+        else gl = 0.12 * (1 - (r - 0.86) / 0.14);
+        if (gl > a) a = gl;
+        if (a > 0){
+          if (a > 1) a = 1;
+          const i = (y * MED_W + x) * 4;
+          px[i]   = px[i]   + (CR - px[i])   * a;
+          px[i+1] = px[i+1] + (CG - px[i+1]) * a;
+          px[i+2] = px[i+2] + (CB - px[i+2]) * a;
+        }
+      }
+    }
+    ctx.putImageData(imgd, 0, 0);
+  }catch(e){}
 
-  // 로고 자리에 은은한 크림빛을 깔아 물결 위에서도 글자가 또렷하게
-  ctx.save();
-  ctx.translate(MED_W / 2, 1128);
-  ctx.scale(1, 0.5);
-  const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, 470);
-  rg.addColorStop(0, 'rgba(255,252,246,.97)');
-  rg.addColorStop(.42, 'rgba(255,252,246,.92)');
-  rg.addColorStop(.68, 'rgba(255,252,246,.62)');
-  rg.addColorStop(.86, 'rgba(255,252,246,.22)');
-  rg.addColorStop(1, 'rgba(255,252,246,0)');
-  ctx.fillStyle = rg;
-  ctx.beginPath(); ctx.arc(0, 0, 470, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-
-  const maxW = MED_W - MED_PAD * 2;
-  ctx.textBaseline = 'alphabetic';
-
-  // 1) 날짜 · 구분
-  ctx.font = '800 ' + MED_DATE_SIZE + 'px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-  ctx.fillStyle = '#6B6C4C';
-  medSpaced(ctx, d.date, MED_PAD, 138, 3);
-
-  // 2) 금색 짧은 선
-  ctx.fillStyle = 'rgba(178,152,88,.9)';
-  ctx.fillRect(MED_PAD, 160, 60, 2);
-
-  // 3) 본문 제목 · 핵심 구절 · (2절) 표기
+  const maxW = MED_W - MED_ML - MED_MR;
   ctx.textBaseline = 'top';
-  let y = 186;
+  ctx.textAlign = 'left';
+
+  // 2) 날짜 헤더 — 34px Pretendard ExtraBold (#62633F) + 금색 짧은 선
+  ctx.font = '800 ' + MED_DATE_SIZE + 'px ' + MED_SANS;
+  ctx.fillStyle = '#62633F';
+  medSpaced(ctx, d.date, MED_ML, MED_MT + 7, 2.2);
+  ctx.fillStyle = 'rgba(178,152,88,.95)';
+  ctx.fillRect(MED_ML, 148, 72, 2);
+
+  // 3) 본문 표제(38px Maru Buri SemiBold) · 핵심 구절(54px Bold, 최대 6줄) · 출처(32px)
+  let y = 168;
   if (d.quote){
     if (d.passage){
       ctx.font = '600 ' + MED_TITLE_SIZE + 'px ' + medSerifFamily();
-      ctx.fillStyle = '#5B6650';
-      medWrapLines(ctx, d.passage, maxW).slice(0, 2).forEach(ln => {
-        ctx.fillText(ln, MED_PAD, y);
-        y += MED_TITLE_SIZE * 1.3;
-      });
-      y += 15;
-    }
+      ctx.fillStyle = '#505D47';
+      const pl = medWrapLines(ctx, d.passage, maxW).slice(0, 2);
+      pl.forEach((ln, i) => ctx.fillText(ln, MED_ML, y + i * MED_TITLE_SIZE * 1.3));
+      y += (pl.length - 1) * MED_TITLE_SIZE * 1.3 + MED_TITLE_SIZE + 22;
+    } else y = 228;
     const fit = medQuoteFit(d.quote);
     ctx.font = '700 ' + fit.size + 'px ' + medSerifFamily();
-    ctx.fillStyle = '#39462F';
-    fit.lines.forEach(ln => { ctx.fillText(ln, MED_PAD, y); y += fit.size * MED_QUOTE_LH; });
-    if (d.ref){
-      y += 18;
-      ctx.font = '700 ' + MED_REF_SIZE + 'px Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
-      ctx.fillStyle = '#6B6C4C';
-      ctx.fillText('(' + d.ref + ')', MED_PAD, y);
+    const lh = fit.size * MED_QUOTE_LH;
+    fit.lines.forEach((line, i) => {
+      let x = MED_ML;
+      const ly = y + i * lh;
+      (line.segs || [{ t: line, e:false }]).forEach(seg => {
+        ctx.fillStyle = seg.e ? '#233A54' : '#2F3C26';
+        ctx.fillText(seg.t, x, ly);
+        x += ctx.measureText(seg.t).width;
+      });
+    });
+    const verseBottom = y + (fit.lines.length - 1) * lh + fit.size;
+    if (d.source){
+      const ySrc = Math.round(verseBottom + 42);
+      ctx.font = '600 ' + MED_REF_SIZE + 'px ' + MED_SANS;
+      ctx.fillStyle = 'rgb(92,93,64)';
+      medSpaced(ctx, d.source, MED_ML, ySrc, 0.5);
     }
   } else if (d.passage){
     let size = MED_MAIN_SIZE, lines = [];
     for (; size >= 40; size -= 2){
       ctx.font = '700 ' + size + 'px ' + medSerifFamily();
       lines = medWrapLines(ctx, d.passage, maxW);
-      if (lines.length * size * 1.4 <= 300) break;
+      if (lines.length * size * 1.4 <= 600) break;
     }
-    ctx.fillStyle = '#39462F';
-    lines.forEach(ln => { ctx.fillText(ln, MED_PAD, y); y += size * 1.4; });
+    ctx.fillStyle = '#2F3C26';
+    let my = 228;
+    lines.forEach(ln => { ctx.fillText(ln, MED_ML, my); my += size * 1.4; });
   }
 
-  // 5) 교회 로고 — 하단 중앙 (카드 폭의 52%)
+  // 5) 공식 로고 — 가로 300px(28%), 하단 중앙, 하단 여백 76px, 은은한 그림자
   try{
     const logo = await medLoadImage(d.logo);
     if (logo.width && logo.height){
-      const lw = MED_W * 0.48;
+      const lw = MED_LOGO_W;
       const lh = lw * logo.height / logo.width;
       const lx = (MED_W - lw) / 2;
-      const ly = MED_H - MED_W * 0.049 - lh;
+      const ly = MED_H - MED_MB - lh;
       ctx.save();
-      ctx.shadowColor = 'rgba(52,44,20,.10)';
-      ctx.shadowBlur = 4;
-      ctx.shadowOffsetY = 1;
+      ctx.shadowColor = 'rgba(60,48,22,.12)';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 2;
       ctx.drawImage(logo, lx, ly, lw, lh);
       ctx.restore();
     }
@@ -4643,7 +4785,7 @@ async function medCanvas(s){
 }
 function medCacheKey(s){
   const d = medCardData(s);
-  return [d.src, d.date, d.passage, d.quote, d.ref].join('|');
+  return [LANG, d.src, d.date, d.passage, d.quote, d.ref, d.source, d.logo].join('|');
 }
 function medBlobOf(cv){
   return new Promise((resolve, reject) => {
@@ -4662,7 +4804,7 @@ function medBuildCached(s){
   const k = medCacheKey(s);
   if (MED_CACHE[k]) return MED_CACHE[k];
   const name = (LANG === 'en' ? 'SungHyunBethel-DailyWord-' : '성현벧엘교회-말씀묵상-') + (s.date || '') + '.png';
-  const p = medCanvas(s).then(cv => medBlobOf(cv)).then(blob => ({ blob, name }));
+  const p = medCanvas(s).then(cv => medBlobOf(cv)).then(blob => ({ blob, name, url: URL.createObjectURL(blob) }));
   p.catch(() => { delete MED_CACHE[k]; });
   MED_CACHE[k] = p;
   return p;
@@ -4697,7 +4839,7 @@ async function saveMedCard(s, mode){
     : '이미지를 저장했습니다. (사진 앱 · 다운로드 폴더)');
 }
 
-/* 담임목사 화면: 고른 사진을 3:4 로 다듬어 올리기 좋은 크기(900×1200 JPEG)로 */
+/* 담임목사 화면: 고른 사진을 3:4 로 다듬어 올리기 좋은 크기(900×1200 JPEG)로 — 카드에서는 4:5 로 자동 확장 */
 function medFileToDataUrl(file){
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -4705,13 +4847,13 @@ function medFileToDataUrl(file){
     im.onload = () => {
       try{
         const cv = document.createElement('canvas');
-        cv.width = MED_W; cv.height = MED_H;
+        cv.width = MED_UPLOAD_W; cv.height = MED_UPLOAD_H;
         const ctx = cv.getContext('2d');
-        const sc = Math.max(MED_W / im.width, MED_H / im.height);
+        const sc = Math.max(MED_UPLOAD_W / im.width, MED_UPLOAD_H / im.height);
         const w = im.width * sc, hh = im.height * sc;
         ctx.fillStyle = '#F2E7CC';
-        ctx.fillRect(0, 0, MED_W, MED_H);
-        ctx.drawImage(im, (MED_W - w) / 2, (MED_H - hh) / 2, w, hh);
+        ctx.fillRect(0, 0, MED_UPLOAD_W, MED_UPLOAD_H);
+        ctx.drawImage(im, (MED_UPLOAD_W - w) / 2, (MED_UPLOAD_H - hh) / 2, w, hh);
         URL.revokeObjectURL(url);
         let q = 0.86, data = cv.toDataURL('image/jpeg', q);
         while (data.length > 480000 && q > 0.5){
@@ -5036,7 +5178,8 @@ function openSermonEditor(prefill){
         h('div', { class:'field-hint', text:'링크를 넣으면 찬송 배지 아래에 음원 플레이어가 생깁니다. (영상은 숨기고 소리만 재생) · 위 버튼을 누르면 BeecompanyCCM 채널에서 그 장수를 찾아 채워 줍니다.' }),
       ),
       h('label', { class:'field' }, h('span', { text:'핵심 말씀 구절 (선택 · 줄을 바꾼 그대로 카드에 담깁니다)' }), verse,
-        h('div', { class:'field-hint', text:'끝에 (2절)처럼 절을 적으면 카드의 본문 제목이 「고린도후서 11장 2절」처럼 그 절로 바뀌고, 아래 (2절) 줄은 따로 붙지 않습니다.' })),
+        h('div', { class:'field-hint', text:'끝에 (2절)처럼 절을 적으면 카드 아래 출처가 「고린도후서 11:2 (개역개정)」처럼 그 절로 바뀝니다.' }),
+        h('div', { class:'field-hint', text:'강조할 단어는 **단어** 처럼 두 별표로 감싸면 딥 슬레이트 인디고로 강조됩니다.' })),
     );
 
     /* 2) 도입 인사 */
@@ -5065,7 +5208,7 @@ function openSermonEditor(prefill){
       closing,
     );
 
-    /* 6) 말씀 묵상 이미지 (3:4 · 선택) */
+    /* 6) 말씀 묵상 이미지 (세로 사진 · 선택) */
     let cardImageId = s.card_image_id || '';
     const cardPreviewImg = h('img', { alt:'말씀 묵상 카드 미리보기' });
     const cardPreview = h('div', { class:'cardimg-preview', hidden: !s.card_image_url }, cardPreviewImg);
@@ -5105,7 +5248,7 @@ function openSermonEditor(prefill){
       cardPick.disabled = false;
     });
     const sec6 = h('div', { class:'form-sec' },
-      sermonSecHead('6', '말씀 묵상 이미지 (3:4 · 선택)', '교인 화면의 은혜 · 아멘 버튼 아래에 3:4 카드로 들어갑니다. 세로로 긴 사진을 고르면 가운데를 기준으로 3:4 로 잘라 담습니다.'),
+      sermonSecHead('6', '말씀 묵상 이미지 (세로 사진 · 선택)', '교인 화면의 은혜 · 아멘 버튼 아래에 4:5 카드로 들어갑니다. 세로로 긴 사진을 고르면 가운데를 기준으로 3:4로 잘라 담고, 카드에서는 4:5로 넓혀 담습니다.'),
       cardPreview,
       h('div', { class:'hymn-find-row' }, cardPick, cardClear),
       cardFile,
