@@ -2524,11 +2524,22 @@ BULLETIN_ASSET_DIR = os.path.join("assets", "bulletins")
 
 
 def special_bulletin_images(day_str):
-    """특별 절기 순서지 그림 주소 — assets/bulletins/<날짜>/page1.webp(·page2.webp) 가 있을 때만."""
+    """특별 절기 순서지 그림 주소 — assets/bulletins/<날짜>/page1.webp(·page2.webp) 가 있을 때만.
+
+    그림 파일은 30일 동안 브라우저에 캐시되므로(Cache-Control: max-age=2592000),
+    파일 내용이 바뀌면 주소 끝에 ?v=<내용 해시> 를 붙여 옛 그림이 캐시에서 나오지 않게 합니다.
+    순서지 수정본을 교체할 때 따로 무언가 할 일은 없습니다 — 파일만 바꾸면 주소가 바뀝니다.
+    """
     urls = []
     for name in ("page1.webp", "page2.webp"):
-        if os.path.isfile(os.path.join(BASE_DIR, BULLETIN_ASSET_DIR, str(day_str), name)):
-            urls.append("/assets/bulletins/%s/%s" % (day_str, name))
+        path = os.path.join(BASE_DIR, BULLETIN_ASSET_DIR, str(day_str), name)
+        if os.path.isfile(path):
+            try:
+                with open(path, "rb") as f:
+                    ver = hashlib.sha1(f.read()).hexdigest()[:10]
+            except OSError:
+                ver = "%d" % int(os.path.getmtime(path))
+            urls.append("/assets/bulletins/%s/%s?v=%s" % (day_str, name, ver))
     return urls
 
 
